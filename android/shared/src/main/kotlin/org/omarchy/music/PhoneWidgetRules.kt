@@ -1,5 +1,7 @@
 package org.omarchy.music
 
+import java.time.LocalDate
+
 /** The phone's home screen widgets, in rules that need no phone: the Lyrics widget's line being sung, which lines it
  *  shows and how long it waits before it looks again; what a widget asks the app to open or to play, written as one
  *  piece of text; and how a tap that starts music is carried out. */
@@ -89,8 +91,8 @@ object PhoneWidgetRules {
 
     /** When a release came out, as the widget says it: Today, Yesterday, 3 days ago, 2 weeks ago, then the date (with
      *  its year when it isn't this one); one still to come: "Out Dec 5". A date it can't read is shown as it is. */
-    fun released(date: String, today: java.time.LocalDate): String {
-        val d = runCatching { java.time.LocalDate.parse(date) }.getOrNull() ?: return date
+    fun released(date: String, today: LocalDate): String {
+        val d = runCatching { LocalDate.parse(date) }.getOrNull() ?: return date
         val days = java.time.temporal.ChronoUnit.DAYS.between(d, today)
         fun day() = d.format(java.time.format.DateTimeFormatter.ofPattern(if (d.year == today.year) "MMM d" else "MMM d, yyyy", java.util.Locale.ENGLISH))
         return when {

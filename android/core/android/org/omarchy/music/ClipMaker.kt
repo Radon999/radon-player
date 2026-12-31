@@ -10,6 +10,7 @@ import android.media.MediaMuxer
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.Executors
 
 /** A song clip made on the phone ([ClipRules]), with Android's own coders (the PC uses ffmpeg): the card as a video
  *  that stands still but for its seek bar, and the song's sound from [startSecs] for [secs], in one .mp4.
@@ -80,7 +81,7 @@ object ClipMaker {
         }
         var codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
         val lanes = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4)
-        val rows = java.util.concurrent.Executors.newFixedThreadPool(lanes); val coder = java.util.concurrent.Executors.newSingleThreadExecutor()
+        val rows = Executors.newFixedThreadPool(lanes); val coder = Executors.newSingleThreadExecutor()
         try {
             try { codec.configure(asked(fps), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE) } catch (e: Exception) {
                 if (fps <= 30) throw e

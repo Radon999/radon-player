@@ -2,6 +2,7 @@ package org.omarchy.music.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import org.omarchy.music.Music
 import org.omarchy.music.Prefs
 import org.omarchy.music.VibrancyRules
 
@@ -11,7 +12,7 @@ import org.omarchy.music.VibrancyRules
 object Vibrancy {
     /** 0 (the colours as they are) to 1. */
     val amount: Float get() = Prefs.num(VibrancyRules.PREF, 0f).coerceIn(0f, 1f)
-    fun set(v: Float) { Prefs.setNum(VibrancyRules.PREF, v.coerceIn(0f, 1f)); org.omarchy.music.Music.applyLook() }
+    fun set(v: Float) { Prefs.setNum(VibrancyRules.PREF, v.coerceIn(0f, 1f)); Music.applyLook() }
 
     fun of(c: Color, a: Float = amount): Color = if (a <= 0f) c else Color(VibrancyRules.boost(c.toArgb(), a))
 

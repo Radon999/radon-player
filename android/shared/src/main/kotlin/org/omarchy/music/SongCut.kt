@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.OutputStream
 import java.io.RandomAccessFile
@@ -634,7 +635,7 @@ object SongCut {
     }
     private fun kid(b: ByteArray, a: A, type: String): A? = kids(b, a.at + a.head, a.at + a.size).firstOrNull { it.type == type }
 
-    private class Out { val o = java.io.ByteArrayOutputStream()
+    private class Out { val o = ByteArrayOutputStream()
         fun u32(v: Long) { o.write((v shr 24).toInt()); o.write((v shr 16).toInt()); o.write((v shr 8).toInt()); o.write(v.toInt()) }
         fun u64(v: Long) { u32(v ushr 32); u32(v and 0xffffffffL) }
         fun bytes() : ByteArray = o.toByteArray() }
@@ -764,7 +765,7 @@ object SongCut {
                         return atom(if (big) "co64" else "stco", e.bytes())
                     }
                     "moov", "moov/trak", "moov/trak/mdia", "moov/trak/mdia/minf", "moov/trak/mdia/minf/stbl" -> {
-                        val e = java.io.ByteArrayOutputStream()
+                        val e = ByteArrayOutputStream()
                         for (k in kids(m, x.at + x.head, x.at + x.size)) e.write(part(k, path + "/" + k.type))
                         return atom(x.type, e.toByteArray())
                     }

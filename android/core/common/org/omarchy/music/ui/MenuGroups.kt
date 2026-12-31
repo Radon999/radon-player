@@ -1,5 +1,9 @@
 package org.omarchy.music.ui
 
+import org.omarchy.music.CopiedRules
+import org.omarchy.music.CoverSceneRules
+import org.omarchy.music.SceneBookRules
+
 /** The Personalization menus hold a lot (Looks alone are over ninety), so each is shown in a few sections that fold
  *  open and shut: only the section the one in use is in starts open. This says which section each choice is in. The
  *  choices themselves are all still there; nothing is taken out. Your favourites and the ones you made get sections
@@ -13,7 +17,7 @@ object MenuGroups {
         "denim", "velvet", "glacier", "obsidian", "tropical", "carnival", "origami", "marble", "moss", "peacock", "lighthouse", "teahouse",
         "crayon", "lanternfest", "cartridge", "glowshroom", "opal", "foundry", "plumwine", "kitesky")
 
-    const val COPIED = org.omarchy.music.CopiedRules.SECTION
+    const val COPIED = CopiedRules.SECTION
     /** (8.2) One of yours: under Yours when you made it, under Copied from other sources when it is a copy of another kind (Copy to…). */
     private fun yoursOr(k: String) = if (Copied.of(k) != null) COPIED else YOURS
 
@@ -69,7 +73,7 @@ object MenuGroups {
     private val VIS3_C = VIS3_CENTRED.map { it.first }.toSet()
     fun vis(k: String): String = when {
         yours(k) -> YOURS
-        k == "slim" || k == "off" || k == "" || k == org.omarchy.music.CoverSceneRules.NONE -> "Basics"
+        k == "slim" || k == "off" || k == "" || k == CoverSceneRules.NONE -> "Basics"
         k in VIS3_B -> "Along the bottom: places and nights"
         k in VIS3_C -> "Around the middle: wheels and flowers"
         k in NEW_BOTTOM -> "Along the bottom: things"
@@ -103,13 +107,13 @@ object MenuGroups {
      *  rest of the ready-made ones), Sound clips, and every preset, scene and energy scene as a card. */
     fun card(k: String): String = when {
         k.startsWith(LyricsCards.FROM_PRESET) -> CARD_PRESETS
-        k.startsWith(LyricsCards.FROM_SCENE) -> if (LyricsCards.sceneSlot(k)?.let { org.omarchy.music.SceneBookRules.isEnergy(it) } == true) CARD_ENERGY else CARD_SCENES
+        k.startsWith(LyricsCards.FROM_SCENE) -> if (LyricsCards.sceneSlot(k)?.let { SceneBookRules.isEnergy(it) } == true) CARD_ENERGY else CARD_SCENES
         yours(k) -> yoursOr(k)
         k.startsWith("clip-") -> "Sound clips"
         else -> number(k, "card-")?.let { if (it <= 30) "Basics" else PLACES_MOMENTS } ?: "Basics"
     }
     /** Inside Scenes and Energy scenes: the colour (or the energy) each is for. */
-    fun cardFold(k: String): String = if (!k.startsWith(LyricsCards.FROM_SCENE)) "" else LyricsCards.sceneSlot(k)?.let { org.omarchy.music.SceneBookRules.slotName(it) }.orEmpty()
+    fun cardFold(k: String): String = if (!k.startsWith(LyricsCards.FROM_SCENE)) "" else LyricsCards.sceneSlot(k)?.let { SceneBookRules.slotName(it) }.orEmpty()
 
     /** Presets (8.2, the owner's wish): Basics (the two that follow the cover, the first thirty and the music scenes),
      *  Places and moments (every other ready-made one), the scenes you copied to presets, your other copies, and yours. */

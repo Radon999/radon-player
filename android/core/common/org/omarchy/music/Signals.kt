@@ -1,8 +1,8 @@
 package org.omarchy.music
 
+import java.io.File
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import java.io.File
 
 /** What you've told the app (More like this, Less like this, Not for autoplay) and what it saw you do (skipping a song
  *  in its first seconds, how the new songs the DJ and autoplay brought went), by song and by artist: taste.json, which

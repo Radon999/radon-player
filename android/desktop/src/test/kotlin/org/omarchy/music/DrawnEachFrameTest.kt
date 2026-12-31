@@ -1,24 +1,24 @@
 package org.omarchy.music
 
-import androidx.compose.runtime.snapshots.Snapshot
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.Density
+import java.io.DataInputStream
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
 import org.omarchy.music.ui.C
 import org.omarchy.music.ui.NowVisOver
 import org.omarchy.music.ui.Vis
 import org.omarchy.music.ui.VisState
-import java.io.DataInputStream
-import java.io.File
 
 /** (9.2.2) What is drawn at every frame stays quick: no function of the effects or visualizers is too long to be compiled (Java stops at
  *  8,000 bytes, Android at 10,000 instructions: longer ones are worked out the slow way for good, as drawVis and eight more were),

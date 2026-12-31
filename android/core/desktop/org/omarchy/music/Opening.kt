@@ -1,6 +1,8 @@
 package org.omarchy.music
 
+import java.awt.Desktop
 import java.io.File
+import java.net.URI
 
 /** A web page in your browser, or a file or folder in the system's own program for it. On Linux through the
  *  desktop's own opener (xdg-open, else gio): the packaged Java's own way needs GNOME libraries that often aren't
@@ -9,7 +11,7 @@ object Opening {
     private val linux = System.getProperty("os.name").lowercase().contains("linux")
 
     /** Opens the page; false when nothing could be started for it. */
-    fun link(url: String): Boolean = if (linux) viaDesktop(url) || awt { it.browse(java.net.URI(url)) } else awt { it.browse(java.net.URI(url)) }
+    fun link(url: String): Boolean = if (linux) viaDesktop(url) || awt { it.browse(URI(url)) } else awt { it.browse(URI(url)) }
 
     /** Opens the file or folder; false when nothing could be started for it. */
     fun path(f: File): Boolean = if (linux) viaDesktop(f.path) || awt { it.open(f) } else awt { it.open(f) }
@@ -29,7 +31,7 @@ object Opening {
         }.getOrDefault(false)
     }
 
-    private fun awt(f: (java.awt.Desktop) -> Unit): Boolean = runCatching { f(java.awt.Desktop.getDesktop()); true }.getOrDefault(false)
+    private fun awt(f: (Desktop) -> Unit): Boolean = runCatching { f(Desktop.getDesktop()); true }.getOrDefault(false)
 }
 
 /** Drawing the window without the graphics card (Linux, Settings › General): for a PC or a virtual machine where the

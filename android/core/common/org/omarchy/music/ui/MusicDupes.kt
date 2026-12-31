@@ -1,29 +1,35 @@
 package org.omarchy.music.ui
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import org.omarchy.music.Copies
+import org.omarchy.music.LibraryMatch
 import org.omarchy.music.Music
 import org.omarchy.music.Track
+import org.omarchy.music.fmtTime
+import org.omarchy.music.sureCopies
 
 // Duplicates (Music): the same song twice, copies, songs twice in a playlist.
 
 /** Duplicates: songs you have more than once, each copy with what it is, to delete the ones you don't want. */
-internal fun androidx.compose.foundation.lazy.LazyListScope.dupesView(ui: Ui) {
+internal fun LazyListScope.dupesView(ui: Ui) {
     val all = Music.dupes
     val groups = all?.filter { g -> g.any { trackFits(ui, it) } }   // (what the search leaves; Remove takes only the ones shown)
     when {
@@ -43,7 +49,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.dupesView(ui: Ui) {
                 Section("${groups.size} SONG${if (groups.size != 1) "S" else ""} · ${groups.sumOf { it.size - 1 }} EXTRA COPIES · THE BEST COPY FIRST")
                 ActionRow("Look again  ›") { Music.findDupes() }
                 // (copies not surely one song: none marked Remove until you say so)
-                val picks = groups.map { g -> val sure = org.omarchy.music.sureCopies(g)
+                val picks = groups.map { g -> val sure = sureCopies(g)
                     g to g.filterIndexed { i, t -> ui.dupeRemove[t.id] ?: (sure && i != 0) }.map { it.id }.toSet() }
                 val n = picks.sumOf { (g, rm) -> if (rm.size >= g.size) g.size - 1 else rm.size }
                 if (n > 0) ActionRow("Remove the $n cop${if (n != 1) "ies" else "y"} marked Remove  ›") {
@@ -53,7 +59,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.dupesView(ui: Ui) {
                 }
             }
             groups.forEach { g ->
-                val sure = org.omarchy.music.sureCopies(g)
+                val sure = sureCopies(g)
                 item(key = "dupe-head-${g[0].id}") { DupeGroupHead(g[0], sure) { Music.markNotDupe(g) } }
                 g.forEachIndexed { i, t ->
                     item(key = "dupe-${g[0].id}-${t.id}") {
@@ -68,11 +74,11 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.dupesView(ui: Ui) {
 
 /** (8.4.3, the owner's) Songs here twice: the second copies the song count tells of (Settings › Remote & sync › Other
  *  device's songs), each copy to play (with a seek bar) and to keep or remove, so a broken copy or the worse one goes. */
-internal fun androidx.compose.foundation.lazy.LazyListScope.twiceView(ui: Ui) {
+internal fun LazyListScope.twiceView(ui: Ui) {
     item {
         val groups by androidx.compose.runtime.produceState<List<List<Track>>?>(null, Music.musicVersion, Music.savedVersion) {
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                runCatching { org.omarchy.music.LibraryMatch.twiceHere() }.getOrDefault(emptyList()) }
+            value = kotlinx.coroutines.withContext(Dispatchers.Default) {
+                runCatching { LibraryMatch.twiceHere() }.getOrDefault(emptyList()) }
         }
         val g0 = groups?.filter { g -> g.any { trackFits(ui, it) } }   // (what the search leaves)
         Column {
@@ -99,7 +105,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.twiceView(ui: Ui) {
                 // (8.4.13, the owner's) Not a copy: versions of one song (a remix, a live take, a feature) leave the list
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { Section(g[0].title.uppercase() + " · " + g[0].artist.split(",")[0].trim().uppercase() + " · ${g.size} COPIES") }
-                    Pill("Not a copy", quiet = true) { g.forEach { ui.dupeRemove.remove("twice:" + it.id) }; org.omarchy.music.LibraryMatch.notACopy(g) }
+                    Pill("Not a copy", quiet = true) { g.forEach { ui.dupeRemove.remove("twice:" + it.id) }; LibraryMatch.notACopy(g) }
                     Spacer(Modifier.width(10.dp))
                 }
                 g.forEachIndexed { i, t ->
@@ -113,11 +119,11 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.twiceView(ui: Ui) {
 
 /** (8.4.22, the owner's) Marked Not a copy: the songs here twice you said weren't copies, each copy to play, and
  *  Unmark to put the song back in Songs here twice (a tap by mistake undone). */
-internal fun androidx.compose.foundation.lazy.LazyListScope.notCopyView(ui: Ui) {
+internal fun LazyListScope.notCopyView(ui: Ui) {
     item {
         val groups by androidx.compose.runtime.produceState<List<List<Track>>?>(null, Music.musicVersion, Music.savedVersion) {
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                runCatching { org.omarchy.music.LibraryMatch.markedNotACopy() }.getOrDefault(emptyList()) }
+            value = kotlinx.coroutines.withContext(Dispatchers.Default) {
+                runCatching { LibraryMatch.markedNotACopy() }.getOrDefault(emptyList()) }
         }
         val g0 = groups?.filter { g -> g.any { trackFits(ui, it) } }   // (what the search leaves)
         Column {
@@ -131,7 +137,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.notCopyView(ui: Ui) 
             for (g in g0) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { Section(g[0].title.uppercase() + " · " + g[0].artist.split(",")[0].trim().uppercase() + " · ${g.size} COPIES") }
-                    Pill("Unmark", quiet = true) { org.omarchy.music.LibraryMatch.unmarkNotACopy(g) }
+                    Pill("Unmark", quiet = true) { LibraryMatch.unmarkNotACopy(g) }
                     Spacer(Modifier.width(10.dp))
                 }
                 g.forEach { t ->
@@ -139,7 +145,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.notCopyView(ui: Ui) 
                         Column(Modifier.weight(1f)) {
                             Text("${t.title} · ${t.artist}" + if (t.album.isNotEmpty()) " · ${t.album}" else "", style = T.body, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis)
-                            Text(listOf(Music.copyInfo(t), org.omarchy.music.fmtTime(t.duration)).filter { it.isNotEmpty() }.joinToString(" · "), style = T.sub)
+                            Text(listOf(Music.copyInfo(t), fmtTime(t.duration)).filter { it.isNotEmpty() }.joinToString(" · "), style = T.sub)
                             Text(Music.whereIs(t), style = T.time, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text("▶", style = T.title.copy(color = C.accent), modifier = Modifier.clickable { Music.playFrom(listOf(t), 0, false) }.padding(8.dp))
@@ -171,7 +177,7 @@ private fun DupeCopyRow(t: Track, best: Boolean, info: String, where: String, re
         Column(Modifier.weight(1f)) {
             Text("${t.title} · ${t.artist}" + if (t.album.isNotEmpty()) " · ${t.album}" else "", style = T.body, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
-            Text((if (best) "★ best · " else "") + listOf(info, org.omarchy.music.fmtTime(t.duration))
+            Text((if (best) "★ best · " else "") + listOf(info, fmtTime(t.duration))
                 .filter { it.isNotEmpty() }.joinToString(" · "), style = T.sub)
             Text(where, style = T.time, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -186,7 +192,7 @@ private fun DupeCopyRow(t: Track, best: Boolean, info: String, where: String, re
 /** A playlist's Find duplicates: the songs in it more than once, each copy with Keep or Remove; Remove takes a copy
  *  out of the playlist only (your files stay). Picks are kept in ui.dupeRemove under "pl:" and the copy's place. A copy
  *  that can't be played (its file is gone) starts marked Remove; so do the extra copies of a song that is surely one. */
-internal fun androidx.compose.foundation.lazy.LazyListScope.playlistDupesView(ui: Ui, d: org.omarchy.music.Copies.PlaylistDupes) {
+internal fun LazyListScope.playlistDupesView(ui: Ui, d: Copies.PlaylistDupes) {
     val groups = d.groups
     fun again() { ui.dupeRemove.keys.removeAll { it.startsWith("pl:") }; Music.findPlaylistDupes(d.id) }
     item { BackRow("Duplicates in this playlist") { Music.playlistDupes = null } }
@@ -199,7 +205,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.playlistDupesView(ui
         else -> {
             fun key(i: Int) = "pl:$i"
             fun gone(i: Int) = d.where[i].orEmpty().startsWith("Not on")
-            val sure = groups.associateWith { g -> org.omarchy.music.sureCopies(g.map { d.tracks[it] }) }
+            val sure = groups.associateWith { g -> sureCopies(g.map { d.tracks[it] }) }
             fun marked(g: List<Int>, j: Int) = ui.dupeRemove[key(g[j])] ?: (j != 0 && (sure[g] == true || gone(g[j])))
             item {
                 val extra = groups.sumOf { it.size - 1 }

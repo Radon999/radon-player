@@ -9,9 +9,9 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import org.omarchy.music.IgnoreBt
 import org.omarchy.music.Music
 
 /** Everything the app needs Android's leave for, asked for as the app starts, at every start until it is allowed.
@@ -42,7 +43,7 @@ fun StartupPermissions() {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { got ->
         val audio = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
         if (got[audio] == true) Music.rescan()
-        if (got[Perm.NEARBY] == true || got[Perm.NEARBY_SCAN] == true) runCatching { org.omarchy.music.IgnoreBt.apply() }
+        if (got[Perm.NEARBY] == true || got[Perm.NEARBY_SCAN] == true) runCatching { IgnoreBt.apply() }
         Music.resumed++   // what waited for a permission (the visualizer) looks again
     }
     var asking by remember { mutableStateOf("") }   // the one whose question Android was just asked

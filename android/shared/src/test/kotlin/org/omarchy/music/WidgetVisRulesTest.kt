@@ -1,8 +1,8 @@
 package org.omarchy.music
 
-import org.omarchy.music.WidgetVisRules.Pick
-import org.junit.Test
 import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.omarchy.music.WidgetVisRules.Pick
 
 /** The Visualizer widget follows Now playing's visualizer (and its Dual bottom one), or a style of its own. */
 class WidgetVisRulesTest {

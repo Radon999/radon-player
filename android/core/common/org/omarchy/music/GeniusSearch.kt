@@ -1,9 +1,9 @@
 package org.omarchy.music
 
-import kotlinx.serialization.json.JsonElement
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlinx.serialization.json.JsonElement
 
 /** Searching Genius (the search bar's menu): Genius lists nearly every song there is, so a song none of the services
  *  has can still be found by name. It finds artists, releases (albums, EPs) and songs, as a service's search does; a

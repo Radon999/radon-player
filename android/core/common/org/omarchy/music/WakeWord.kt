@@ -3,6 +3,9 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /** (8.4.33, the owner's) Hands-free: "Hey DJ, listen" (8.4.36: "Hey Radon" no more), anywhere in the app (the DJ, My Music, a playlist, any
@@ -28,9 +31,9 @@ object WakeWord {
     /** What it's doing, for the DJ tab ("Getting the wake word model… 40%", "Listening for Hey DJ…"); "" when off. */
     var status by mutableStateOf("")
 
-    fun home(): java.io.File = java.io.File(appCtx(Music.ctx).filesDir, "wake-words")
-    fun modelDir(): java.io.File = java.io.File(home(), WakeRules.DIR)
-    fun ready(): Boolean = listOf(WakeRules.ENCODER, WakeRules.DECODER, WakeRules.JOINER, WakeRules.TOKENS).all { java.io.File(modelDir(), it).isFile }
+    fun home(): File = File(appCtx(Music.ctx).filesDir, "wake-words")
+    fun modelDir(): File = File(home(), WakeRules.DIR)
+    fun ready(): Boolean = listOf(WakeRules.ENCODER, WakeRules.DECODER, WakeRules.JOINER, WakeRules.TOKENS).all { File(modelDir(), it).isFile }
 
     /** Hands-free on or off (the DJ tab's switch). */
     fun choose(on: Boolean) {
@@ -42,10 +45,10 @@ object WakeWord {
     /** (9.0.1, the owner's: "it beeps twice… as if it is listening for two different systems") Which listener is the
      *  one: each has its own number and goes on only while it is the newest, so there is never a second one hearing
      *  the same words (a listener switched off and on again quickly used to be left running beside the new one). */
-    private val turn = java.util.concurrent.atomic.AtomicInteger(0)
+    private val turn = AtomicInteger(0)
     @Volatile private var fetching = false
     /** The DJ's own listening (an answer, a command after the beep): the microphone is let go meanwhile. */
-    private val holds = java.util.concurrent.atomic.AtomicInteger(0)
+    private val holds = AtomicInteger(0)
     @Volatile private var lastWake = 0L
 
     /** While the DJ listens (Voice.answer): the wake words' microphone let go (the phone can't share it). */
@@ -65,13 +68,13 @@ object WakeWord {
         if (running?.isAlive == true) return
         val mine = turn.incrementAndGet()
         val dir = modelDir()
-        val words = java.io.File(home(), WakeRules.KEYWORDS_FILE).apply { writeText(WakeRules.keywordsText()) }
+        val words = File(home(), WakeRules.KEYWORDS_FILE).apply { writeText(WakeRules.keywordsText()) }
         status = "Listening for “Hey DJ, listen”"
         running = Thread({
             try {
                 WakeListen.run(dir, words, stop = { turn.get() != mine || !listens }, paused = { holds.get() > 0 || DjDirector.djTalking || DjDirector.hearing > 0 }) { keyword ->
                     if (WakeRules.wakeOf(keyword) != null && turn.get() == mine && listens)
-                        Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { woke() }
+                        Music.scope.launch(Dispatchers.Main) { woke() }
                 }
             } catch (e: Throwable) {
                 Crashes.caught(e)
@@ -117,14 +120,14 @@ object WakeWord {
         Thread({
             try {
                 val home = home().apply { mkdirs() }
-                val zip = java.io.File(home, "model.tar.bz2")
+                val zip = File(home, "model.tar.bz2")
                 LyricHearing.fetch(zip, { !on }, { status = it }, WakeRules.URL, "the wake word model")
                 status = "Unpacking the wake word model…"
                 modelDir().deleteRecursively()
                 try { WakeListen.unpack(zip, home) } finally { zip.delete() }
                 if (!ready()) error("the model didn't unpack")
                 fetching = false
-                Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { sync() }
+                Music.scope.launch(Dispatchers.Main) { sync() }
             } catch (e: Throwable) {
                 fetching = false
                 status = if (on) "Couldn't get the wake word model: ${e.message?.take(80)}. Switch Hands-free off and on to try again." else ""

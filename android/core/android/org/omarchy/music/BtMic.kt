@@ -9,6 +9,7 @@ import android.bluetooth.BluetoothProfile
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
+import android.os.SystemClock
 
 /** (9.1.10, the owner's) Your headphones' microphone while the car you ignore is connected. Android lets apps have only
  *  one Bluetooth microphone: that of the device it would put a call on. With the car connected that is the car, even
@@ -65,7 +66,7 @@ object BtMic {
         val n = name(d)
         fun ask() = runCatching { hs.startVoiceRecognition(d) }.onFailure { SoundLog.note("Android refused the headphones' microphone: ${it.javaClass.simpleName}") }.getOrDefault(false)
         fun wait() {
-            val from = android.os.SystemClock.elapsedRealtime()
+            val from = SystemClock.elapsedRealtime()
             var set = false
             h.post(object : Runnable {
                 override fun run() {
@@ -73,7 +74,7 @@ object BtMic {
                         am.availableCommunicationDevices.firstOrNull { it.type in LINKS && it.productName?.toString()?.trim() in names(d) }?.let { set = am.setCommunicationDevice(it) }
                     }
                     val open = runCatching { hs.isAudioConnected(d) }.getOrDefault(false)
-                    val took = android.os.SystemClock.elapsedRealtime() - from
+                    val took = SystemClock.elapsedRealtime() - from
                     when {
                         set && open -> { SoundLog.note("listening through $n's microphone, not the ignored device's (open in $took ms)"); h.postDelayed({ done(true) }, 300) }
                         took > MOST_MS -> { SoundLog.note("$n's microphone didn't open: the phone's instead"); give(d); done(false) }
@@ -183,7 +184,7 @@ object BtMic {
     private fun open(): BluetoothDevice? = runCatching { headset?.let { hs -> hs.connectedDevices.firstOrNull { hs.isAudioConnected(it) } } }.getOrNull()
     private fun stuck(am: AudioManager): BluetoothDevice? {
         val d = open() ?: return null
-        val mine = Voice.micSince.let { if (it > 0) android.os.SystemClock.elapsedRealtime() - it else -1 }
+        val mine = Voice.micSince.let { if (it > 0) SystemClock.elapsedRealtime() - it else -1 }
         // (someone heard over a Bluetooth link: not the wake words' own listening, which is always on, nor the phone's microphone)
         val mic = runCatching { am.activeRecordingConfigurations.any { c ->
             c.clientAudioSessionId != wakeSession && (c.audioDevice?.type ?: AudioDeviceInfo.TYPE_BLUETOOTH_SCO) in LINKS } }.getOrDefault(true)

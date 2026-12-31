@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import org.junit.Assert
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -97,7 +98,7 @@ class MoodCalendarTest {
 class MoodTallyPlaysTest {
     @Test fun percentIsOfPlays() {
         val plays = listOf(MoodPlay(1, "Energetic", "a"), MoodPlay(1, "Focus", "a"), MoodPlay(2, "Calm", "b"))
-        org.junit.Assert.assertEquals(2, MoodTally.plays(plays, 0, 10))
-        org.junit.Assert.assertEquals(50, MoodTally.percent(MoodTally.counts(plays, 0, 10), "Focus", MoodTally.plays(plays, 0, 10)))
+        Assert.assertEquals(2, MoodTally.plays(plays, 0, 10))
+        Assert.assertEquals(50, MoodTally.percent(MoodTally.counts(plays, 0, 10), "Focus", MoodTally.plays(plays, 0, 10)))
     }
 }

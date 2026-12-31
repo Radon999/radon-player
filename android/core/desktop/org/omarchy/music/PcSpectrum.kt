@@ -1,6 +1,7 @@
 package org.omarchy.music
 
 import java.io.File
+import java.net.URI
 
 /** The music's spectrum on the PC (the visualizer, Now playing's bars): the song playing decoded a second time by ffmpeg,
  *  in step with the player (from where it is, at its pace), its sound cut into Spectrum.BANDS levels as Android's
@@ -26,7 +27,7 @@ object PcSpectrum {
             val t = Music.current()
             // Your own file of the song when it's on this PC, else what the player is playing (a stream)
             val uri = t?.let { WinOutputRules.spectrumSource(listOf(it.file, Music.lib.items[it.id]?.file), (Music.player as? MpvEngine)?.currentUri) { f ->
-                runCatching { File(if (f.startsWith("file:")) java.net.URI(f).path else f).isFile }.getOrDefault(false) } }
+                runCatching { File(if (f.startsWith("file:")) URI(f).path else f).isFile }.getOrDefault(false) } }
             val playing = !Music.paused && uri != null
             val expected = startedPos + (System.currentTimeMillis() - startedAt) / 1000.0
             val drift = kotlin.math.abs(expected - Music.position)
@@ -44,7 +45,7 @@ object PcSpectrum {
     private fun stop() { val c = coming; coming = null; c?.destroy(); val p = proc; proc = null; p?.destroy() }
 
     private fun start(uri: String, pos: Double) {
-        val src = if (uri.startsWith("file:")) java.net.URI(uri).path else uri
+        val src = if (uri.startsWith("file:")) URI(uri).path else uri
         val p = runCatching {
             ProcessBuilder(WinOutputRules.spectrumArgs(ffmpeg(), src, pos))
                 .redirectError(ProcessBuilder.Redirect.DISCARD).start()

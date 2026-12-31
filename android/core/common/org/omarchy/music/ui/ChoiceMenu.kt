@@ -1,30 +1,24 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package org.omarchy.music.ui
 
-import kotlinx.coroutines.flow.first
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.input.pointer.isSecondaryPressed
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
-import androidx.compose.ui.draw.shadow
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -36,14 +30,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import org.omarchy.music.Music
+import androidx.compose.ui.unit.sp
 import kotlin.math.max
 import kotlin.math.min
+import kotlinx.coroutines.flow.first
+import org.omarchy.music.MenuSearchRules
+import org.omarchy.music.Music
+import org.omarchy.music.PresetEditRules
 
 // The drop-down every choice in the app is made with: groups, favourites, a preview beside it.
 
@@ -111,13 +116,13 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
         val inUse = (chosen ?: emptySet()) + current
         val hiddenNow = if (kind != null) { Hidden.version; Hidden.of(kind) } else emptySet()
         val allOptions = options
-        @Suppress("NAME_SHADOWING") val options = org.omarchy.music.PresetEditRules.shown(allOptions, hiddenNow, inUse)
+        @Suppress("NAME_SHADOWING") val options = PresetEditRules.shown(allOptions, hiddenNow, inUse)
         // A long menu: a search box at its top (6.0), live as you type: the choices with every word typed in their name,
         // description or section, as a plain list (the sections come back when the box is emptied)
         var query by remember(open) { mutableStateOf("") }
-        val searchable = options.size >= org.omarchy.music.MenuSearchRules.FROM
+        val searchable = options.size >= MenuSearchRules.FROM
         val searching = searchable && query.isNotBlank()
-        val list = if (!searching) options else org.omarchy.music.MenuSearchRules.found(query, options, { it.second },
+        val list = if (!searching) options else MenuSearchRules.found(query, options, { it.second },
             { o -> listOfNotNull(describe?.invoke(o.first), group?.invoke(o.first), subgroup?.invoke(o.first)).joinToString(" ") })
         val search: @Composable () -> Unit = { if (searchable) Row(Modifier.padding(horizontal = 12.dp, vertical = 2.dp).widthIn(min = 220.dp, max = 420.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -187,9 +192,9 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                     awaitPointerEventScope {
                         while (true) {
                             val e = awaitPointerEvent()
-                            if (e.type == androidx.compose.ui.input.pointer.PointerEventType.Enter ||
-                                e.type == androidx.compose.ui.input.pointer.PointerEventType.Move) over = k
-                            if ((menu != null || canSelect) && k.isNotBlank() && e.type == androidx.compose.ui.input.pointer.PointerEventType.Press && e.buttons.isSecondaryPressed) {
+                            if (e.type == PointerEventType.Enter ||
+                                e.type == PointerEventType.Move) over = k
+                            if ((menu != null || canSelect) && k.isNotBlank() && e.type == PointerEventType.Press && e.buttons.isSecondaryPressed) {
                                 skip = k; ctx = k; e.changes.forEach { it.consume() }
                             }
                         }
@@ -201,8 +206,8 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                     else -> null
                 }
                 Column(Modifier.onGloballyPositioned { c -> menuRow?.let { r -> if (r.isAttached && c.isAttached)
-                        spots[k] = r.localPositionOf(c, androidx.compose.ui.geometry.Offset.Zero).x.toInt() to
-                            (r.size.width - r.localPositionOf(c, androidx.compose.ui.geometry.Offset.Zero).x.toInt() - c.size.width) } }) {
+                        spots[k] = r.localPositionOf(c, Offset.Zero).x.toInt() to
+                            (r.size.width - r.localPositionOf(c, Offset.Zero).x.toInt() - c.size.width) } }) {
                     val tap = {
                         // Select several: a tap ticks it, nothing is put on
                         if (selecting) { if (k in pickedMany) { pickedMany.remove(k); if (peek == k) peek = null } else if (onPhone && preview != null && peek != k) peek = k else { pickedMany.add(k); peek = k }; skip = null }
@@ -434,7 +439,7 @@ fun MenuChip(label: String, on: Boolean, menu: () -> List<Pair<String, () -> Uni
         awaitPointerEventScope {
             while (true) {
                 val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                if (e.type == androidx.compose.ui.input.pointer.PointerEventType.Press && e.buttons.isSecondaryPressed) {
+                if (e.type == PointerEventType.Press && e.buttons.isSecondaryPressed) {
                     open = true; e.changes.forEach { it.consume() }
                 }
             }
@@ -458,15 +463,15 @@ fun MenuChip(label: String, on: Boolean, menu: () -> List<Pair<String, () -> Uni
 /** Where a menu item's picture goes: to the left of the menu, level with the item (kept on screen); to the right when
  *  there's no room on the left. */
 private class BesideMenu(val gap: Int, val fromLeft: Int = 0, val fromRight: Int = 0) : androidx.compose.ui.window.PopupPositionProvider {
-    override fun calculatePosition(anchorBounds: androidx.compose.ui.unit.IntRect, windowSize: androidx.compose.ui.unit.IntSize,
+    override fun calculatePosition(anchorBounds: androidx.compose.ui.unit.IntRect, windowSize: IntSize,
                                    layoutDirection: androidx.compose.ui.unit.LayoutDirection,
-                                   popupContentSize: androidx.compose.ui.unit.IntSize): androidx.compose.ui.unit.IntOffset {
+                                   popupContentSize: IntSize): IntOffset {
         val w = popupContentSize.width; val h = popupContentSize.height
         val menuLeft = anchorBounds.left - fromLeft; val menuRight = anchorBounds.right + fromRight
         fun level() = (anchorBounds.top + anchorBounds.height / 2 - h / 2).coerceIn(0, (windowSize.height - h).coerceAtLeast(0))
         // Beside the menu (left first, then right), never over it: over it, it would sit under the pointer
-        if (menuLeft - gap - w >= 0) return androidx.compose.ui.unit.IntOffset(menuLeft - gap - w, level())
-        if (menuRight + gap + w <= windowSize.width) return androidx.compose.ui.unit.IntOffset(menuRight + gap, level())
+        if (menuLeft - gap - w >= 0) return IntOffset(menuLeft - gap - w, level())
+        if (menuRight + gap + w <= windowSize.width) return IntOffset(menuRight + gap, level())
         // A small window: no room beside it. Under the item pointed at (or above it), clear of that item's row
         val x = ((anchorBounds.left + anchorBounds.right) / 2 - w / 2).coerceIn(0, (windowSize.width - w).coerceAtLeast(0))
         val below = anchorBounds.bottom + gap
@@ -477,6 +482,6 @@ private class BesideMenu(val gap: Int, val fromLeft: Int = 0, val fromRight: Int
             windowSize.height - anchorBounds.bottom >= anchorBounds.top -> below
             else -> above.coerceAtLeast(0)
         }
-        return androidx.compose.ui.unit.IntOffset(x, y)
+        return IntOffset(x, y)
     }
 }

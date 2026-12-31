@@ -1,9 +1,10 @@
 package org.omarchy.music
 
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import java.io.File
+import org.omarchy.music.ui.Looks
 
 /** What the app remembers between starts (state.json): the queue and where you were in it, and the choices made in
  *  the app (the look, the sorts, the picks in the stats, the folders…). Read once at the start, written whenever one
@@ -61,8 +62,8 @@ object Remembered {
         searchBeforeLocal = st.search_before_local.takeIf { it in SEARCH_IN && it != "local" } ?: "tidal"
         // The Apple Music look came with 1.3: everyone starts on it (dark if the phone is), and can pick any other after.
         // 1.4 keeps Light, Dark and Now playing: any other look becomes Light or Dark, as the phone is.
-        look = st.look.takeIf { st.apple_ui && org.omarchy.music.ui.Looks.known(it) } ?: "nowplaying"   // 2.0: a first start is on Now playing
-        npFallback = st.np_fallback.takeIf { org.omarchy.music.ui.Looks.knownFallback(it) } ?: "apple-dark"
+        look = st.look.takeIf { st.apple_ui && Looks.known(it) } ?: "nowplaying"   // 2.0: a first start is on Now playing
+        npFallback = st.np_fallback.takeIf { Looks.knownFallback(it) } ?: "apple-dark"
         drawerFolds.clear(); drawerFolds.putAll(st.drawer_folds)
         pins.clear(); pins.addAll(st.pins)
         micAsked = st.mic_asked

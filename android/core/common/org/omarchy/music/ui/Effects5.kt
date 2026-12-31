@@ -10,10 +10,10 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
-import org.omarchy.music.WindRules
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import org.omarchy.music.WindRules
 
 /** 5.3.39: a tree in autumn shedding its leaves, a tree in pink blossom shedding its petals, and Wind: still air, then
  *  now and then a gust. With Wind on, the gusts carry off whatever is falling: the trees' leaves and petals, and
@@ -38,7 +38,6 @@ private val TREE: List<FloatArray> by lazy { java.util.Random(23).let { r -> Lis
 private val AUTUMN = listOf(Color(0xFFE0782A), Color(0xFFC9402A), Color(0xFFE8B23A), Color(0xFFA8461F), Color(0xFFD9932E))
 private val BLOSSOM = listOf(Color(0xFFF7A8CF), Color(0xFFE86FA8), Color(0xFFFFD3E6), Color(0xFFD94F92), Color(0xFFFBC2DC))
 
-/** Draws k if it is one of [SEASON_FX] (true), else nothing (false). together: every effect on with it (Wind blows the others). */
 /** A tree's branches (x, y, x1, y1, width for each) and its crown's and leaves' colours, as worked out for one room. */
 private class TreeShape(val segs: FloatArray, val crown: LongArray, val leaves: LongArray)
 private val treeShapes = java.util.concurrent.ConcurrentHashMap<String, TreeShape>()   // (a card's video is drawn beside the screen)
@@ -46,6 +45,7 @@ private val treeShapes = java.util.concurrent.ConcurrentHashMap<String, TreeShap
 /** The effects drawn here: any other is passed by at once, before anything is worked out for it (6.0). */
 private val FX5_KEYS: Set<String> = SEASON_FX.map { it.key }.toHashSet()
 
+/** Draws k if it is one of [SEASON_FX] (true), else nothing (false). together: every effect on with it (Wind blows the others). */
 internal fun DrawScope.drawFx5(k: String, t: Float, s: List<FloatArray>, accent: Color, tint: Color?, together: Set<String>): Boolean {
     if (k !in FX5_KEYS) return false
     val W = size.width; val H = size.height; val u = fxUnit()

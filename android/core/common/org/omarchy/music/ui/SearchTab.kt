@@ -1,21 +1,28 @@
 package org.omarchy.music.ui
 
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.omarchy.music.Found
+import org.omarchy.music.GeniusArtists
+import org.omarchy.music.GeniusRules
+import org.omarchy.music.GeniusSearch
 import org.omarchy.music.Music
+import org.omarchy.music.ReleaseRules
 import org.omarchy.music.SOURCES
+import org.omarchy.music.SearchHistory
+import org.omarchy.music.SearchRank
+import org.omarchy.music.SearchVersions
 import org.omarchy.music.Track
 import org.omarchy.music.linkSource
 import org.omarchy.music.localMatches
-import org.omarchy.music.rankSongs
 import org.omarchy.music.norm
+import org.omarchy.music.rankSongs
 
 // The Search tab: what's looked for, on every service, and what was found.
 
@@ -67,13 +74,13 @@ fun SearchTab(ui: Ui) {
                 if (res.best.isNotEmpty() && (res.songs.size > res.best.size || res.artists.isNotEmpty() || res.albums.isNotEmpty())) {
                     item { Section("BEST MATCH") }
                     tracks(res.best, ui, "search", section = "search-best") { t ->
-                        when (Music.tabOf(t)) { "album" -> "In Albums"; "ep" -> "In EPs"; "single" -> "In Singles"; else -> org.omarchy.music.SearchVersions.note(t) }
+                        when (Music.tabOf(t)) { "album" -> "In Albums"; "ep" -> "In EPs"; "single" -> "In Singles"; else -> SearchVersions.note(t) }
                     }
                 }
                 if (res.artists.isNotEmpty()) {
                     item { Section("ARTISTS") }
                     // Their pictures as on the Artists tab (looked up for the ones not known yet)
-                    item { androidx.compose.runtime.LaunchedEffect(res) { Music.lookUpArtists(res.artists.map { it.title }) } }
+                    item { LaunchedEffect(res) { Music.lookUpArtists(res.artists.map { it.title }) } }
                     items(res.artists.size) { i ->
                         val a = res.artists[i]
                         val key = "artist:${ui.foundIn}:${norm(a.title)}"
@@ -88,8 +95,8 @@ fun SearchTab(ui: Ui) {
                                 // Genius tells same-named artists apart with a word in brackets ("Hoax (UK)"): the page is
                                 // the name's, and with several of that name found, sorted with the one you tapped
                                 val name = a.title.replace(Regex("""\s*\([^)]*\)\s*$"""), "").ifBlank { a.title }
-                                if (res.artists.count { org.omarchy.music.GeniusRules.sameNamed(name, it.title) } > 1 && a.id.all { it.isDigit() })
-                                    org.omarchy.music.GeniusArtists.pick(name, a.id)
+                                if (res.artists.count { GeniusRules.sameNamed(name, it.title) } > 1 && a.id.all { it.isDigit() })
+                                    GeniusArtists.pick(name, a.id)
                                 ui.pages += Ui.Page.Artist(name, null)
                             }
                             else ui.pages += Ui.Page.Artist(a.title, ui.foundIn.takeIf { it in SOURCES }) }
@@ -104,13 +111,13 @@ fun SearchTab(ui: Ui) {
                         val from = ui.foundIn
                         // Hold (right-click): all the album's songs picked; yours when it's one of yours, else the service's
                         val pick = { pickAll(ui, key, al.title) {
-                            mine ?: if (from == "genius") org.omarchy.music.GeniusSearch.albumSongs(al) else Music.sources[from]?.album(al.id).orEmpty() } }
+                            mine ?: if (from == "genius") GeniusSearch.albumSongs(al) else Music.sources[from]?.album(al.id).orEmpty() } }
                         PlaylistRow(al, mine?.firstOrNull()?.let { artModel(it) }, onLongClick = pick, checked = pickedAll(ui, key)) {
                             if (ui.selecting) pick()
                             else if (from == "genius" && mine == null) {   // Genius has only names: the release's songs are asked for, then it opens
                                 val at = ui.pages.size
                                 Music.toast("Opening “${al.title}”…")
-                                Music.bg({ org.omarchy.music.GeniusSearch.albumSongs(al) }) { got, err ->
+                                Music.bg({ GeniusSearch.albumSongs(al) }) { got, err ->
                                     if (got.isNullOrEmpty()) Music.toast(if (err != null) "Couldn't open it: ${err.message?.take(80)}" else "Genius lists no songs for “${al.title}”")
                                     else if (ui.tab == "search" && ui.pages.size == at) ui.pages += Ui.Page.AlbumPage(al, "genius", got)
                                 }
@@ -124,7 +131,7 @@ fun SearchTab(ui: Ui) {
                         // Your own songs: which tab of My music they're in
                         when (Music.tabOf(t)) { "album" -> "In Albums"; "ep" -> "In EPs"; "single" -> "In Singles"
                             // Genius has no music: a song found there that isn't yours says where it would play from
-                            else -> if (ui.foundIn == "genius" && !(t.isFile || t.file != null || Music.lib.has(t.id))) org.omarchy.music.GeniusRules.NOTE else org.omarchy.music.SearchVersions.note(t) }
+                            else -> if (ui.foundIn == "genius" && !(t.isFile || t.file != null || Music.lib.has(t.id))) GeniusRules.NOTE else SearchVersions.note(t) }
                     }
                 }
             }
@@ -132,13 +139,13 @@ fun SearchTab(ui: Ui) {
     }
 }
 
-/** Search where the search bar's menu says (a pasted link: on its own service), for songs, artists and albums. */
-/** Search for ui.query. quiet (searching as you type): no messages about services that aren't connected. */
+/** Search where the search bar's menu says (a pasted link: on its own service), for songs, artists and albums.
+ *  quiet (searching as you type): no messages about services that aren't connected. */
 fun runSearch(ui: Ui, quiet: Boolean = false) {
     val q = ui.query.trim()
     if (q.isEmpty()) return
     ui.searched = q
-    org.omarchy.music.SearchHistory.add("search", q)   // (each step of one search typed isn't kept: see SearchHistoryRules)
+    SearchHistory.add("search", q)   // (each step of one search typed isn't kept: see SearchHistoryRules)
     val link = linkSource(q)
     var key = link ?: Music.searchIn
     if (key == "tidal" && link == null && Music.sources["tidal"]?.signedIn != true) {
@@ -153,7 +160,7 @@ fun runSearch(ui: Ui, quiet: Boolean = false) {
         val cacheKey = "$key|${q.lowercase()}"
         SearchCache.get(cacheKey)?.let { ui.searching = false; ui.found = it; return }
         ui.searching = true
-        Music.bg({ org.omarchy.music.GeniusSearch.find(q) }) { res, err ->
+        Music.bg({ GeniusSearch.find(q) }) { res, err ->
             if (res != null && err == null) SearchCache.put(cacheKey, res)
             if (seq != ui.searchSeq) return@bg
             ui.searching = false
@@ -178,12 +185,12 @@ fun runSearch(ui: Ui, quiet: Boolean = false) {
     if (!src.signedIn && key in setOf("tidal", "spotify", "apple", "deezer")) { ui.searching = false; if (!quiet) Music.toast("Connect ${SOURCES[key]} in Settings first"); return }
     ui.foundIn = key
     // Searched a moment ago (typing on, then back): at once
-    val cacheKey = "$key|${q.lowercase()}|${org.omarchy.music.SearchVersions.explicit}"
+    val cacheKey = "$key|${q.lowercase()}|${SearchVersions.explicit}"
     SearchCache.get(cacheKey)?.let { ui.searching = false; ui.found = it; return }
     ui.searching = true
-    Music.bg({ if (link != null) Found(src.search(q)) else src.find(q).let { org.omarchy.music.ReleaseRules.search(it) }
+    Music.bg({ if (link != null) Found(src.search(q)) else src.find(q).let { ReleaseRules.search(it) }
             // (a service lists one song several times: the ones that differ in nothing are shown once, the rest say how they differ)
-            .let { it.copy(songs = org.omarchy.music.SearchVersions.tidy(it.songs)) }.let { it.copy(songs = rankSongs(it.songs, q)) }.let { it.copy(best = org.omarchy.music.SearchRank.best(it.songs, q)) } }) { res, err ->
+            .let { it.copy(songs = SearchVersions.tidy(it.songs)) }.let { it.copy(songs = rankSongs(it.songs, q)) }.let { it.copy(best = SearchRank.best(it.songs, q)) } }) { res, err ->
         if (res != null && err == null) SearchCache.put(cacheKey, res)
         if (seq != ui.searchSeq) return@bg   // a newer search is on its way
         ui.searching = false

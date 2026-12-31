@@ -3,6 +3,7 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -15,7 +16,6 @@ import org.omarchy.music.ui.MyPresets
 import org.omarchy.music.ui.SceneBook
 import org.omarchy.music.ui.Simplistic
 import org.omarchy.music.ui.WS
-import java.io.File
 
 /** Personalization transfer (Settings › Personalization, in Presets, look, theme, layout and effects): all of
  *  Personalization ([PersonalSendRules]) copied whole from the device you pick to the other, over the pairing, with

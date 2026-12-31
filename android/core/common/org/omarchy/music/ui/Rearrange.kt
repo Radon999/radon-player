@@ -18,15 +18,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import kotlin.math.roundToInt
 import org.omarchy.music.Music
 import org.omarchy.music.Prefs
-import kotlin.math.roundToInt
+import org.omarchy.music.YourPlaylists
 
 /** Your own order of the Playlists screen (its sort "Your order"): the playlists' ids, first at the top. Kept as a
  *  switch (Prefs), so Sync takes it to your other device (a synced playlist has the same id on both). */
@@ -60,7 +61,7 @@ fun RearrangeScreen(ui: Ui, what: RearrangeWhat) {
             when (what) {
                 is RearrangeWhat.Songs -> Music.lists.get(what.playlistId)?.tracks.orEmpty().forEachIndexed { i, t ->
                     add(RearrangeItem("$i|" + t.id, t.title, t.artist, artModel(t))) }
-                RearrangeWhat.Playlists -> PlaylistOrder.sorted(org.omarchy.music.YourPlaylists.outsideFolders(Music.lists.all())
+                RearrangeWhat.Playlists -> PlaylistOrder.sorted(YourPlaylists.outsideFolders(Music.lists.all())
                     .filter { it.discovery == null }) { it.id }.forEach { pl ->
                         val n = pl.tracks.size
                         add(RearrangeItem(pl.id, pl.shown, "$n song${if (n != 1) "s" else ""}",

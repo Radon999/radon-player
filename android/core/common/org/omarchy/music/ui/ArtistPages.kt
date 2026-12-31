@@ -1,44 +1,94 @@
 package org.omarchy.music.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Text
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
-import kotlinx.coroutines.launch
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.omarchy.music.Album
+import org.omarchy.music.AlbumMissing
+import org.omarchy.music.AlbumSongs
+import org.omarchy.music.ArtistChoice
+import org.omarchy.music.ArtistDuplicates
+import org.omarchy.music.ArtistFromRules
 import org.omarchy.music.ArtistInfo
+import org.omarchy.music.ArtistLookups
+import org.omarchy.music.ArtistShown
+import org.omarchy.music.ArtistShownRules
+import org.omarchy.music.ArtistSongs
+import org.omarchy.music.ArtistsMatch
+import org.omarchy.music.ConcertRules
+import org.omarchy.music.Concerts
+import org.omarchy.music.DiscoveryRules
 import org.omarchy.music.Dj
-import org.omarchy.music.Stats
+import org.omarchy.music.FeatureRules
+import org.omarchy.music.Follows
+import org.omarchy.music.GeniusArtists
+import org.omarchy.music.GeniusRules
+import org.omarchy.music.GeniusSearch
+import org.omarchy.music.GroupFacts
+import org.omarchy.music.ListenLater
+import org.omarchy.music.MissingSong
 import org.omarchy.music.Music
+import org.omarchy.music.Pictures
+import org.omarchy.music.Pin
+import org.omarchy.music.Prefs
+import org.omarchy.music.ReleaseCounts
+import org.omarchy.music.ReleaseRules
+import org.omarchy.music.ReleaseTabRules
 import org.omarchy.music.SOURCES
+import org.omarchy.music.SetlistRules
+import org.omarchy.music.Setlists
+import org.omarchy.music.SignalRules
+import org.omarchy.music.Signals
+import org.omarchy.music.SongCovers
+import org.omarchy.music.SortData
+import org.omarchy.music.StatHideRules
+import org.omarchy.music.StatHides
+import org.omarchy.music.StatPicks
+import org.omarchy.music.Stats
 import org.omarchy.music.Track
+import org.omarchy.music.albumBase
+import org.omarchy.music.fmtTime
+import org.omarchy.music.groupSorts
 import org.omarchy.music.norm
+import org.omarchy.music.ownArtists
+import org.omarchy.music.songKey
+import org.omarchy.music.songPickKey
+import org.omarchy.music.sortGroups
+import org.omarchy.music.sortTracks
+import org.omarchy.music.splitArtists
 
 // The Artists tab, an artist's page and an album's.
 
@@ -51,28 +101,28 @@ fun PageScreen(ui: Ui, page: Ui.Page) {
     }
 }
 
-/** An artist's picture: one picked or found (Google, Genius, Wikipedia), else what a service has. */
 /** A long-press on an artist (Most played, Artists): Pin, a picture of them to pick, or Merge into…. */
 fun artistMenu(ui: Ui, name: String, thumb: String) {
-    ui.choices = name to listOf(pinChoice(org.omarchy.music.Pin("artist", name, name, thumb = thumb)),
+    ui.choices = name to listOf(pinChoice(Pin("artist", name, name, thumb = thumb)),
         // New releases looks for the artists you follow
-        if (org.omarchy.music.Follows.isFollowed(name)) "Unfollow (no new releases)" to { org.omarchy.music.Follows.unfollow(listOf(name)) }
-        else "Follow (their new releases)" to { org.omarchy.music.Follows.follow(listOf(name)) },
+        if (Follows.isFollowed(name)) "Unfollow (no new releases)" to { Follows.unfollow(listOf(name)) }
+        else "Follow (their new releases)" to { Follows.follow(listOf(name)) },
         "Change picture…" to { ui.artistPictureFor = name }, "Change bio…" to { ui.artistBioFor = name }, "Merge into…" to { ui.mergeArtist = name },
-        if (org.omarchy.music.StatHides.artist(name)) "Show in stats again" to { org.omarchy.music.StatHides.show(org.omarchy.music.StatHideRules.artist(name)) }
-        else "Hide from stats" to { org.omarchy.music.StatHides.hideArtist(name); Music.toast("$name is hidden from the stats lists. Settings › Hidden from stats brings it back") })
+        if (StatHides.artist(name)) "Show in stats again" to { StatHides.show(StatHideRules.artist(name)) }
+        else "Hide from stats" to { StatHides.hideArtist(name); Music.toast("$name is hidden from the stats lists. Settings › Hidden from stats brings it back") })
 }
 
 /** A stats row's menu for an album (Most played's albums and their times): hide it from the stats lists. */
 fun albumStatMenu(ui: Ui, title: String, artist: String) {
     ui.choices = title to listOf("Hide from stats" to {
-        org.omarchy.music.StatHides.hideAlbum(title, artist); Music.toast("$title is hidden from the stats lists. Settings › Hidden from stats brings it back") })
+        StatHides.hideAlbum(title, artist); Music.toast("$title is hidden from the stats lists. Settings › Hidden from stats brings it back") })
 }
 
+/** An artist's picture: one picked or found (Google, Genius, Wikipedia), else what a service has. */
 fun artistArt(name: String, fallback: String = ""): Any? =
-    Music.artistsVersion.let { org.omarchy.music.Pictures.known(name) }   // (read: drawn again as pictures come in)
-        ?.let { a -> a.saved.takeIf { it.isNotEmpty() && java.io.File(it).exists() }?.let { java.io.File(it) }   // kept on the phone
-            ?: a.image.takeIf { it.isNotEmpty() }?.let { if (it.startsWith("http") || it.startsWith("content:")) it else java.io.File(it.removePrefix("file://")) } }
+    Music.artistsVersion.let { Pictures.known(name) }   // (read: drawn again as pictures come in)
+        ?.let { a -> a.saved.takeIf { it.isNotEmpty() && File(it).exists() }?.let { File(it) }   // kept on the phone
+            ?: a.image.takeIf { it.isNotEmpty() }?.let { if (it.startsWith("http") || it.startsWith("content:")) it else File(it.removePrefix("file://")) } }
         ?: fallback.ifEmpty { null }
 
 @Composable
@@ -84,32 +134,32 @@ fun RoundArt(model: Any?, size: androidx.compose.ui.unit.Dp) {
     }
 }
 
-/** Artists: the ones you listen to most, from every play added up ([org.omarchy.music.Stats]). */
+/** Artists: the ones you listen to most, from every play added up ([Stats]). */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ArtistsTab(ui: Ui) {
     // View: Most plays (your artists, most played first, with their pictures) or Folders (your artist folders)
-    var view by remember { mutableStateOf(org.omarchy.music.Prefs.text("artists_view").ifEmpty { "plays" }) }
-    val viewMenu: @Composable () -> Unit = { ArtistsViewMenu(view) { view = it; org.omarchy.music.Prefs.setText("artists_view", it) } }
+    var view by remember { mutableStateOf(Prefs.text("artists_view").ifEmpty { "plays" }) }
+    val viewMenu: @Composable () -> Unit = { ArtistsViewMenu(view) { view = it; Prefs.setText("artists_view", it) } }
     if (view == "folders") { ArtistFoldersView(ui, viewMenu); return }
-    LaunchedEffect(Unit) { org.omarchy.music.Stats.refresh() }
-    val stats = org.omarchy.music.Stats.artists
+    LaunchedEffect(Unit) { Stats.refresh() }
+    val stats = Stats.artists
     // Your most played (120 of them), then every other artist you have songs of: by plays, then name.
-    val top = rememberAway("artists", listOf(stats, Music.songsVersion, Music.savedVersion, Music.artistPicks, org.omarchy.music.ArtistsMatch.version)) {
+    val top = rememberAway("artists", listOf(stats, Music.songsVersion, Music.savedVersion, Music.artistPicks, ArtistsMatch.version)) {
         val first = stats.take(120)
         val have = first.mapTo(HashSet()) { norm(it.name) }
         val plays = stats.associateBy { norm(it.name) }
         // (Merge into…: shown under the one merged into)
         // (…and with Tags match, the names the main device has: ArtistsMatch)
         val songs = runCatching { Music.mySongs() }.getOrDefault(emptyList())
-        val rest = org.omarchy.music.ArtistsMatch.shown(org.omarchy.music.ArtistSongs.others(songs, have, Music.artistPicks), songs)
-            .map { n -> plays[norm(n)] ?: org.omarchy.music.Stats.ArtistPlays(n) }
+        val rest = ArtistsMatch.shown(ArtistSongs.others(songs, have, Music.artistPicks), songs)
+            .map { n -> plays[norm(n)] ?: Stats.ArtistPlays(n) }
         first + rest.sortedWith(compareBy({ -it.plays }, { norm(it.name) }))
     } ?: return
     @Suppress("UNUSED_VARIABLE") val v = Music.artistsVersion   // redraw as pictures come in
     LaunchedEffect(top) { Music.lookUpArtists(top.map { it.name }) }
     if (top.isEmpty()) {
-        Empty(if (org.omarchy.music.Stats.busy) "Working your plays out…" else "No plays yet",
+        Empty(if (Stats.busy) "Working your plays out…" else "No plays yet",
             "Connect Last.fm, import your Spotify history, or play a few songs: your most played artists show here.")
         return
     }
@@ -118,22 +168,22 @@ fun ArtistsTab(ui: Ui) {
     val shown = rememberSorted(fitting, sort, away = sort !in setOf("name", "name-desc", "random")) { d ->
         val own = HashMap<String, MutableList<Track>>()   // each artist's songs here
         if (sort !in setOf("name", "name-desc", "plays", "plays-least", "random"))
-            for (t in Music.mySongs()) for (a in org.omarchy.music.ownArtists(t.artist)) own.getOrPut(norm(a)) { ArrayList() }.add(t)
-        org.omarchy.music.sortGroups(fitting, sort, d) { a -> org.omarchy.music.GroupFacts(a.name, songs = own[norm(a.name)].orEmpty(), plays = a.plays) }
+            for (t in Music.mySongs()) for (a in ownArtists(t.artist)) own.getOrPut(norm(a)) { ArrayList() }.add(t)
+        sortGroups(fitting, sort, d) { a -> GroupFacts(a.name, songs = own[norm(a.name)].orEmpty(), plays = a.plays) }
     }.let { l -> ranked(ui, l) { it.name } }
     val picking = ui.pickingIn("artists")
     val picked = ui.albumsPicked
     fun menu(name: String, thumb: String) {
         if (picking) { picked[name] = ArtistFrom.songs(name); ui.optionsFor(picked.values.flatten()); return }
         artistMenu(ui, name, thumb)
-        val sig = org.omarchy.music.Signals.ofArtist(name)
-        val said = org.omarchy.music.SignalRules.thumb(sig)
+        val sig = Signals.ofArtist(name)
+        val said = SignalRules.thumb(sig)
         // Your word on the artist, for autoplay, radios and the DJ (Signals)
         val taste = listOfNotNull(
-            (if (said == 1) "More of $name: on (tap to undo)" to { org.omarchy.music.Signals.artistThumb(name, null) } else "More of $name" to { org.omarchy.music.Signals.artistThumb(name, true) }),
-            (if (said == -1) "Less of $name: on (tap to undo)" to { org.omarchy.music.Signals.artistThumb(name, null) } else "Less of $name" to { org.omarchy.music.Signals.artistThumb(name, false) }),
-            (if ((sig?.noAuto ?: 0) > 0) "Let autoplay put $name in again" to { org.omarchy.music.Signals.artistNoAuto(name, false) }
-             else "$name: not for autoplay, radios or the DJ" to { org.omarchy.music.Signals.artistNoAuto(name, true) }))
+            (if (said == 1) "More of $name: on (tap to undo)" to { Signals.artistThumb(name, null) } else "More of $name" to { Signals.artistThumb(name, true) }),
+            (if (said == -1) "Less of $name: on (tap to undo)" to { Signals.artistThumb(name, null) } else "Less of $name" to { Signals.artistThumb(name, false) }),
+            (if ((sig?.noAuto ?: 0) > 0) "Let autoplay put $name in again" to { Signals.artistNoAuto(name, false) }
+             else "$name: not for autoplay, radios or the DJ" to { Signals.artistNoAuto(name, true) }))
         ui.choices = ui.choices?.let { (t, l) -> t to (l + taste + listOf("Create artist playlist" to { askArtistPlaylist(ui, name) },
             "Options…" to { ui.optionsFor(ArtistFrom.songs(name)) },
             "Select" to { ui.startPick("artists", name, ArtistFrom.songs(name)) })) }
@@ -145,7 +195,7 @@ fun ArtistsTab(ui: Ui) {
     fun plays(n: Int) = "%,d play%s".format(n, if (n != 1) "s" else "")
     PlaceColumn(Modifier.fillMaxSize()) {
         item {
-            Section((listOf("${top.size} ARTISTS" + if (sort == "plays") ", YOUR MOST PLAYED FIRST" else "") + org.omarchy.music.Stats.sources.joinToString(" + ").uppercase().ifEmpty { null })
+            Section((listOf("${top.size} ARTISTS" + if (sort == "plays") ", YOUR MOST PLAYED FIRST" else "") + Stats.sources.joinToString(" + ").uppercase().ifEmpty { null })
                 .filterNotNull().joinToString(" · "))
             // Which of an artist's songs are meant when artists are selected (for a playlist, the queue, a download…), and
             // on each artist's own page: everything, only your music, or only streaming. Changed here with artists already
@@ -155,7 +205,7 @@ fun ArtistsTab(ui: Ui) {
                 if (picking) picked.keys.toList().forEach { picked[it] = ArtistFrom.songs(it) }
             }
             if (picking) {
-                Text(org.omarchy.music.ArtistFromRules.selecting(ArtistFrom.now), style = T.sub, modifier = Modifier.padding(horizontal = 12.dp))
+                Text(ArtistFromRules.selecting(ArtistFrom.now), style = T.sub, modifier = Modifier.padding(horizontal = 12.dp))
                 PickBar(ui, "artists")
             }
             else Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -170,13 +220,13 @@ fun ArtistsTab(ui: Ui) {
         laidOutItems(shown, ui, key = { "ar-" + shown[it].name }, names = { shown[it].name }, row = { i ->
             val a = shown[i]
             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp).clip(R.card)
-                .background(if (picking && a.name in picked) C.accent.copy(alpha = 0.22f) else androidx.compose.ui.graphics.Color.Transparent)
+                .background(if (picking && a.name in picked) C.accent.copy(alpha = 0.22f) else Color.Transparent)
                 .pressable(onClick = { open(a.name) }, onLongClick = { menu(a.name, a.thumb) })
                 .padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundArt(artistArt(a.name, a.thumb), 52.dp)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(a.name, style = T.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(plays(a.plays) + (org.omarchy.music.ReleaseCounts.of(org.omarchy.music.ReleaseCounts.artistKey(a.name))?.let { " · " + org.omarchy.music.ReleaseCounts.text(it) } ?: ""),
+                    Text(plays(a.plays) + (ReleaseCounts.of(ReleaseCounts.artistKey(a.name))?.let { " · " + ReleaseCounts.text(it) } ?: ""),
                         style = T.sub, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -199,7 +249,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
     var morePics by remember(page) { mutableStateOf(false) }
     // Two bands with one name: the ones the service has under this name (when more than one), to say which is meant;
     // the page is looked up again once you've said (reload).
-    var choices by remember(page) { mutableStateOf<List<org.omarchy.music.ArtistChoice>>(snap?.choices ?: emptyList()) }
+    var choices by remember(page) { mutableStateOf<List<ArtistChoice>>(snap?.choices ?: emptyList()) }
     var reload by remember(page) { mutableStateOf(0) }
     // Every song on their releases, once asked for (each release is fetched in turn: everyAt says how far)
     var every by remember(page, reload) { mutableStateOf<List<Track>?>(if (reload == 0) snap?.every else null) }
@@ -208,22 +258,22 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
     // Genius as a second opinion on whose a song is (a service can mix two bands of one name; Genius keeps them
     // apart, mostly): the Genius artists of this name, the one you picked, its songs, and the service's releases
     // gone through with them. Apart from the service's own "which one?" below: either can be used, or both.
-    var gChoices by remember(page) { mutableStateOf<List<org.omarchy.music.ArtistChoice>>(snap?.gChoices ?: emptyList()) }
-    val gPick = remember(page, Music.artistsVersion) { org.omarchy.music.GeniusArtists.picked(page.name) }
+    var gChoices by remember(page) { mutableStateOf<List<ArtistChoice>>(snap?.gChoices ?: emptyList()) }
+    val gPick = remember(page, Music.artistsVersion) { GeniusArtists.picked(page.name) }
     val snapG = snap?.takeIf { it.gPick == gPick }   // (what was kept of Genius is for the Genius artist picked then)
-    var gSongs by remember(page, gPick) { mutableStateOf<List<org.omarchy.music.GeniusRules.Hit>?>(snapG?.gSongs) }
+    var gSongs by remember(page, gPick) { mutableStateOf<List<GeniusRules.Hit>?>(snapG?.gSongs) }
     var gFailed by remember(page, gPick) { mutableStateOf(false) }
-    var sorted by remember(page, gPick, reload) { mutableStateOf<org.omarchy.music.GeniusArtists.Sorted?>(if (reload == 0) snapG?.sorted else null) }
+    var sorted by remember(page, gPick, reload) { mutableStateOf<GeniusArtists.Sorted?>(if (reload == 0) snapG?.sorted else null) }
     var sortAt by remember(page, gPick, reload) { mutableStateOf<Pair<Int, Int>?>(null) }
-    LaunchedEffect(page) { if (snap == null) Music.bg({ org.omarchy.music.GeniusArtists.choices(page.name) }) { c, _ -> gChoices = c.orEmpty() } }
+    LaunchedEffect(page) { if (snap == null) Music.bg({ GeniusArtists.choices(page.name) }) { c, _ -> gChoices = c.orEmpty() } }
     // Their whole discography: the releases Genius lists for them that the page doesn't have are added to it (a
     // service's artist page can leave some out). From the Genius artist you picked, or its only one of the name.
     val gId = gPick ?: gChoices.singleOrNull()?.id
     var gAlbums by remember(page, gId) { mutableStateOf<List<Album>>(snap?.takeIf { it.gId == gId }?.gAlbums ?: emptyList()) }
-    LaunchedEffect(page, gId) { if (gId != null && gAlbums.isEmpty()) Music.bg({ org.omarchy.music.GeniusArtists.albums(gId) }) { a, _ -> gAlbums = a.orEmpty() } }
-    LaunchedEffect(page, gPick) { org.omarchy.music.ArtistLookups.checkBio(page.name) }
+    LaunchedEffect(page, gId) { if (gId != null && gAlbums.isEmpty()) Music.bg({ GeniusArtists.albums(gId) }) { a, _ -> gAlbums = a.orEmpty() } }
+    LaunchedEffect(page, gPick) { ArtistLookups.checkBio(page.name) }
     LaunchedEffect(page, gPick) {
-        if (gPick != null && gSongs == null) Music.bg({ org.omarchy.music.GeniusArtists.songs(gPick) }) { got, _ -> gSongs = got.orEmpty(); gFailed = got.isNullOrEmpty() }
+        if (gPick != null && gSongs == null) Music.bg({ GeniusArtists.songs(gPick) }) { got, _ -> gSongs = got.orEmpty(); gFailed = got.isNullOrEmpty() }
     }
     LaunchedEffect(page, reload) {
         Music.lookUpArtists(listOf(page.name))
@@ -233,7 +283,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
             info = res
             failed = err?.message ?: if (res == null) "No service knows ${page.name}" else null
             if (res != null && res.source.isNotEmpty() && choices.isEmpty())
-                Music.bg({ org.omarchy.music.ArtistLookups.choices(page.name, res.source) }) { c, _ -> choices = c.orEmpty() }
+                Music.bg({ ArtistLookups.choices(page.name, res.source) }) { c, _ -> choices = c.orEmpty() }
         }
     }
     LaunchedEffect(info, gSongs) {
@@ -241,29 +291,29 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
         if (i != null && !hits.isNullOrEmpty() && sorted == null && sortAt == null) {
             sortAt = 0 to (i.albums.size + i.also.size)
             Music.bg({
-                org.omarchy.music.GeniusArtists.sort(i, page.name, hits) { d, n ->
-                    Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { if (sortAt != null) sortAt = d to n }
+                GeniusArtists.sort(i, page.name, hits) { d, n ->
+                    Music.scope.launch(Dispatchers.Main) { if (sortAt != null) sortAt = d to n }
                 }
             }) { res, _ -> sorted = res; sortAt = null }
         }
     }
     // Featured on: other artists' songs that credit this one (found once the page knows them; a moment, as their
     // releases are asked for)
-    var feats by remember(page, reload) { mutableStateOf<org.omarchy.music.FeatureRules.Featured?>(if (reload == 0) snapG?.feats else null) }
+    var feats by remember(page, reload) { mutableStateOf<FeatureRules.Featured?>(if (reload == 0) snapG?.feats else null) }
     LaunchedEffect(info, gPick) {   // (Genius's list of features only from the Genius artist you picked: a name alone can be someone else)
         val i = info ?: return@LaunchedEffect
         if (feats != null && i === snap?.info) return@LaunchedEffect
-        Music.bg({ org.omarchy.music.ArtistLookups.features(i, page.name, gPick) }) { f, _ -> if (f != null) feats = f }
+        Music.bg({ ArtistLookups.features(i, page.name, gPick) }) { f, _ -> if (f != null) feats = f }
     }
     // The service's singles that are on an album or an EP of theirs already: left out (the song is on its release).
     // Their releases' songs are asked for one by one, so they go a moment after the page shows.
     var folded by remember(page, reload) { mutableStateOf<Set<String>>(if (reload == 0) snap?.folded ?: emptySet() else emptySet()) }
     LaunchedEffect(info) {
         val i = info
-        if (i != null && i.albums.size > 1) Music.bg({ org.omarchy.music.ArtistLookups.foldedSingles(i) }) { f, _ -> folded = f.orEmpty() }
+        if (i != null && i.albums.size > 1) Music.bg({ ArtistLookups.foldedSingles(i) }) { f, _ -> folded = f.orEmpty() }
     }
     val v = Music.artistsVersion
-    val pics = remember(page, v) { org.omarchy.music.Pictures.known(page.name) }
+    val pics = remember(page, v) { Pictures.known(page.name) }
     // (kept with the page's snapshot while your music hasn't changed: gathering them goes through all your songs)
     // (9.2.2: away from the screen; meanwhile what the page showed last)
     val kept = snap?.takeIf { it.musicVer == Music.musicVersion }
@@ -273,15 +323,15 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
     var coverTick by remember(page) { mutableStateOf(0) }
     fun needsCover(t: Track) = t.file == null && !t.isFile && t.thumb.isEmpty() && !Music.lib.has(t.id)
     fun withCover(t: Track): Track = if (!needsCover(t)) t
-        else org.omarchy.music.SongCovers.shown(t.title, t.artist).let { if (it.isEmpty()) t else t.copy(thumb = it) }
+        else SongCovers.shown(t.title, t.artist).let { if (it.isEmpty()) t else t.copy(thumb = it) }
     LaunchedEffect(songs, info) {
-        val todo = (songs + info?.top.orEmpty()).filter { needsCover(it) && !org.omarchy.music.SongCovers.settled(it.title, it.artist) }
-            .distinctBy { org.omarchy.music.songPickKey(it.title, it.artist) }.take(200)
+        val todo = (songs + info?.top.orEmpty()).filter { needsCover(it) && !SongCovers.settled(it.title, it.artist) }
+            .distinctBy { songPickKey(it.title, it.artist) }.take(200)
         for (t in todo) {   // leaving the page stops it (what was found is kept)
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { org.omarchy.music.SongCovers.look(t) } }
+            kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { SongCovers.look(t) } }
             coverTick++
         }
-        if (todo.isNotEmpty()) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { org.omarchy.music.SongCovers.flush() } }
+        if (todo.isNotEmpty()) kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { SongCovers.flush() } }
     }
     // Where the page's songs and albums come from (the dropdown at the top, remembered): everything (the service's,
     // with your own copy in place of each one you have) or only your music (your downloads and files).
@@ -303,10 +353,10 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
         every = null
         everyAt = 0 to (i.albums.size + i.also.size)
         Music.bg({
-            val step = { d: Int, n: Int -> Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { if (seq == everySeq && everyAt != null) everyAt = d to n }; Unit }
+            val step = { d: Int, n: Int -> Music.scope.launch(Dispatchers.Main) { if (seq == everySeq && everyAt != null) everyAt = d to n }; Unit }
             // With a Genius artist picked: the songs of the releases that are theirs, then the ones only Genius lists
-            if (hits != null) org.omarchy.music.GeniusArtists.every(org.omarchy.music.GeniusArtists.sort(i, page.name, hits, step), hits)
-            else org.omarchy.music.ArtistLookups.everySong(i, page.name, step)
+            if (hits != null) GeniusArtists.every(GeniusArtists.sort(i, page.name, hits, step), hits)
+            else ArtistLookups.everySong(i, page.name, step)
         }) { res, _ -> if (seq == everySeq) { every = res.orEmpty(); everyAt = null } }
     }
     fun yours(t: Track) = t.isFile || t.file != null || Music.lib.has(t.id)
@@ -321,37 +371,37 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
     val albumsRaw = remember(info, ownAlbums, from, gAlbums, gPick) {
         if (onlyMine) ownAlbums.map { ArtistAlbum(it.first, it, streamed = false) }
         else {
-            val byBase = ownAlbums.associateBy { org.omarchy.music.albumBase(it.first.title) }
-            val streamed = info?.albums.orEmpty().map { ArtistAlbum(it, if (onlyStream) null else byBase[org.omarchy.music.albumBase(it.title)], streamed = true) }
+            val byBase = ownAlbums.associateBy { albumBase(it.first.title) }
+            val streamed = info?.albums.orEmpty().map { ArtistAlbum(it, if (onlyStream) null else byBase[albumBase(it.title)], streamed = true) }
             val used = streamed.mapNotNull { it.own?.first?.id }.toSet()
             val listed = streamed + (if (onlyStream) emptyList() else ownAlbums.filter { it.first.id !in used }.map { ArtistAlbum(it.first, it, streamed = false) })
             // …then the ones only Genius lists (opened, their songs play from your copy or are looked for on a service)
             val have = listed.map { it.al.title } + ownAlbums.map { it.first.title }
-            val sure = gPick != null || org.omarchy.music.GeniusRules.sharesARelease(gAlbums.map { it.title }, have)
-            listed + (if (!sure) emptyList() else org.omarchy.music.GeniusRules.unlisted(gAlbums, have) { it.title }
+            val sure = gPick != null || GeniusRules.sharesARelease(gAlbums.map { it.title }, have)
+            listed + (if (!sure) emptyList() else GeniusRules.unlisted(gAlbums, have) { it.title }
                 .map { ArtistAlbum(it.copy(sub = listOf(it.sub, "on Genius").filter { s -> s.isNotEmpty() }.joinToString(" · ")), null, streamed = false, genius = true) })
         }
     }
     // What shows: what you hid yourself is off the page, what you put back is on it; with a Genius artist picked, a
     // song or release of the service's that isn't on Genius's list for them is left out too (never your own files).
-    val marks = remember(page, v, org.omarchy.music.ArtistShown.version) { org.omarchy.music.ArtistShown.marks(page.name) }
-    val theirs = remember(gSongs) { gSongs?.takeIf { it.isNotEmpty() }?.let { org.omarchy.music.GeniusRules.judge(it) } }
-    fun songShown(t: Track) = org.omarchy.music.ArtistShownRules.shown(marks[org.omarchy.music.ArtistShownRules.songKey(t.title)],
+    val marks = remember(page, v, ArtistShown.version) { ArtistShown.marks(page.name) }
+    val theirs = remember(gSongs) { gSongs?.takeIf { it.isNotEmpty() }?.let { GeniusRules.judge(it) } }
+    fun songShown(t: Track) = ArtistShownRules.shown(marks[ArtistShownRules.songKey(t.title)],
         theirs == null || yours(t) || theirs(t.title))
-    fun albumShown(a: ArtistAlbum) = org.omarchy.music.ArtistShownRules.shown(marks[org.omarchy.music.ArtistShownRules.albumKey(a.al.title)],
+    fun albumShown(a: ArtistAlbum) = ArtistShownRules.shown(marks[ArtistShownRules.albumKey(a.al.title)],
         !a.streamed || a.own != null || (sorted?.notTheirs?.contains(a.al.id) != true && a.al.id !in folded))
     val all = allRaw.filter { songShown(it) }
     val top = topRaw.filter { songShown(it) }
     // Hide Genius-only (6.0.2, a button by Select): the releases only Genius lists are left out, for looking through
     // just what the service (and you) have. One choice for every artist's page, kept.
-    val hideGenius = org.omarchy.music.Prefs.on(HIDE_GENIUS)
+    val hideGenius = Prefs.on(HIDE_GENIUS)
     // Duplicates (8.4.48, the owner's): a Genius release the page already has (under its own name or one close to it),
     // and the regular edition of an album whose deluxe one is there, are left out; the Duplicates button shows them.
-    fun kindOf(a: ArtistAlbum): String = org.omarchy.music.ReleaseTabRules.artistKind(a.al.title, a.al.kind, a.al.sub,
+    fun kindOf(a: ArtistAlbum): String = ReleaseTabRules.artistKind(a.al.title, a.al.kind, a.al.sub,
         a.own?.let { runCatching { Music.releaseKind(it.first.title, it.second, it.first.id.startsWith("single:")) }.getOrNull() })
     val shownRaw = albumsRaw.filter { albumShown(it) }
     val dupes = remember(shownRaw, page.name) {
-        val at = org.omarchy.music.ArtistDuplicates.hidden(shownRaw.map { org.omarchy.music.ArtistDuplicates.Release(it.al.title, it.al.sub,
+        val at = ArtistDuplicates.hidden(shownRaw.map { ArtistDuplicates.Release(it.al.title, it.al.sub,
             kindOf(it), it.genius, it.own != null) }, page.name)
         at.mapTo(HashSet()) { shownRaw[it] }
     }
@@ -360,10 +410,10 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
     val albums = shownRaw.filter { !(hideGenius && it.genius) && (showDupes || it !in dupes) }
     val everyShown = every?.filter { songShown(it) }
     // Features: only what you hid yourself is left out (Genius's list of their own songs has no say on these)
-    fun featShown(t: Track) = marks[org.omarchy.music.ArtistShownRules.songKey(t.title)] != org.omarchy.music.ArtistShownRules.HIDE
+    fun featShown(t: Track) = marks[ArtistShownRules.songKey(t.title)] != ArtistShownRules.HIDE
     val featSongs = if (onlyMine) emptyList() else feats?.songs.orEmpty().filter { featShown(it) && (!onlyStream || !yours(it)) }
     val featAlbums = if (onlyMine) emptyList() else feats?.albums.orEmpty().filter {
-        marks[org.omarchy.music.ArtistShownRules.albumKey(it.first.title)] != org.omarchy.music.ArtistShownRules.HIDE }
+        marks[ArtistShownRules.albumKey(it.first.title)] != ArtistShownRules.HIDE }
     val leftSongs = (allRaw + topRaw + every.orEmpty()).filter { !songShown(it) }.distinctBy { it.id }
     val leftAlbums = albumsRaw.filter { !albumShown(it) }
     var opening by remember(page) { mutableStateOf(false) }
@@ -373,7 +423,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
         if (a.genius) {   // one only Genius lists: names only, so its songs are asked for, then it opens
             if (opening) return
             opening = true
-            Music.bg({ org.omarchy.music.GeniusSearch.albumSongs(a.al) }) { got, err ->
+            Music.bg({ GeniusSearch.albumSongs(a.al) }) { got, err ->
                 opening = false
                 if (got.isNullOrEmpty()) Music.toast(if (err != null) "Couldn't open it: ${err.message?.take(80)}" else "Genius lists no songs for “${a.al.title}”")
                 else if (ui.pages.lastOrNull() == page) ui.pages += Ui.Page.AlbumPage(a.al, "genius", got)
@@ -401,11 +451,11 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
             }
         }
     }
-    fun pinOf(a: ArtistAlbum): org.omarchy.music.Pin? {
+    fun pinOf(a: ArtistAlbum): Pin? {
         val own = a.own
         return if (a.genius) null
-            else if (a.streamed || own == null) org.omarchy.music.Pin("album", a.al.id, a.al.title, a.al.sub, a.al.thumb, info?.source.orEmpty())
-            else org.omarchy.music.Pin("album", own.first.id, own.first.title, own.first.sub, source = "local")
+            else if (a.streamed || own == null) Pin("album", a.al.id, a.al.title, a.al.sub, a.al.thumb, info?.source.orEmpty())
+            else Pin("album", own.first.id, own.first.title, own.first.sub, source = "local")
     }
     /** With Everything showing (yours and streaming together): which of the two a release is, marked under its year
      *  as a song's format is: LOCAL when you have it (your files or downloads), STREAMING when it plays from a service. */
@@ -414,8 +464,8 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
         // Some of it yours and some not: both, with how many of each (once the release's songs are known: they are
         // asked for as the page loads, and the mark fills in then)
         folded.size   // (read so the marks are drawn again once the releases have been gone through)
-        val all = if (a.streamed) org.omarchy.music.ArtistLookups.knownReleaseSongs(info?.source.orEmpty(), a.al.id)?.map { it.title } else null
-        return org.omarchy.music.ReleaseRules.whereMark(all, a.own?.second.orEmpty().map { it.title })
+        val all = if (a.streamed) ArtistLookups.knownReleaseSongs(info?.source.orEmpty(), a.al.id)?.map { it.title } else null
+        return ReleaseRules.whereMark(all, a.own?.second.orEmpty().map { it.title })
     }
     // Picking releases (hold one, or Select): several albums, EPs and singles at once, to pin or hide them together,
     // or for Options on all their songs as anywhere else. A tap ticks one; the bar at the bottom has what to do.
@@ -433,15 +483,15 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
         if (a.own != null) return
         val src = info?.source.orEmpty()
         Music.bg({
-            if (a.genius) org.omarchy.music.GeniusSearch.albumSongs(a.al)
-            else Music.yourCopies(org.omarchy.music.ArtistLookups.releaseSongs(src, id).orEmpty().map { if (it.album.isEmpty()) it.copy(album = a.al.title) else it })
+            if (a.genius) GeniusSearch.albumSongs(a.al)
+            else Music.yourCopies(ArtistLookups.releaseSongs(src, id).orEmpty().map { if (it.album.isEmpty()) it.copy(album = a.al.title) else it })
         }) { got, _ -> if (ui.pickingIn("artist-albums") && id in pickedAlbums && !got.isNullOrEmpty()) pickedAlbums[id] = got }
     }
     // Featured on and Left out hold songs and releases together: while songs are being picked there, a release is
     // ticked too (a tap, or Select all), and its songs are picked with the rest. ticked: which releases, with the songs
     // each brought (yours at once, a service's fetched), so unticking one takes them out again.
     val ticked = remember(page) { androidx.compose.runtime.mutableStateMapOf<String, List<Track>>() }
-    if (!ui.selecting && ticked.isNotEmpty()) androidx.compose.runtime.SideEffect { ticked.clear() }
+    if (!ui.selecting && ticked.isNotEmpty()) SideEffect { ticked.clear() }
     fun tickRelease(id: String, songs: List<Track>, fetch: (() -> List<Track>?)? = null, keep: Boolean = false) {
         if (id in ticked) { if (!keep) ticked.remove(id)?.forEach { ui.selected.remove(it.id) }; return }
         if (!ui.selecting) ui.startSelecting(songs, null, null)
@@ -453,49 +503,49 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
     fun tickAlbum(a: ArtistAlbum, keep: Boolean = false) {
         val src = info?.source.orEmpty()
         tickRelease(a.al.id, a.own?.second.orEmpty(), if (a.own != null) null else ({
-            if (a.genius) org.omarchy.music.GeniusSearch.albumSongs(a.al)
-            else Music.yourCopies(org.omarchy.music.ArtistLookups.releaseSongs(src, a.al.id).orEmpty().map { if (it.album.isEmpty()) it.copy(album = a.al.title) else it })
+            if (a.genius) GeniusSearch.albumSongs(a.al)
+            else Music.yourCopies(ArtistLookups.releaseSongs(src, a.al.id).orEmpty().map { if (it.album.isEmpty()) it.copy(album = a.al.title) else it })
         }), keep)
     }
     fun albumMenu(a: ArtistAlbum) {
         val own = a.own
-        val pin = pinOf(a) ?: org.omarchy.music.Pin("album", a.al.id, a.al.title, a.al.sub, a.al.thumb, info?.source.orEmpty())
+        val pin = pinOf(a) ?: Pin("album", a.al.id, a.al.title, a.al.sub, a.al.thumb, info?.source.orEmpty())
         val hidden = !albumShown(a)
         ui.choices = a.al.title to (if (a.genius) emptyList() else listOf(pinChoice(pin))) + listOf("Select" to { pickAlbum(a) },
-            (if (hidden) "Show on ${page.name}'s page" else "Hide from ${page.name}'s page") to { org.omarchy.music.ArtistShown.albums(page.name, listOf(a.al.title), hide = !hidden) })
+            (if (hidden) "Show on ${page.name}'s page" else "Hide from ${page.name}'s page") to { ArtistShown.albums(page.name, listOf(a.al.title), hide = !hidden) })
     }
     // Sorting, as on the other tabs (each list's sort is kept): the songs by album unless you pick another; the
     // releases and Every song in the order they come in unless you pick one.
     val songSorts = org.omarchy.music.songSorts(false)
     val sort = sortNow("artist-songs", songSorts, "album")
     val allShown = favShown("artist-songs", all)
-    val mine = rememberSorted(allShown, sort) { d -> org.omarchy.music.sortTracks(allShown, sort, d) }
+    val mine = rememberSorted(allShown, sort) { d -> sortTracks(allShown, sort, d) }
     val albumSort = sortNow("artist-albums", ARTIST_ALBUM_SORTS)
     // (a release you haven't got is known by its name and year only: by plays, length… the ones you have go first)
-    val albumsSorted = rememberSorted(albums, albumSort) { d -> org.omarchy.music.sortGroups(albums, albumSort, d) { a ->
-        org.omarchy.music.GroupFacts(a.al.title, songs = a.own?.second.orEmpty(),
+    val albumsSorted = rememberSorted(albums, albumSort) { d -> sortGroups(albums, albumSort, d) { a ->
+        GroupFacts(a.al.title, songs = a.own?.second.orEmpty(),
             year = Regex("""\b(19|20)\d\d\b""").find(a.al.sub)?.value?.toInt()) } }
     // Your songs, as a list of songs or as your albums, EPs and singles of theirs (the dropdown by its Sort; kept)
-    var songsView by remember { mutableStateOf(org.omarchy.music.Prefs.text("artist_songs_view").ifEmpty { "songs" }) }
+    var songsView by remember { mutableStateOf(Prefs.text("artist_songs_view").ifEmpty { "songs" }) }
     // The releases follow the same sort as the songs (the one menu): a song's sort as it fits a release (by title is
     // by the release's name; most played is the release whose songs you played most)
     val ownFit = remember(ownAlbums, marks) {
-        ownAlbums.filter { marks[org.omarchy.music.ArtistShownRules.albumKey(it.first.title)] != org.omarchy.music.ArtistShownRules.HIDE } }
+        ownAlbums.filter { marks[ArtistShownRules.albumKey(it.first.title)] != ArtistShownRules.HIDE } }
     val ownSort = when (sort) { "title", "album", "artist", "folder" -> "name"; "title-desc", "album-desc", "artist-desc", "folder-desc" -> "name-desc"; else -> sort }
     val ownShown = rememberSorted(ownFit, ownSort) { d ->
-        org.omarchy.music.sortGroups(ownFit, ownSort, d) { a -> org.omarchy.music.GroupFacts(a.first.title, songs = a.second) } }
+        sortGroups(ownFit, ownSort, d) { a -> GroupFacts(a.first.title, songs = a.second) } }
     // How often you played each song, shown on its row while a list is sorted by plays (worked out off the screen's thread)
     val byPlays = sort.startsWith("plays") || sortNow("artist-every", org.omarchy.music.songSorts(true)).startsWith("plays")
-    val playData by androidx.compose.runtime.produceState<org.omarchy.music.SortData?>(null, byPlays, Music.musicVersion) {
-        value = if (!byPlays) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { Music.sortData("plays") }.getOrNull() }
+    val playData by androidx.compose.runtime.produceState<SortData?>(null, byPlays, Music.musicVersion) {
+        value = if (!byPlays) null else kotlinx.coroutines.withContext(Dispatchers.Default) { runCatching { Music.sortData("plays") }.getOrNull() }
     }
     fun playsText(n: Int) = "%,d play%s".format(n, if (n != 1) "s" else "")
     fun playsOf(t: Track) = playData?.plays?.invoke(t) ?: t.plays
     val everySorts = org.omarchy.music.songSorts(true)
     val everySort = sortNow("artist-every", everySorts)
-    val everyList = everyShown?.let { l -> rememberSorted(l, everySort) { d -> org.omarchy.music.sortTracks(l, everySort, d) } }
+    val everyList = everyShown?.let { l -> rememberSorted(l, everySort) { d -> sortTracks(l, everySort, d) } }
     // Kept for the next time the page is opened (coming back from an album, or the same artist again soon)
-    androidx.compose.runtime.SideEffect {
+    SideEffect {
         val i = info
         // (only once the songs and albums are this music's, not what the page showed while they were gathered)
         if (i != null && (kept != null || (awayReady("artist songs ${page.name}", listOf(Music.musicVersion, Music.artistPicks)) &&
@@ -518,21 +568,21 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
     }
     // Concerts: their coming shows, asked for when the section is opened (only with a key of yours in Settings › Remote & sync);
     // also when Setlists is, so it knows their next show
-    val concertsOn = org.omarchy.music.Concerts.on
+    val concertsOn = Concerts.on
     val concertsWanted = isOpen("concerts") || isOpen("setlists")
-    val concerts by androidx.compose.runtime.produceState<Pair<List<org.omarchy.music.ConcertRules.Concert>?, String>>(null to "", page.name, concertsOn, concertsWanted) {
+    val concerts by androidx.compose.runtime.produceState<Pair<List<ConcertRules.Concert>?, String>>(null to "", page.name, concertsOn, concertsWanted) {
         if (!concertsOn || !concertsWanted) return@produceState
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { org.omarchy.music.Concerts.find(page.name) to "" }.getOrElse { null to (it.message ?: "Ticketmaster couldn't be reached") } }
+        value = kotlinx.coroutines.withContext(Dispatchers.IO) {
+            runCatching { Concerts.find(page.name) to "" }.getOrElse { null to (it.message ?: "Ticketmaster couldn't be reached") } }
     }
     // Setlists: their recent shows' songs from setlist.fm, asked for when Setlists (or Concerts, for each show's setlist) is
     // opened, with a key of yours; a setlist opened shows over the page
-    val setlistsOn = org.omarchy.music.Setlists.on
+    val setlistsOn = Setlists.on
     val setlistsWanted = isOpen("setlists") || isOpen("concerts")
-    val setlists by androidx.compose.runtime.produceState<Pair<List<org.omarchy.music.SetlistRules.Setlist>?, String>>(null to "", page.name, setlistsOn, setlistsWanted) {
+    val setlists by androidx.compose.runtime.produceState<Pair<List<SetlistRules.Setlist>?, String>>(null to "", page.name, setlistsOn, setlistsWanted) {
         if (!setlistsOn || !setlistsWanted) return@produceState
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { org.omarchy.music.Setlists.find(page.name) to "" }.getOrElse { null to (it.message ?: "setlist.fm couldn't be reached") } }
+        value = kotlinx.coroutines.withContext(Dispatchers.IO) {
+            runCatching { Setlists.find(page.name) to "" }.getOrElse { null to (it.message ?: "setlist.fm couldn't be reached") } }
     }
     var setlistOpen by remember(page.name) { mutableStateOf<SetlistView?>(null) }
     setlistOpen?.let { SetlistDialog(page.name, it) { setlistOpen = null } }
@@ -550,11 +600,11 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                 Music.toast("%,d release%s pinned".format(n, if (n != 1) "s" else "")); done() } else null,
             if (now.any { albumShown(it) }) "Hide from ${page.name}'s page" to {
                 val l = ticked().filter { albumShown(it) }
-                org.omarchy.music.ArtistShown.albums(page.name, l.map { it.al.title }, hide = true); done() } else null,
+                ArtistShown.albums(page.name, l.map { it.al.title }, hide = true); done() } else null,
             if (now.any { !albumShown(it) }) "Show on ${page.name}'s page" to {
                 val l = ticked().filter { !albumShown(it) }
-                org.omarchy.music.ArtistShown.albums(page.name, l.map { it.al.title }, hide = false); done() } else null)
-        androidx.compose.runtime.SideEffect { ui.pickNoun = "releases"; ui.pickExtra = bar }
+                ArtistShown.albums(page.name, l.map { it.al.title }, hide = false); done() } else null)
+        SideEffect { ui.pickNoun = "releases"; ui.pickExtra = bar }
     }
     PlaceColumn(Modifier.fillMaxSize()) {
         item { BackRow(page.name) { ui.pages.removeAt(ui.pages.lastIndex) } }
@@ -563,14 +613,14 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
         // Two bands with one name: which one this page is (kept: the name means that one from now on)
         if (choices.size > 1 && i != null) item {
             var open by remember { mutableStateOf(false) }
-            val now = org.omarchy.music.ArtistLookups.picked(page.name)?.second ?: i.id
+            val now = ArtistLookups.picked(page.name)?.second ?: i.id
             Box(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) {
                 Chip("${choices.size} artists are called ${page.name}: which one? ▾", false) { open = true }
                 DropdownMenu(open, { open = false }, containerColor = C.light) {
                     choices.forEach { c ->
                         DropdownMenuItem({ Text((if (c.id == now) "✓  " else "     ") + c.name + (if (c.hint.isNotEmpty()) " · ${c.hint}" else ""), style = T.body) }, {
                             open = false
-                            if (c.id != now) { org.omarchy.music.ArtistLookups.pick(page.name, i.source, c.id); info = null; reload++ }
+                            if (c.id != now) { ArtistLookups.pick(page.name, i.source, c.id); info = null; reload++ }
                         })
                     }
                 }
@@ -586,10 +636,10 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                     Chip(if (gPick == null) "Mixed with another ${page.name}? Sort with Genius ▾" else "Sorted with Genius${name?.let { ": $it" } ?: ""} ▾", gPick != null) { open = true }
                     DropdownMenu(open, { open = false }, containerColor = C.light) {
                         DropdownMenuItem({ Text((if (gPick == null) "✓  " else "     ") + "Off · show all the service has", style = T.body) }, {
-                            open = false; if (gPick != null) org.omarchy.music.GeniusArtists.pick(page.name, null) })
+                            open = false; if (gPick != null) GeniusArtists.pick(page.name, null) })
                         gChoices.forEach { c ->
                             DropdownMenuItem({ Text((if (c.id == gPick) "✓  " else "     ") + c.name + (if (c.hint.isNotEmpty()) " · ${c.hint}" else ""), style = T.body) }, {
-                                open = false; if (c.id != gPick) { every = null; everyAt = null; org.omarchy.music.GeniusArtists.pick(page.name, c.id) } })
+                                open = false; if (c.id != gPick) { every = null; everyAt = null; GeniusArtists.pick(page.name, c.id) } })
                         }
                     }
                 }
@@ -603,7 +653,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                 RoundArt(artistArt(page.name, i?.thumb ?: ""), 112.dp)
                 Column(Modifier.padding(start = 14.dp).weight(1f)) {
                     Text(i?.name ?: page.name, style = T.title.copy(fontSize = T.title.fontSize * 1.3f))
-                    val st = org.omarchy.music.Stats.artist(page.name)
+                    val st = Stats.artist(page.name)
                     Text(listOfNotNull(st?.plays?.takeIf { it > 0 }?.let { "%,d plays".format(it) },
                         all.size.takeIf { it > 0 }?.let { "$it song${if (it != 1) "s" else ""}" },
                         i?.let { "from ${SOURCES[it.source]}" } ?: if (failed == null) "looking them up…" else null).joinToString(" · "), style = T.sub)
@@ -613,7 +663,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                             modifier = Modifier.padding(top = 6.dp).clickable { morePics = !morePics })
                         if (pics!!.bioUrl.isNotEmpty()) Text("More on ${pics.bioFrom.ifEmpty { "the web" }}", style = T.sub.copy(color = C.accent),
                             modifier = Modifier.padding(top = 4.dp).clickable { links.openUri(pics.bioUrl) })
-                        if (!remember(page, v) { org.omarchy.music.Pictures.bioIsPicked(page.name) }) Text("Wrong artist? Pick the right bio…", style = T.sub.copy(color = C.accent),
+                        if (!remember(page, v) { Pictures.bioIsPicked(page.name) }) Text("Wrong artist? Pick the right bio…", style = T.sub.copy(color = C.accent),
                             modifier = Modifier.padding(top = 4.dp).clickable { ui.artistBioFor = page.name })
                     } else if (pics == null) Text("Looking for their bio…", style = T.sub, modifier = Modifier.padding(top = 6.dp))
                 }
@@ -626,16 +676,16 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                     Pill("Play") { Music.playFrom(mine, 0, false) }
                     Pill("Shuffle") { Music.playList(mine, shuffled = true) }
                 }
-                PinPill(org.omarchy.music.Pin("artist", page.name, page.name, thumb = i?.thumb ?: "", source = page.prefer ?: ""))
+                PinPill(Pin("artist", page.name, page.name, thumb = i?.thumb ?: "", source = page.prefer ?: ""))
                 Pill("Change picture…", quiet = true) { ui.artistPictureFor = page.name }
                 Pill("Change bio…", quiet = true) { ui.artistBioFor = page.name }
                 Pill("Discovery playlist", quiet = true) { askDiscovery(ui, page.name) }
                 Pill("Create artist playlist", quiet = true) { askArtistPlaylist(ui, page.name) }
                 Pill("Merge into…", quiet = true) { ui.mergeArtist = page.name }
                 // (9.0.5) …and taken back: each artist merged into this one can be their own again
-                for (was in remember(page.name, Music.artistPicks, Music.musicVersion) { org.omarchy.music.StatPicks.mergedInto(page.name) })
+                for (was in remember(page.name, Music.artistPicks, Music.musicVersion) { StatPicks.mergedInto(page.name) })
                     Pill("Separate $was again", quiet = true) { ui.confirm = ("$was was merged into ${page.name}. Make $was an artist of their own again? Their plays count as theirs again, " +
-                        "and they get their own page. Your files stay as they are.") to { org.omarchy.music.StatPicks.unmergeArtist(was); Music.toast("$was is an artist of their own again") } }
+                        "and they get their own page. Your files stay as they are.") to { StatPicks.unmergeArtist(was); Music.toast("$was is an artist of their own again") } }
             }
         }
         // Their albums, singles and EPs first (8.4.48, the owner's: "an albums drop down, a singles drop down, and an EPs
@@ -659,7 +709,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                 Chip("Select", false) { ui.startPick("artist-albums") }; SortMenu("artist-albums", ARTIST_ALBUM_SORTS); FavMenu("artist-albums", noun = "releases")
                 // Only what the service and you have: the releases only Genius lists hidden (shown when there are some)
                 if (geniusOnly > 0) Chip(if (hideGenius) "Genius-only hidden ($geniusOnly)" else "Hide Genius-only ($geniusOnly)", hideGenius) {
-                    org.omarchy.music.Prefs.set(HIDE_GENIUS, !hideGenius) }
+                    Prefs.set(HIDE_GENIUS, !hideGenius) }
                 // Duplicates: the Genius copies and regular editions left out, shown again (lit) or hidden
                 if (foldDupes > 0) Chip("Duplicates ($foldDupes)", showDupes) { showDupes = !showDupes }
                 // Select all: every release listed here ticked (this drop-down's only)
@@ -687,7 +737,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
             fun featHold(al: Album, songs: List<Track>) {
                 if (ui.selecting) tickRelease(al.id, Music.yourCopies(songs))
                 else ui.choices = al.title to listOf("Select" to { tickRelease(al.id, Music.yourCopies(songs)) },
-                    "Hide from ${page.name}'s page" to { org.omarchy.music.ArtistShown.albums(page.name, listOf(al.title), hide = true) })
+                    "Hide from ${page.name}'s page" to { ArtistShown.albums(page.name, listOf(al.title), hide = true) })
             }
             // Select all: every release and every song in this drop-down
             item { Row(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) {
@@ -722,15 +772,15 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
             // you hid off the page not counted; kept for the Artists tab
             // (your unreleased songs aren't counted: the count is of what can be streamed and downloaded)
             val have = list?.let { l -> l.filter { !runCatching { org.omarchy.music.Unreleased.has(it) }.getOrDefault(false) }
-                .distinctBy { org.omarchy.music.ArtistShownRules.songKey(it.title) } }
+                .distinctBy { ArtistShownRules.songKey(it.title) } }
             val counted = have?.let { l -> l.count { yours(it) } to l.count { !yours(it) } }
             // (kept as soon as it's counted: the list's heading below is drawn once it is)
-            if (counted != null && have.isNotEmpty()) item(key = "every-count") { androidx.compose.runtime.LaunchedEffect(counted) {
-                org.omarchy.music.ReleaseCounts.put(org.omarchy.music.ReleaseCounts.artistKey(page.name), counted.first, counted.second) } }
+            if (counted != null && have.isNotEmpty()) item(key = "every-count") { LaunchedEffect(counted) {
+                ReleaseCounts.put(ReleaseCounts.artistKey(page.name), counted.first, counted.second) } }
             // (while the list is gone through again, the count kept from last time, at once)
-            val kept = org.omarchy.music.ReleaseCounts.of(org.omarchy.music.ReleaseCounts.artistKey(page.name))
-            item { ArtistFold("Every song", if (list != null) "%,d".format(have?.size ?: list.size) + (counted?.let { " · " + org.omarchy.music.ReleaseCounts.text(it) } ?: "")
-                else kept?.let { "%,d · ".format(it.first + it.second) + org.omarchy.music.ReleaseCounts.text(it) } ?: "…", isOpen("every")) { toggle("every") } }
+            val kept = ReleaseCounts.of(ReleaseCounts.artistKey(page.name))
+            item { ArtistFold("Every song", if (list != null) "%,d".format(have?.size ?: list.size) + (counted?.let { " · " + ReleaseCounts.text(it) } ?: "")
+                else kept?.let { "%,d · ".format(it.first + it.second) + ReleaseCounts.text(it) } ?: "…", isOpen("every")) { toggle("every") } }
             if (isOpen("every")) {
             if (list == null) item {
                 Text(if (at != null) "Going through their releases… ${at.first} of ${at.second}" else "Going through their releases…", style = T.sub,
@@ -759,7 +809,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                             DropdownMenu(open, { open = false }, containerColor = C.light) {
                                 names.forEach { (k, l) ->
                                     DropdownMenuItem({ Text((if (k == (if (asReleases) "releases" else "songs")) "✓  " else "     ") + l, style = T.body) }, {
-                                        open = false; songsView = k; org.omarchy.music.Prefs.setText("artist_songs_view", k) })
+                                        open = false; songsView = k; Prefs.setText("artist_songs_view", k) })
                                 }
                             }
                         }
@@ -801,7 +851,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
             val (shows, why) = concerts
             item { ArtistFold("Concerts", if (shows != null) "%,d".format(shows.size) else "", isOpen("concerts")) { toggle("concerts") } }
             if (isOpen("concerts")) {
-                val city = org.omarchy.music.Concerts.city()
+                val city = Concerts.city()
                 if (shows == null) item { Text(why.ifEmpty { "Looking at Ticketmaster's listings…" }, style = T.sub, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
                 else if (shows.isEmpty()) item { Text("No shows listed" + (if (city.isNotEmpty()) " in $city (Settings › Remote & sync › Concert dates has the city)" else "") +
                     ". Ticketmaster lists only the shows it sells", style = T.sub, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
@@ -811,7 +861,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                         .clickable(enabled = sh.url.isNotEmpty()) { runCatching { links.openUri(sh.url) } }.padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(org.omarchy.music.ConcertRules.line(sh), style = T.body)
+                            Text(ConcertRules.line(sh), style = T.body)
                             Text(listOf(sh.name, sh.country).filter { it.isNotBlank() }.joinToString(" · "), style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (setlistsOn) SetlistLink(page.name, sh, setlists.first) { setlistOpen = it }
@@ -868,13 +918,13 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
 }
 
 /** An album on an artist's page: the service's (streamed) or one of yours, with your copy of it (album, songs) if you have one. */
-private val ARTIST_ALBUM_SORTS = org.omarchy.music.groupSorts(withOrder = true)
+private val ARTIST_ALBUM_SORTS = groupSorts(withOrder = true)
 
 /** What an artist's page found, kept in memory for a while so the page shows at once the next time. */
-private class ArtistSnap(val at: Long, val info: ArtistInfo, val choices: List<org.omarchy.music.ArtistChoice>, val every: List<Track>?, val everyFor: String?,
-                         val gChoices: List<org.omarchy.music.ArtistChoice>, val gPick: String?, val gId: String?,
-                         val gSongs: List<org.omarchy.music.GeniusRules.Hit>?, val sorted: org.omarchy.music.GeniusArtists.Sorted?,
-                         val gAlbums: List<Album>, val feats: org.omarchy.music.FeatureRules.Featured?, val folded: Set<String>,
+private class ArtistSnap(val at: Long, val info: ArtistInfo, val choices: List<ArtistChoice>, val every: List<Track>?, val everyFor: String?,
+                         val gChoices: List<ArtistChoice>, val gPick: String?, val gId: String?,
+                         val gSongs: List<GeniusRules.Hit>?, val sorted: GeniusArtists.Sorted?,
+                         val gAlbums: List<Album>, val feats: FeatureRules.Featured?, val folded: Set<String>,
                          val musicVer: Int, val songs: List<Track>, val ownAlbums: List<Pair<Album, List<Track>>>)
 private val artistSnaps = LinkedHashMap<String, ArtistSnap>()
 
@@ -885,7 +935,7 @@ private val artistOpen = HashMap<String, Set<String>>()
  *  as a section of Settings. */
 @Composable
 internal fun ArtistFold(title: String, count: String, open: Boolean, onClick: () -> Unit) {
-    val bg = if (C.apple && C.isLight) androidx.compose.ui.graphics.Color(0xFFF2F2F7) else C.card
+    val bg = if (C.apple && C.isLight) Color(0xFFF2F2F7) else C.card
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp).clip(R.card).background(bg).clickable(onClick = onClick)
         .padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = T.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), modifier = Modifier.weight(1f))
@@ -904,20 +954,20 @@ private data class ArtistAlbum(val al: Album, val own: Pair<Album, List<Track>>?
  *  Artists tab (what selecting artists takes: their songs for a playlist, the queue…) and for an artist's own page;
  *  changed in either, it is the other's too. */
 internal object ArtistFrom {
-    private val state by lazy { mutableStateOf(org.omarchy.music.ArtistFromRules.of(org.omarchy.music.Prefs.text(Music.ARTIST_PAGE_FROM))) }
+    private val state by lazy { mutableStateOf(ArtistFromRules.of(Prefs.text(Music.ARTIST_PAGE_FROM))) }
     val now: String get() = state.value
-    fun pick(v: String) { state.value = org.omarchy.music.ArtistFromRules.of(v); org.omarchy.music.Prefs.setText(Music.ARTIST_PAGE_FROM, state.value) }
+    fun pick(v: String) { state.value = ArtistFromRules.of(v); Prefs.setText(Music.ARTIST_PAGE_FROM, state.value) }
 
     private fun yours(t: Track) = t.isFile || t.file != null || Music.lib.has(t.id)
     /** The artist's songs the choice means (of the ones you played or have: [Music.artistSongs]). */
-    fun songs(name: String): List<Track> { val from = now; return Music.artistSongs(name).filter { org.omarchy.music.ArtistFromRules.keeps(from, yours(it)) } }
+    fun songs(name: String): List<Track> { val from = now; return Music.artistSongs(name).filter { ArtistFromRules.keeps(from, yours(it)) } }
 }
 
 /** Discovery playlist asks each time which songs it is made of: the artist's songs you haven't downloaded (to go through
  *  what isn't on the device, whether or not you stream it from a playlist), or the ones you have nowhere at all (not
  *  downloaded and in none of your playlists or favorites: what is really new to you). */
 internal fun askDiscovery(ui: Ui, artist: String) {
-    val R = org.omarchy.music.DiscoveryRules
+    val R = DiscoveryRules
     ui.choices = "Discovery playlist for $artist: which songs?" to listOf(
         "Their songs I haven't downloaded" to { Music.makeDiscovery(artist, R.NOT_DOWNLOADED) },
         "Their songs I don't have anywhere (not downloaded, and in none of my playlists or favorites)" to { Music.makeDiscovery(artist, R.NOWHERE) })
@@ -938,12 +988,12 @@ internal fun askArtistPlaylist(ui: Ui, name: String) {
 internal object ListFrom {
     private val kept = androidx.compose.runtime.mutableStateMapOf<String, String>()
     private fun pref(key: String) = "list_from_$key"
-    fun of(key: String): String = kept[key] ?: org.omarchy.music.ArtistFromRules.of(org.omarchy.music.Prefs.text(pref(key)))
-    fun pick(key: String, v: String) { val now = org.omarchy.music.ArtistFromRules.of(v); kept[key] = now; org.omarchy.music.Prefs.setText(pref(key), now) }
+    fun of(key: String): String = kept[key] ?: ArtistFromRules.of(Prefs.text(pref(key)))
+    fun pick(key: String, v: String) { val now = ArtistFromRules.of(v); kept[key] = now; Prefs.setText(pref(key), now) }
     fun yours(t: Track) = t.isFile || t.file != null || Music.lib.has(t.id)
     fun filter(key: String, list: List<Track>): List<Track> {
         val from = of(key)
-        return if (from == org.omarchy.music.ArtistFromRules.ALL) list else list.filter { org.omarchy.music.ArtistFromRules.keeps(from, yours(it)) }
+        return if (from == ArtistFromRules.ALL) list else list.filter { ArtistFromRules.keeps(from, yours(it)) }
     }
     /** Whether the list holds both kinds (only then is there anything to choose between). */
     fun mixed(list: List<Track>): Boolean { var mine = false; var other = false
@@ -956,7 +1006,7 @@ internal object ListFrom {
 @Composable
 internal fun ListFromMenu(key: String, all: List<Track>) {
     val from = ListFrom.of(key)
-    if (from == org.omarchy.music.ArtistFromRules.ALL && !remember(all) { ListFrom.mixed(all) }) return
+    if (from == ArtistFromRules.ALL && !remember(all) { ListFrom.mixed(all) }) return
     ArtistFromMenu(from) { ListFrom.pick(key, it) }
 }
 
@@ -965,7 +1015,7 @@ internal fun ListFromMenu(key: String, all: List<Track>) {
 @Composable
 private fun ArtistFromMenu(from: String, pick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    val names = org.omarchy.music.ArtistFromRules.NAMES
+    val names = ArtistFromRules.NAMES
     Box(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) {
         Chip("${names[from] ?: "Everything (streaming and yours)"} ▾", false) { open = true }
         DropdownMenu(open, { open = false }, containerColor = C.light) {
@@ -980,15 +1030,15 @@ private fun ArtistFromMenu(from: String, pick: (String) -> Unit) {
 internal fun AlbumPage(ui: Ui, page: Ui.Page.AlbumPage) {
     var tracks by remember(page) { mutableStateOf<List<Track>?>(null) }
     // Your own album: its songs you haven't got, at the very bottom (Download missing tracks…).
-    var missing by remember(page) { mutableStateOf<List<org.omarchy.music.MissingSong>>(emptyList()) }
+    var missing by remember(page) { mutableStateOf<List<MissingSong>>(emptyList()) }
     var picking by remember(page) { mutableStateOf(false) }
     // …each found on your streaming service, so it plays, queues and can be picked like any streamed song
-    var streams by remember(page) { mutableStateOf<List<Pair<org.omarchy.music.MissingSong, Track>>>(emptyList()) }
-    val artist = page.tracks?.firstOrNull()?.artist?.let { org.omarchy.music.splitArtists(it).firstOrNull() ?: it } ?: ""
+    var streams by remember(page) { mutableStateOf<List<Pair<MissingSong, Track>>>(emptyList()) }
+    val artist = page.tracks?.firstOrNull()?.artist?.let { splitArtists(it).firstOrNull() ?: it } ?: ""
     LaunchedEffect(page, missing) {
         streams = emptyList()
         val want = missing
-        if (want.isNotEmpty()) Music.bg({ org.omarchy.music.AlbumMissing.streams(artist, page.album.title, want) }) { got, _ -> if (missing == want) streams = got.orEmpty() }
+        if (want.isNotEmpty()) Music.bg({ AlbumMissing.streams(artist, page.album.title, want) }) { got, _ -> if (missing == want) streams = got.orEmpty() }
     }
     // An EP of yours (as the EPs tab sorts it) says EP in its missing section, and is looked for as an EP
     val kind = remember(page) {
@@ -1018,14 +1068,14 @@ internal fun AlbumPage(ui: Ui, page: Ui.Page.AlbumPage) {
         // Yours: its songs as they are now, by track number; then what's missing from it
         val reread = asked > said
         Music.bg({
-            val (al, now) = org.omarchy.music.AlbumSongs.current(page.album.id, was, reread = reread)
+            val (al, now) = AlbumSongs.current(page.album.id, was, reread = reread)
             // (an album of your unreleased music: no "missing" songs looked for, nor counted)
-            Triple(al, now, if (now.isEmpty() || now.any { runCatching { org.omarchy.music.Unreleased.has(it) }.getOrDefault(false) }) emptyList() else runCatching { Music.albumMissing(al?.title ?: page.album.title, now.firstOrNull()?.artist?.let { org.omarchy.music.splitArtists(it).firstOrNull() ?: it } ?: artist, now, kind) }.getOrDefault(emptyList()))
+            Triple(al, now, if (now.isEmpty() || now.any { runCatching { org.omarchy.music.Unreleased.has(it) }.getOrDefault(false) }) emptyList() else runCatching { Music.albumMissing(al?.title ?: page.album.title, now.firstOrNull()?.artist?.let { splitArtists(it).firstOrNull() ?: it } ?: artist, now, kind) }.getOrDefault(emptyList()))
         }) { res, _ ->
             if (res != null) { res.first?.let { shown = it }; tracks = res.second; missing = res.third
                 // kept for the Albums tab: what of it is here and what you'd still only stream
-                if (res.second.isNotEmpty() && org.omarchy.music.AlbumMissing.listed(res.first?.title ?: page.album.title, artist))
-                    org.omarchy.music.ReleaseCounts.put(org.omarchy.music.ReleaseCounts.albumKey(page.album.title, artist), res.second.distinctBy { org.omarchy.music.songKey(it) }.size, res.third.size) }
+                if (res.second.isNotEmpty() && AlbumMissing.listed(res.first?.title ?: page.album.title, artist))
+                    ReleaseCounts.put(ReleaseCounts.albumKey(page.album.title, artist), res.second.distinctBy { songKey(it) }.size, res.third.size) }
             done()
         }
     }
@@ -1050,7 +1100,7 @@ internal fun AlbumPage(ui: Ui, page: Ui.Page.AlbumPage) {
         val t = tracks
         if (t == null) item { Section("LOADING…") } else {
             item { ListActions(t, onDj = { ui.djFrom(Dj.From("songs", name = shown.title, songs = t)) },
-                pin = if (page.source.isEmpty()) null else org.omarchy.music.Pin("album", shown.id, shown.title, shown.sub, shown.thumb, page.source)) }
+                pin = if (page.source.isEmpty()) null else Pin("album", shown.id, shown.title, shown.sub, shown.thumb, page.source)) }
             if (t.isNotEmpty()) item { Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FavMenu("album-page"); SelectAll(ui, FavShown.only("album-page", t)) } }
             tracks(t, ui, "album", fav = "album-page")
@@ -1067,13 +1117,13 @@ internal fun AlbumPage(ui: Ui, page: Ui.Page.AlbumPage) {
                         verticalAlignment = Alignment.CenterVertically) {
                         Text("${m.n}", style = T.sub, modifier = Modifier.width(28.dp))
                         Text(m.title, style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        if (m.secs > 0) Text(org.omarchy.music.fmtTime(m.secs.toDouble()), style = T.sub)
+                        if (m.secs > 0) Text(fmtTime(m.secs.toDouble()), style = T.sub)
                     }
                 }
                 item { Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Pill("Download missing tracks…") { picking = true }
                     // To hear them first: on Listen later, where Review downloads the ones to keep
-                    if (found.isNotEmpty()) Pill("Listen later (%,d)".format(found.size), quiet = true) { org.omarchy.music.ListenLater.add(found) }
+                    if (found.isNotEmpty()) Pill("Listen later (%,d)".format(found.size), quiet = true) { ListenLater.add(found) }
                 } }
             }
         }
@@ -1083,7 +1133,7 @@ internal fun AlbumPage(ui: Ui, page: Ui.Page.AlbumPage) {
 
 /** Download missing tracks…: each song Download or Leave alone. */
 @Composable
-private fun MissingPicker(album: String, missing: List<org.omarchy.music.MissingSong>, close: () -> Unit, go: (List<org.omarchy.music.MissingSong>) -> Unit) {
+private fun MissingPicker(album: String, missing: List<MissingSong>, close: () -> Unit, go: (List<MissingSong>) -> Unit) {
     val on = remember(missing) { androidx.compose.runtime.mutableStateMapOf<Int, Boolean>().apply { missing.indices.forEach { put(it, true) } } }
     val box = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = C.accent, checkmarkColor = C.darker, uncheckedColor = C.muted)
     androidx.compose.material3.AlertDialog(onDismissRequest = close, containerColor = C.light,
@@ -1095,15 +1145,15 @@ private fun MissingPicker(album: String, missing: List<org.omarchy.music.Missing
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("${m.n}  ${m.title}", style = T.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            androidx.compose.material3.Checkbox(on[i] == true, { on[i] = true }, colors = box); Text("Download", style = T.time)
+                            Checkbox(on[i] == true, { on[i] = true }, colors = box); Text("Download", style = T.time)
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            androidx.compose.material3.Checkbox(on[i] != true, { on[i] = false }, colors = box); Text("Leave alone", style = T.time)
+                            Checkbox(on[i] != true, { on[i] = false }, colors = box); Text("Leave alone", style = T.time)
                         }
                     }
                 }
             }
         },
-        confirmButton = { androidx.compose.material3.TextButton({ go(missing.filterIndexed { i, _ -> on[i] == true }) }) { Text("Download", color = C.accent) } },
-        dismissButton = { androidx.compose.material3.TextButton(close) { Text("Cancel", color = C.muted) } })
+        confirmButton = { TextButton({ go(missing.filterIndexed { i, _ -> on[i] == true }) }) { Text("Download", color = C.accent) } },
+        dismissButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
 }

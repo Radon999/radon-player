@@ -1,16 +1,19 @@
 package org.omarchy.music
 
+import android.view.Window
+import java.lang.ref.WeakReference
+
 /** Settings › Smoothest screen: the app asks the phone's screen for its highest refresh rate (90, 120, 144 Hz…), where
  *  the screen has one above 60. Android decides in the end (battery saver, or the phone's own "standard" motion
  *  setting, can hold it at 60); off, the app asks for nothing and Android picks as it always did. */
 object ScreenRate {
     const val PREF = "high_refresh"
-    private var win: java.lang.ref.WeakReference<android.view.Window>? = null
+    private var win: WeakReference<Window>? = null
 
     /** The app's window is there (MainActivity): what was chosen is asked for. */
-    fun attach(w: android.view.Window) { win = java.lang.ref.WeakReference(w); apply() }
+    fun attach(w: Window) { win = WeakReference(w); apply() }
 
-    private fun display(w: android.view.Window): android.view.Display? =
+    private fun display(w: Window): android.view.Display? =
         if (android.os.Build.VERSION.SDK_INT >= 30) runCatching { w.context.display }.getOrNull()
         else @Suppress("DEPRECATION") w.windowManager.defaultDisplay
 

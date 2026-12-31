@@ -1,6 +1,5 @@
 package org.omarchy.music.ui
 
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -22,13 +21,16 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.omarchy.music.Prefs
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
+import org.omarchy.music.Music
+import org.omarchy.music.Prefs
+import org.omarchy.music.PresetVisRules
 
 // ───────────────────────────── Around the cover ─────────────────────────────
 // Settings › Personalization › Around the cover: thirty visualizers made to go round the big cover on Now playing,
@@ -58,7 +60,7 @@ object Around {
      *  one left on from the last preset. Yours stays with "Presets leave my middle visualizer" on.) */
     fun style(): String {
         val sc = CoverScene.now
-        if (sc != null && !Prefs.on(org.omarchy.music.PresetVisRules.KEEP_MIDDLE)) return sc.around.orEmpty()
+        if (sc != null && !Prefs.on(PresetVisRules.KEEP_MIDDLE)) return sc.around.orEmpty()
         return Prefs.text(PREF).takeIf { k -> AROUND_ALL.any { it.first == k } }.orEmpty()
     }
     fun on(): Boolean = style().isNotEmpty()
@@ -281,7 +283,7 @@ fun AroundPreview(style: String, colour: String = "") {
     val corner = coverCorner(shapeKey, cover)
     Box(Modifier.size(PW, PH).clip(RoundedCornerShape(12.dp))
         .border(1.dp, C.line, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-        val seen = seenLook(org.omarchy.music.Music.look, here = true)
+        val seen = seenLook(Music.look, here = true)
         SeenBack(seen, now = true)
         Canvas(Modifier.requiredSize(cover * (1f + 2f * Around.REACH)).graphicsLayer()) {
             if (s.frame < 0) return@Canvas

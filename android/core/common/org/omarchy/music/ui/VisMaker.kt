@@ -29,11 +29,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import org.omarchy.music.Music
 import org.omarchy.music.Prefs
@@ -324,16 +325,16 @@ private val VIS_CENTRED_BASES = setOf("circle", "ring", "particles", "pulse", "s
     "lissajous", "kaleido", "tunnel")
 
 /** The cover's place on Now playing, under a full screen visualizer, in its preview. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCoverSpot() {
+private fun DrawScope.drawCoverSpot() {
     val side = minOf(size.width * 0.62f, size.height * 0.55f)
     val tl = Offset((size.width - side) / 2, (size.height - side) / 2)
     val r = androidx.compose.ui.geometry.CornerRadius(side * 0.06f)
-    drawRoundRect(Color.Black.copy(alpha = 0.55f), tl, androidx.compose.ui.geometry.Size(side, side), r)
-    drawRoundRect(Color.White.copy(alpha = 0.35f), tl, androidx.compose.ui.geometry.Size(side, side), r,
+    drawRoundRect(Color.Black.copy(alpha = 0.55f), tl, Size(side, side), r)
+    drawRoundRect(Color.White.copy(alpha = 0.35f), tl, Size(side, side), r,
         style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawVisPreviewStyle(d: MyVisStyle, s: VisState, pal: VisPalette, fg: Color) {
+private fun DrawScope.drawVisPreviewStyle(d: MyVisStyle, s: VisState, pal: VisPalette, fg: Color) {
     PreviewVis.style = d
     drawVis(d.key, s, pal, fg, backdrop = false)
 }

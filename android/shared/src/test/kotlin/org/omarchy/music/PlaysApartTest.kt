@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import org.junit.Assert
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -33,12 +34,12 @@ class PlaysApartTest {
     }
 
     @Test fun aSingleNamedAfterItsSongIsNoAlbumOfItsOwn() {
-        org.junit.Assert.assertTrue(PlaysApart.ownSingle("Next Semester", "Next Semester"))
-        org.junit.Assert.assertTrue(PlaysApart.ownSingle("Next Semester", "Next Semester - Single"))
-        org.junit.Assert.assertTrue(PlaysApart.ownSingle("Sunflower (feat. Swae Lee)", "Sunflower"))
-        org.junit.Assert.assertFalse(PlaysApart.ownSingle("Next Semester", "Clancy"))
-        org.junit.Assert.assertFalse("two songs of one name stay apart by their albums", PlaysApart.ownSingle("Yesterday", "Evolve"))
-        org.junit.Assert.assertFalse(PlaysApart.ownSingle("Yesterday", ""))
+        Assert.assertTrue(PlaysApart.ownSingle("Next Semester", "Next Semester"))
+        Assert.assertTrue(PlaysApart.ownSingle("Next Semester", "Next Semester - Single"))
+        Assert.assertTrue(PlaysApart.ownSingle("Sunflower (feat. Swae Lee)", "Sunflower"))
+        Assert.assertFalse(PlaysApart.ownSingle("Next Semester", "Clancy"))
+        Assert.assertFalse("two songs of one name stay apart by their albums", PlaysApart.ownSingle("Yesterday", "Evolve"))
+        Assert.assertFalse(PlaysApart.ownSingle("Yesterday", ""))
     }
 
     /** (9.0.5) Kesha's ". (...)": no letter in it, and the same album all the same. */
@@ -52,6 +53,6 @@ class PlaysApartTest {
         assertTrue("a name of only brackets still has one", PlaysApart.albumKey("( )").isNotEmpty())
         assertEquals("", PlaysApart.albumKey("  "))
         assertTrue(PlaysApart.ownSingle("...", "..."))
-        org.junit.Assert.assertFalse(PlaysApart.ownSingle("JOYRIDE.", ". (...)"))
+        Assert.assertFalse(PlaysApart.ownSingle("JOYRIDE.", ". (...)"))
     }
 }

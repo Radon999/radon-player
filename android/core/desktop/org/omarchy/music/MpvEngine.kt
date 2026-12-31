@@ -1,5 +1,17 @@
 package org.omarchy.music
 
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.StandardProtocolFamily
+import java.net.UnixDomainSocketAddress
+import java.nio.ByteBuffer
+import java.nio.channels.Channels
+import java.nio.channels.SocketChannel
+import java.nio.file.StandardOpenOption
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -10,13 +22,6 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
-import java.io.File
-import java.net.StandardProtocolFamily
-import java.net.UnixDomainSocketAddress
-import java.nio.ByteBuffer
-import java.nio.channels.Channels
-import java.nio.channels.SocketChannel
-import java.util.concurrent.atomic.AtomicInteger
 
 /** The PC's engine: one mpv (the Python app's own, from its installer, or mpv on the PATH) running idle and told
  *  what to play over its JSON pipe. The sound settings (EQ, Boost, Detail, Tilt, Balance, crossfeed, mono, Clip guard)
@@ -27,7 +32,7 @@ class MpvEngine(private val main: Boolean = true) : Engine {
     private val pipe = if (windows) "\\\\.\\pipe\\radon-mpv-$id-${ProcessHandle.current().pid()}"
         else File(System.getProperty("java.io.tmpdir"), "radon-mpv-$id-${ProcessHandle.current().pid()}.sock").path
     private var proc: Process? = null
-    private var out: java.io.OutputStream? = null
+    private var out: OutputStream? = null
     private val lock = Any()
     /** Commands go out on mpv's own writer thread, in order, so the window never waits on mpv. */
     private val connected = java.util.concurrent.CountDownLatch(1)
@@ -73,24 +78,24 @@ class MpvEngine(private val main: Boolean = true) : Engine {
     }
 
     private fun connect() {
-        var input: java.io.InputStream? = null
+        var input: InputStream? = null
         for (i in 0 until 100) {
             try {
                 if (windows) {
                     // Overlapped I/O (Java's asynchronous channel): a plain handle to a pipe can't read and write at once,
                     // so with one thread waiting for mpv's next line, anything sent would wait forever (the window with it)
                     val ch = java.nio.channels.AsynchronousFileChannel.open(java.nio.file.Paths.get(pipe),
-                        java.nio.file.StandardOpenOption.READ, java.nio.file.StandardOpenOption.WRITE)
-                    input = object : java.io.InputStream() {
+                        StandardOpenOption.READ, StandardOpenOption.WRITE)
+                    input = object : InputStream() {
                         override fun read(): Int { val b = ByteArray(1); return if (read(b, 0, 1) <= 0) -1 else b[0].toInt() and 255 }
                         override fun read(b: ByteArray, off: Int, len: Int): Int =
                             runCatching { ch.read(ByteBuffer.wrap(b, off, len), 0).get() }.getOrDefault(-1).let { if (it == 0) read(b, off, len) else it }
                     }
-                    out = object : java.io.OutputStream() {
+                    out = object : OutputStream() {
                         override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
                         override fun write(b: ByteArray, off: Int, len: Int) {
                             val buf = ByteBuffer.wrap(b, off, len)
-                            while (buf.hasRemaining()) ch.write(buf, 0).get(3, java.util.concurrent.TimeUnit.SECONDS)
+                            while (buf.hasRemaining()) ch.write(buf, 0).get(3, TimeUnit.SECONDS)
                         }
                     }
                 } else {
@@ -136,7 +141,7 @@ class MpvEngine(private val main: Boolean = true) : Engine {
                         bits = WinOutputRules.shownBits(fmt, own)
                         showFormat()
                     }
-                    "audio-device-list" -> (d as? kotlinx.serialization.json.JsonArray)?.let { list -> devicesNow(list) }
+                    "audio-device-list" -> (d as? JsonArray)?.let { list -> devicesNow(list) }
                 }
             }
             // (8.4.16) the song put in line (gapless) follows by itself: the app moves on to it without loading it again
@@ -163,7 +168,7 @@ class MpvEngine(private val main: Boolean = true) : Engine {
 
     /** The PC's sound devices changed: one unplugged (a DAC, a deck, headphones) while bit-perfect is on turns bit-perfect
      *  off, so its exclusive hold doesn't move to the PC's other output and silence everything else. */
-    private fun devicesNow(list: kotlinx.serialization.json.JsonArray) {
+    private fun devicesNow(list: JsonArray) {
         val now = list.mapNotNull { (it as? JsonObject)?.get("name")?.jsonPrimitive?.content }.filter { it != "auto" }.toSet()
         val was = devices
         devices = now
@@ -198,7 +203,7 @@ class MpvEngine(private val main: Boolean = true) : Engine {
 
 
     private fun sendRaw(json: String) {
-        runCatching { writer.execute { connected.await(10, java.util.concurrent.TimeUnit.SECONDS); synchronized(lock) { runCatching { out?.write((json + "\n").toByteArray()); out?.flush() } } } }
+        runCatching { writer.execute { connected.await(10, TimeUnit.SECONDS); synchronized(lock) { runCatching { out?.write((json + "\n").toByteArray()); out?.flush() } } } }
     }
 
     private fun send(vararg cmd: Any?) {
@@ -289,7 +294,7 @@ class MpvEngine(private val main: Boolean = true) : Engine {
 
     override fun release() {
         send("quit")
-        proc?.let { p -> Thread { runCatching { if (!p.waitFor(2, java.util.concurrent.TimeUnit.SECONDS)) p.destroy() } }.start() }
+        proc?.let { p -> Thread { runCatching { if (!p.waitFor(2, TimeUnit.SECONDS)) p.destroy() } }.start() }
         proc = null
         writer.shutdown()
     }
@@ -304,7 +309,7 @@ class MpvEngine(private val main: Boolean = true) : Engine {
             if (!Music.bpTonesNow()) return ""
             val s = q.settings
             val fs = listOf(Filter("ls", 100.0, s.bass, 0.71), Filter("hs", 8000.0, s.treble, 0.71)).filter { it.gain != 0.0 }
-            return (listOf("volume=volume=${"%.2f".format(java.util.Locale.US, Eq.preamp(fs))}dB:precision=double") + fs.map { f ->
+            return (listOf("volume=volume=${"%.2f".format(Locale.US, Eq.preamp(fs))}dB:precision=double") + fs.map { f ->
                 (if (f.kind == "ls") "lowshelf" else "highshelf") + "=f=${f.hz}:t=q:w=${f.q}:g=${f.gain}" }).joinToString(",")
         }
         val s = q.settings
@@ -316,7 +321,7 @@ class MpvEngine(private val main: Boolean = true) : Engine {
         val gain = 20 * kotlin.math.log10((q.songGain * q.rgGain).coerceAtLeast(1e-6))
         if (s.on) {
             val fs = Eq.filters(s)
-            parts += "volume=volume=${"%.2f".format(java.util.Locale.US, Eq.preamp(fs) + gain)}dB:precision=double"
+            parts += "volume=volume=${"%.2f".format(Locale.US, Eq.preamp(fs) + gain)}dB:precision=double"
             // (a band at or above half the song's sample rate is no filter at all: a 16 kHz band on a 22 kHz file made
             // ffmpeg refuse the whole chain. The phone keeps them under it, EqRules.safeHz; here the ones that can't be
             // are left out for that song)
@@ -326,17 +331,17 @@ class MpvEngine(private val main: Boolean = true) : Engine {
                 "hs" -> "highshelf=f=${f.hz}:t=q:w=${f.q}:g=${f.gain}"
                 else -> "equalizer=f=${f.hz}:t=q:w=${f.q}:g=${f.gain}"
             }
-        } else if (gain != 0.0) parts += "volume=volume=${"%.2f".format(java.util.Locale.US, gain)}dB:precision=double"
+        } else if (gain != 0.0) parts += "volume=volume=${"%.2f".format(Locale.US, gain)}dB:precision=double"
         q.loudnessDb.takeIf { it >= 0.5 }?.let { d ->   // loudness compensation: bass and treble back as the volume goes down
-            parts += "lowshelf=f=90:t=q:w=0.71:g=${"%.1f".format(java.util.Locale.US, minOf(10.0, d * 0.3))}"
-            parts += "highshelf=f=9000:t=q:w=0.71:g=${"%.1f".format(java.util.Locale.US, minOf(4.0, d * 0.12))}"
+            parts += "lowshelf=f=90:t=q:w=0.71:g=${"%.1f".format(Locale.US, minOf(10.0, d * 0.3))}"
+            parts += "highshelf=f=9000:t=q:w=0.71:g=${"%.1f".format(Locale.US, minOf(4.0, d * 0.12))}"
         }
         if (s.boost > 0) parts += "volume=volume=${s.boost}dB:precision=double"
         if (q.detail) parts += "volume=volume=-2.5dB,extrastereo=m=1.25:c=false,equalizer=f=3000:t=q:w=1.0:g=1.5,highshelf=f=10000:t=q:w=0.7:g=1.5"
         if (q.tilt > 0) parts += "lowshelf=f=1000:t=q:w=0.5:g=${-q.tilt}" else if (q.tilt < 0) parts += "highshelf=f=1000:t=q:w=0.5:g=${q.tilt}"
         if (q.balance != 0.0) {
             val b = q.balance
-            parts += "pan=stereo|c0=${"%.3f".format(java.util.Locale.US, if (b > 0) 1 - b else 1.0)}*c0|c1=${"%.3f".format(java.util.Locale.US, if (b < 0) 1 + b else 1.0)}*c1"
+            parts += "pan=stereo|c0=${"%.3f".format(Locale.US, if (b > 0) 1 - b else 1.0)}*c0|c1=${"%.3f".format(Locale.US, if (b < 0) 1 + b else 1.0)}*c1"
         }
         if (q.crossfeed) parts += "crossfeed=strength=${q.crossfeedK}:range=0.5"
         if (q.mono) parts += "pan=stereo|c0=0.5*c0+0.5*c1|c1=0.5*c0+0.5*c1"

@@ -3,6 +3,9 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -10,8 +13,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import java.io.File
-import java.util.concurrent.ConcurrentHashMap
+import org.omarchy.music.ui.DEVICE
 
 /** What Moods knows of one song file: when the file last changed (to read it again if it does), its sound (null: it
  *  couldn't be heard), whether that was tried, and Last.fm's tags of it (tag to Last.fm's count, 0–100) if fetched.
@@ -113,7 +115,7 @@ object Moods {
     private val bias = HashMap<String, Map<String, Double>>()   // learnt from your fixes, see [learn]
     /** (9.0.4) The copy (album and length) each streamed song's key was first used for: another song of the same name
      *  gets a key of its own ([StreamLibraryRules.moodKeyFor]), and keeps it whichever of the two leaves your library. */
-    private val owners = java.util.concurrent.ConcurrentHashMap<String, StreamLibraryRules.Copy>()
+    private val owners = ConcurrentHashMap<String, StreamLibraryRules.Copy>()
     private val ok = HashSet<String>()                          // songs you said look right (Check these)
     @Volatile private var loaded = false
     @Volatile private var running = false
@@ -546,7 +548,7 @@ object Moods {
         val path = pathOf(t) ?: return null
         load()
         val e = synchronized(lock) { known[path] } ?: return null
-        val m = LinkedHashMap<String, kotlinx.serialization.json.JsonElement>()
+        val m = LinkedHashMap<String, JsonElement>()
         m["entry"] = JSON.encodeToJsonElement(MoodEntry.serializer(), e)
         m["genre"] = JsonPrimitive(runCatching { Music.genreOf(t) }.getOrDefault(""))
         m["artistTags"] = JsonObject(synchronized(lock) { artists[lead(t.artist)] }.orEmpty().mapValues { JsonPrimitive(it.value) })
@@ -644,11 +646,9 @@ object Moods {
     /** How far the scans have got: songs with a mood that's read (heard, or yours, or in the file, or from a backup),
      *  songs heard whole (Full scan), and how many songs there are; songs whose file has a MOOD tag; songs whose files
      *  haven't been looked at yet; songs whose words have been read (and of them, in the file), and songs with no words
-     *  found (instrumentals count as read); and songs whose words were read on
-     *  this device (not by the AI). */
+     *  found (instrumentals count as read). */
     data class Counts(val done: Int, val full: Int, val total: Int, val inFiles: Int = 0, val unlooked: Int = 0,
                       val words: Int = 0, val wordsInFiles: Int = 0, val noWords: Int = 0,
-                      val wordsOnDevice: Int = 0,
                       /** (9.1.3) read, and kept in the app, but not in their files yet (streams, which have none, left out) */
                       val wordsToWrite: Int = 0)
 
@@ -664,7 +664,6 @@ object Moods {
                 paths.count { known[it]?.lyr?.isNotEmpty() == true },
                 paths.count { known[it]?.lyrInFile == true },
                 paths.count { known[it]?.let { e -> e.lyr.isEmpty() && e.lyrTried > 0 } == true },
-                paths.count { known[it]?.lyr?.let { l -> LyricsReading.parse(l)?.let { r -> !r.instrumental && r.by != "ai" } } == true },
                 paths.count { p -> !isStream(p) && known[p]?.let { e -> e.lyr.isNotEmpty() && !e.lyrInFile } == true })
         }
     }
@@ -868,7 +867,7 @@ object Moods {
             try {
                 for (round in 0..360) {
                     // Waited on only while a song of them is playing (one the app may not change waits for the next start)
-                    val busy = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { wipeRound() }.getOrDefault(false) }
+                    val busy = kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { wipeRound() }.getOrDefault(false) }
                     version++
                     if (!busy) break
                     kotlinx.coroutines.delay(30_000)
@@ -899,17 +898,17 @@ object Moods {
         return busy
     }
 
-    /** Remove all moods (Settings), for a completely fresh start: every song's MOOD tag and its words' reading
-     *  (MOOD_LYRICS) taken out of its file (only those two tags: artist, album, title and every other tag stay exactly as
-     *  they are), and everything the app knew of moods forgotten, the ones you picked and what your fixes taught too.
-     *  Then Full scan and Read moods from lyrics decide every mood again from the sound and the words alone. done: files
-     *  changed, files the app may not change (left as they are). */
     /** (8.4.27, the owner's) What Remove all moods takes away: only what the scans found (the moods you chose and your
      *  examples stay), that and the moods you chose (your examples stay), or every mood, your examples too. */
     const val REMOVE_SCANNED = 0
     const val REMOVE_WITH_MINE = 1
     const val REMOVE_EVERYTHING = 2
 
+    /** Remove all moods (Settings), for a completely fresh start: every song's MOOD tag and its words' reading
+     *  (MOOD_LYRICS) taken out of its file (only those two tags: artist, album, title and every other tag stay exactly as
+     *  they are), and everything the app knew of moods forgotten, the ones you picked and what your fixes taught too.
+     *  Then Full scan and Read moods from lyrics decide every mood again from the sound and the words alone. done: files
+     *  changed, files the app may not change (left as they are). */
     fun removeAll(mode: Int = REMOVE_WITH_MINE, done: (Int, Int, Int) -> Unit) {
         if (running || wordsRunning || writing || removing != null) { Music.toast("Wait for the scan that's running to finish first"); return }
         removing = 0 to 0
@@ -1064,8 +1063,8 @@ object Moods {
      *  file's moods the app's own (wrote = inFile), so the songs are scanned again then. */
     internal fun settled(e: MoodEntry?): Boolean = e != null && MoodRules.settledInFile(e.picked, e.inFile, e.wrote)
 
-    /** The moods to go into a song's file now: yours, else every mood worked out (main first), "" none. */
-    /** Worked out fresh from what's known now, never from the remembered answers: those can be from before the song
+    /** The moods to go into a song's file now: yours, else every mood worked out (main first), "" none.
+     *  Worked out fresh from what's known now, never from the remembered answers: those can be from before the song
      *  was scanned (when it had no moods), and the scan then wrote nothing into its file (the words' reading went in,
      *  the moods didn't). */
     private fun moodsFor(t: Track, e: MoodEntry): String =
@@ -1100,7 +1099,6 @@ object Moods {
         save()
         Music.scope.launch { version++ }
     }
-
 
     /** Songs scanned whose moods aren't in their files yet (that the app may write): Scan moods writes them. */
     fun toWrite(): Int = runCatching {
@@ -1172,10 +1170,10 @@ object Moods {
         return out
     }
 
-    /** The one scan's work: (went through them all, files written). */
     /** (8.4.28) How many songs the last Scan moods couldn't hear (said when it ends). */
     @Volatile private var lastNotHeard = 0
 
+    /** The one scan's work: (went through them all, files written). */
     private fun scanWork(list: List<Pair<String, Track>>): Pair<Boolean, Int> {
         load()
         val fmKey = LastFm.key.isNotEmpty()
@@ -1292,7 +1290,7 @@ object Moods {
                 if (aiGone) {
                     save()
                     Music.scope.launch { Music.toast("AI reading stopped: ${aiStatus.ifEmpty { "Anthropic said no" }}. The scan stopped, and nothing was changed: " +
-                        "every AI reading is kept. Scan moods carries on from here once the AI works again (or turn AI reading off to read the rest on this ${org.omarchy.music.ui.DEVICE}, free)") }
+                        "every AI reading is kept. Scan moods carries on from here once the AI works again (or turn AI reading off to read the rest on this ${DEVICE}, free)") }
                     return false to wrote
                 }
                 e = synchronized(lock) { known[p] } ?: e
@@ -1958,7 +1956,7 @@ object Moods {
     private fun titleOf(p: String): String = runCatching { moodSongs().firstOrNull { pathOf(it) == p }?.title }.getOrNull() ?: "A song"
 
     // ---- (9.1.3) files that were in the player when they were to be written: written once they're out of it ----
-    private val waiting = java.util.concurrent.ConcurrentHashMap<String, Boolean>()   // path: only its words' reading
+    private val waiting = ConcurrentHashMap<String, Boolean>()   // path: only its words' reading
     @Volatile private var watching = false
     private fun whenFree(paths: List<String>, onlyWords: Boolean) {
         for (p in paths) waiting.merge(p, onlyWords) { a, b -> a && b }
@@ -1973,7 +1971,7 @@ object Moods {
                     val free = waiting.filterKeys { !Music.inUse(it) }
                     if (free.isEmpty()) continue
                     free.keys.forEach { waiting.remove(it) }
-                    val done = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching {
+                    val done = kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching {
                         val byPath = moodSongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.toMap()
                         val n = free.entries.groupBy({ it.value }, { it.key }).entries.sumOf { (only, ps) ->
                             writeTaken(ps.mapNotNull { p -> byPath[p]?.let { p to it } }, moods = !only, words = true) }

@@ -3,14 +3,15 @@ package org.omarchy.music.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -32,8 +33,11 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.omarchy.music.CoverSceneRules
+import org.omarchy.music.EnergySceneRules
+import org.omarchy.music.LookListRules
 import org.omarchy.music.Music
 import org.omarchy.music.Prefs
+import org.omarchy.music.PresetEditRules
 import org.omarchy.music.SceneBookRules
 
 /** Scenes from the cover, made your own ([SceneBookRules]): the scenes you made, the ready-made ones you took out of
@@ -86,7 +90,7 @@ object SceneBook {
     fun mine(): List<SceneBookRules.Mine> {
         val list = raw()
         if (following || list.none { it.from.isNotEmpty() }) return list
-        val stamp = listOf(Prefs.text(MINE), Prefs.text(MyPresets.PREF), Prefs.text(org.omarchy.music.PresetEditRules.PREF))
+        val stamp = listOf(Prefs.text(MINE), Prefs.text(MyPresets.PREF), Prefs.text(PresetEditRules.PREF))
         cache?.let { if (it.first == stamp) return it.second }
         following = true
         val out = try { list.map { m -> if (m.from.isEmpty()) m else runCatching { Convert.ofPreset(m.from) }.getOrNull()?.let { r ->
@@ -152,7 +156,7 @@ object SceneBook {
             }
             Unit
         } } + (if (mine.any { it.key == k && !it.edited }) listOf("Move to another colour…" to { moving = true; copying = key }) else emptyList()) +   // (8.2: one of yours put under the wrong colour)
-            ("Add to a playlist…" to { LookLists.ask(listOf(org.omarchy.music.LookListRules.scene(key))) }) +   // (8.2: Shuffle and custom playlists)
+            ("Add to a playlist…" to { LookLists.ask(listOf(LookListRules.scene(key))) }) +   // (8.2: Shuffle and custom playlists)
             ("Copy to a colour or an energy…" to { moving = false; copying = key }) + ("Copy to another kind…" to { Convert.asking = Convert.ofScene(key); Unit })   // (8.0: a preset, a lyrics card, a Wrapped style, a clip's style)
     }
 
@@ -162,8 +166,8 @@ object SceneBook {
     fun describe(key: String): String {
         val (s, _) = R.sceneOf(key, mine()) ?: return ""
         val fx = (if (s.stars) listOf("Stars") else emptyList()) + s.fx.map { fxNames[LookFx.keyOf(it)] ?: LookFx.keyOf(it) }
-        return "Effects: " + fx.joinToString(", ").ifEmpty { "none" } + ". Round the cover: " + (s.around?.let { Around.name(it) + " (round its edge)" } ?: if (s.vis == org.omarchy.music.CoverSceneRules.NONE) "none" else visNames[s.vis] ?: s.vis) +
-            ". Along the bottom: " + (if (s.bottom == org.omarchy.music.CoverSceneRules.NONE) "none" else visNames[s.bottom] ?: s.bottom) + "."
+        return "Effects: " + fx.joinToString(", ").ifEmpty { "none" } + ". Round the cover: " + (s.around?.let { Around.name(it) + " (round its edge)" } ?: if (s.vis == CoverSceneRules.NONE) "none" else visNames[s.vis] ?: s.vis) +
+            ". Along the bottom: " + (if (s.bottom == CoverSceneRules.NONE) "none" else visNames[s.bottom] ?: s.bottom) + "."
     }
 
     /** The colours, for a menu: its place in the list as the key. */
@@ -173,7 +177,7 @@ object SceneBook {
     /** Where a scene can go: the colours, or the steps of energy. */
     fun slotOptions(energy: Boolean) = if (energy) energyOptions else colourOptions
     /** A slot's colour to show it by: the colour itself, or the step's (cool for calm, hot for lively). */
-    fun slotRgb(slot: Int): Int = if (R.isEnergy(slot)) org.omarchy.music.EnergySceneRules.swatch(slot - R.ENERGY_BASE + 1) else R.COLOURS.getOrNull(slot)?.second ?: 0x808080
+    fun slotRgb(slot: Int): Int = if (R.isEnergy(slot)) EnergySceneRules.swatch(slot - R.ENERGY_BASE + 1) else R.COLOURS.getOrNull(slot)?.second ?: 0x808080
     fun colourSwatch(key: String): Pair<Color, Brush>? = key.toIntOrNull()?.takeIf { R.validSlot(it) }?.let { Color(0xFF101014) to SolidColor(Color(0xFF000000L or slotRgb(it).toLong())) }
     /** A scene (by its row) copied to another slot as a new scene of yours: to a colour, or to a step of energy. */
     fun copyTo(key: String, slot: Int) {
@@ -229,18 +233,15 @@ internal fun ScenePreviewOf(key: String) {
     ScenePreview(s, slot)
 }
 
-/** A scene made or edited: its name, the colour of cover it is for, its effects and its two visualizers, with how it
- *  looks underneath. An edited ready-made scene is a copy: the ready-made one stays in the list, out of the rotation
- *  while the copy lives. */
-/** The editor itself: a scene's name, colour, effects and two visualizers, how it looks underneath, and Save / Cancel.
- *  Shown right in the Preview menu under the scene being edited (the owner's wish, 5.3.15: no leaving the menu), and
- *  in a box of its own for a new scene (Custom). Saved: kept, and put on at once to see. */
 /** (a scene from scratch: no visualizer picked yet) */
 private val NONE_YET = listOf("" to "Pick one")
 /** (no visualizer there at all: a scene that is better without one, the owner's wish, 5.3.38) */
-private val NO_VIS = listOf(org.omarchy.music.CoverSceneRules.NONE to "None")
+private val NO_VIS = listOf(CoverSceneRules.NONE to "None")
 
 // (each menu's picture is this scene with that choice in it, in the cover's colour: not the app's look, the owner's wish, 5.3.16)
+/** The editor itself: a scene's name, colour, effects and two visualizers, how it looks underneath, and Save / Cancel.
+ *  Shown right in the Preview menu under the scene being edited (the owner's wish, 5.3.15: no leaving the menu), and
+ *  in a box of its own for a new scene (Custom). Saved: kept, and put on at once to see. */
 @Composable
 internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
     var m by remember(start.id) { mutableStateOf(start) }
@@ -269,7 +270,7 @@ internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Round the cover", style = T.body, modifier = Modifier.weight(1f))
-        ChoicePill((if (m.vis.isBlank()) NONE_YET else emptyList()) + NO_VIS + Favs.sorted(Favs.VIS, centred), m.vis, group = { if (it.startsWith(org.omarchy.music.CoverSceneRules.AROUND)) "Round the cover's edge" else MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(vis = k).scene, m.slot) }, favKind = Favs.VIS, making = true) { if (it.isNotBlank()) m = m.copy(vis = it) }
+        ChoicePill((if (m.vis.isBlank()) NONE_YET else emptyList()) + NO_VIS + Favs.sorted(Favs.VIS, centred), m.vis, group = { if (it.startsWith(CoverSceneRules.AROUND)) "Round the cover's edge" else MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(vis = k).scene, m.slot) }, favKind = Favs.VIS, making = true) { if (it.isNotBlank()) m = m.copy(vis = it) }
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Along the bottom", style = T.body, modifier = Modifier.weight(1f))
@@ -288,7 +289,7 @@ internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
     else Text("The background of a colour scene is always the cover's own colours. In an energy scene (Change scene type) it can be changed too.", style = T.sub, modifier = Modifier.padding(top = 6.dp))
     Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) { ScenePreview(m.scene, m.slot) }
     Text(SceneBookRules.rotationText(m.slot, SceneBookRules.saved(SceneBook.mine(), m), SceneBook.out()) + " with this one.", style = T.sub, modifier = Modifier.padding(top = 6.dp))
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Pill("Save") {
             val why = SceneBookRules.problem(m)
             if (why.isNotEmpty()) Music.toast(why)
@@ -310,7 +311,7 @@ private fun SceneBackground(bg: List<Int>, set: (List<Int>) -> Unit) {
     fun col(v: Int) = Color(0xFF000000L or v.toLong())
     fun rgb(c: Color) = c.toArgb() and 0xFFFFFF
     Text("Background: the cover's colours, or up to three of its own, top to bottom", style = T.sub, modifier = Modifier.padding(top = 8.dp))
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         bg.forEachIndexed { i, v ->
             ColourSlot("", col(v), picking == i, 34.dp, onBlend = { cs -> set(cs.take(3).map { rgb(it) }); picking = 0 },
                 onColour = { c -> set(bg.toMutableList().also { it[i] = rgb(c) }); picking = i }) { picking = i }
@@ -338,6 +339,9 @@ internal fun SceneEditInline(key: String, done: () -> Unit) {
     }
 }
 
+/** A scene made or edited: its name, the colour of cover it is for, its effects and its two visualizers, with how it
+ *  looks underneath. An edited ready-made scene is a copy: the ready-made one stays in the list, out of the rotation
+ *  while the copy lives. */
 @Composable
 internal fun SceneEditDialog(start: SceneBookRules.Mine) {
     val isNew = remember(start.id) { SceneBook.mine().none { it.id == start.id } }
@@ -347,7 +351,6 @@ internal fun SceneEditDialog(start: SceneBookRules.Mine) {
         text = { Column(Modifier.verticalScroll(rememberScrollState())) { SceneEditBody(start, close) } },
         confirmButton = {}, dismissButton = {})
 }
-
 
 /** Custom, once a colour is picked: every scene there is for that colour (the ready-made five, then your own), to
  *  pick the one the new scene starts as a copy of. */
@@ -360,34 +363,33 @@ internal fun SceneBaseDialog(slot: Int) {
     val what = if (R.isEnergy(slot)) "$colour songs" else "$colour covers"
     // The one tapped to look at: its picture opens under it; a second tap on it starts from it (as in Preview).
     var seen by remember(slot) { androidx.compose.runtime.mutableStateOf("") }
-    androidx.compose.material3.AlertDialog(onDismissRequest = close, containerColor = C.light,
-        title = { androidx.compose.material3.Text("A scene for $what", style = T.title) },
+    AlertDialog(onDismissRequest = close, containerColor = C.light,
+        title = { Text("A scene for $what", style = T.title) },
         text = {
-            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                androidx.compose.material3.Text("Start from scratch, or from a scene: tap one to see it, tap it again to start from it. Yours begins as a copy, to name and change; the one you pick stays as it is.", style = T.sub,
-                    modifier = androidx.compose.ui.Modifier.padding(bottom = 6.dp))
-                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth()
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                Text("Start from scratch, or from a scene: tap one to see it, tap it again to start from it. Yours begins as a copy, to name and change; the one you pick stays as it is.", style = T.sub,
+                    modifier = Modifier.padding(bottom = 6.dp))
+                Column(Modifier.fillMaxWidth()
                     .clickable { SceneBook.editing = R.scratch(slot, mine); close() }.padding(vertical = 8.dp)) {
-                    androidx.compose.material3.Text("Start from scratch", style = T.body.copy(color = C.accent))
-                    androidx.compose.material3.Text(if (R.isEnergy(slot)) "Only the cover's colours behind: no effects, and the two visualizers for you to pick." else "Only the $colour background: no effects, and the two visualizers for you to pick.", style = T.sub)
+                    Text("Start from scratch", style = T.body.copy(color = C.accent))
+                    Text(if (R.isEnergy(slot)) "Only the cover's colours behind: no effects, and the two visualizers for you to pick." else "Only the $colour background: no effects, and the two visualizers for you to pick.", style = T.sub)
                 }
                 R.bases(slot, mine).forEach { (key, name) -> androidx.compose.runtime.key(key) {
-                    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth()
+                    Column(Modifier.fillMaxWidth()
                         .clickable { if (seen == key) { SceneBook.editing = R.from(key, slot, mine); close() } else seen = key }.padding(vertical = 8.dp)) {
-                        androidx.compose.material3.Text(name, style = T.body.copy(color = C.fg))
-                        SceneBook.describe(key).takeIf { it.isNotBlank() }?.let { androidx.compose.material3.Text(it, style = T.sub, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+                        Text(name, style = T.body.copy(color = C.fg))
+                        SceneBook.describe(key).takeIf { it.isNotBlank() }?.let { Text(it, style = T.sub, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
                         if (seen == key) {
-                            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(top = 6.dp)) { ScenePreviewOf(key) }
-                            androidx.compose.material3.Text("Tap again to start from this one", style = T.sub.copy(color = C.accent), modifier = androidx.compose.ui.Modifier.padding(top = 4.dp))
+                            Box(Modifier.padding(top = 6.dp)) { ScenePreviewOf(key) }
+                            Text("Tap again to start from this one", style = T.sub.copy(color = C.accent), modifier = Modifier.padding(top = 4.dp))
                         }
                     }
                 } }
             }
         },
         confirmButton = {},
-        dismissButton = { androidx.compose.material3.TextButton(close) { androidx.compose.material3.Text("Cancel", color = C.muted) } })
+        dismissButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
 }
-
 
 /** Ready-made scenes side by side, each as its Preview picture with its name and the colour of cover it is for
  *  ([SceneBook.gallery]). A click anywhere closes it. */
@@ -398,7 +400,7 @@ fun SceneGallery(names: List<String>) {
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(Color(0xFF101014)).clickable { SceneBook.gallery = null }.padding(10.dp)) {
             found.chunked(5).forEach { row ->
-                Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { (s, slot) ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             ScenePreview(s, slot, w = 206.dp, h = 206.dp)
@@ -410,7 +412,6 @@ fun SceneGallery(names: List<String>) {
         }
     }
 }
-
 
 /** ⋯ › Copy to a colour or an energy (8.0): a scene made a new scene of yours somewhere else: a colour scene under
  *  another colour, or as an energy scene under one of the ten steps, and an energy scene the other way round. */

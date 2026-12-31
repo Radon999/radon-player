@@ -1,10 +1,11 @@
 package org.omarchy.music
 
+import java.io.File
+import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /** Clear unimportant cache and data: only the leftovers go, and only ones done with; everything of value stays. The
  *  files are the test's own, in its own folder. */
@@ -16,7 +17,7 @@ class SpaceCleanupTest {
     }
 
     @Test fun onlyLeftoversDoneWithGo() {
-        val ctx = Ctx(java.nio.file.Files.createTempDirectory("cleanup-data").toFile(), java.nio.file.Files.createTempDirectory("cleanup-cache").toFile())
+        val ctx = Ctx(Files.createTempDirectory("cleanup-data").toFile(), Files.createTempDirectory("cleanup-cache").toFile())
         val data = ctx.filesDir; val cache = ctx.cacheDir
         // of value: settings, lyrics, the voice, backups, the caches that make it fast
         val keep = listOf(file(data, "state.json"), file(data, "playlists.json"), file(data, "lyrics-kept/a.json"),

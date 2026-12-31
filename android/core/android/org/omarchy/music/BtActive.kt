@@ -4,6 +4,7 @@ import android.media.MediaRoute2Info
 import android.media.MediaRouter2
 import android.media.RouteDiscoveryPreference
 import android.os.Build
+import android.os.SystemClock
 
 /** Handing the music back to your headphones (Ignore Bluetooth devices, the phone). Most phones play to one Bluetooth
  *  device at a time: when the car connects, Android makes it the one that plays, and the earbuds, still connected, are
@@ -79,7 +80,7 @@ object BtActive {
         val list = others(ignored)
         val to = list.firstOrNull { own(it) == prefer } ?: list.firstOrNull() ?: return null
         val name = own(to)
-        val now = android.os.SystemClock.elapsedRealtime()
+        val now = SystemClock.elapsedRealtime()
         when (val wait = asks.next(now)) {
             HandBackAsks.ASK -> {}
             HandBackAsks.BUSY -> return name   // asked a moment ago: Android is at it
@@ -103,7 +104,7 @@ object BtActive {
         val r = start() ?: return false
         if (Build.VERSION.SDK_INT < 34) return false
         val to = others(emptySet()).firstOrNull { own(it) == name } ?: return false
-        when (val wait = carAsks.next(android.os.SystemClock.elapsedRealtime())) {
+        when (val wait = carAsks.next(SystemClock.elapsedRealtime())) {
             HandBackAsks.ASK -> {}
             HandBackAsks.BUSY -> return true
             HandBackAsks.ENOUGH -> { SoundLog.note("Android won't play on $name: not asked again until you press Play"); return false }
@@ -118,10 +119,10 @@ object BtActive {
     fun lookIn(ms: Long) { h.removeCallbacks(again); h.postDelayed(again, ms) }
     /** The car has the music, or you pressed Play. */
     fun carGoOn() = carAsks.goOn()
-    fun carFresh() = carAsks.fresh(android.os.SystemClock.elapsedRealtime())
+    fun carFresh() = carAsks.fresh(SystemClock.elapsedRealtime())
 
     /** The headphones have the music, or a device came or went: asking may go on. */
     fun goOn() = asks.goOn()
     /** You pressed Play: they're asked for again at once. */
-    fun fresh() = asks.fresh(android.os.SystemClock.elapsedRealtime())
+    fun fresh() = asks.fresh(SystemClock.elapsedRealtime())
 }

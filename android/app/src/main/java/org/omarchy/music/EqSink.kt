@@ -2,6 +2,7 @@ package org.omarchy.music
 
 import androidx.media3.common.C
 import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import java.nio.ByteBuffer
@@ -29,7 +30,7 @@ class EqSink(sink: AudioSink, private val eq: EqProcessor, private val core: Aud
     private var silentFrames = 0L
     private var out: ByteBuffer = ByteBuffer.allocateDirect(0)
     private var pending = false     // out holds a buffer the sink hasn't taken all of yet
-    private val rng = org.omarchy.music.FastDither()   // (9.0: the same dither, made with less work)
+    private val rng = FastDither()   // (9.0: the same dither, made with less work)
 
     private fun hiRes(e: Int) = e == C.ENCODING_PCM_24BIT || e == C.ENCODING_PCM_32BIT || e == C.ENCODING_PCM_FLOAT
 
@@ -37,7 +38,7 @@ class EqSink(sink: AudioSink, private val eq: EqProcessor, private val core: Aud
      *  samples: the phone's FLAC decoder, asked for float, gave 16-bit FLACs unbearably loud and distorted (MP3s, whose
      *  decoder gives 16-bit anyway, were fine). */
     override fun getFormatSupport(format: Format): Int =
-        if (format.sampleMimeType == androidx.media3.common.MimeTypes.AUDIO_RAW && format.pcmEncoding == C.ENCODING_PCM_FLOAT &&
+        if (format.sampleMimeType == MimeTypes.AUDIO_RAW && format.pcmEncoding == C.ENCODING_PCM_FLOAT &&
             // (a float WAV's own track is taken, and brought down to 16 bits in configure: refused, it played in silence)
             SinkRules.refusesFloat(asItIs(), fromFile = format.maxInputSize != Format.NO_VALUE || format.averageBitrate != Format.NO_VALUE ||
                 format.peakBitrate != Format.NO_VALUE)) AudioSink.SINK_FORMAT_UNSUPPORTED
@@ -57,7 +58,7 @@ class EqSink(sink: AudioSink, private val eq: EqProcessor, private val core: Aud
         inChannels = inputFormat.channelCount.takeIf { it > 0 } ?: 2
         wasLoud = false; silentFrames = 0; seenBuf = null
         eq.decoderLoudAt = 0L
-        raw16 = inputFormat.sampleMimeType == androidx.media3.common.MimeTypes.AUDIO_RAW && inEncoding == C.ENCODING_PCM_16BIT
+        raw16 = inputFormat.sampleMimeType == MimeTypes.AUDIO_RAW && inEncoding == C.ENCODING_PCM_16BIT
         val straight = asItIs()
         SoundLog.note("the output set up for a song (samples $inEncoding, $inRate Hz${if (straight) ", as it is" else ""})")
         // Every sample as it came, or not: said both ways here. (It was only ever set, never taken back: a song set up
@@ -66,10 +67,10 @@ class EqSink(sink: AudioSink, private val eq: EqProcessor, private val core: Aud
         eq.bypass = straight
         // Bit-perfect is on, yet a hi-res song is about to be brought down to 16 bits: said in Settings › Problems
         // (only with a DAC plugged in: without one, bit-perfect left on has nothing to send to, and that is no fault)
-        if (Music.bitPerfect && !straight && inputFormat.sampleMimeType == androidx.media3.common.MimeTypes.AUDIO_RAW && hiRes(inEncoding) &&
+        if (Music.bitPerfect && !straight && inputFormat.sampleMimeType == MimeTypes.AUDIO_RAW && hiRes(inEncoding) &&
             runCatching { UsbDirect.device() != null }.getOrDefault(false))
             Crashes.note("Bit-perfect is on and a DAC is plugged in, but this hi-res song is going out as 16-bit through Android (${UsbDirect.note})")
-        if (inputFormat.sampleMimeType == androidx.media3.common.MimeTypes.AUDIO_RAW && hiRes(inEncoding) && !straight) {
+        if (inputFormat.sampleMimeType == MimeTypes.AUDIO_RAW && hiRes(inEncoding) && !straight) {
             toShort = if (inEncoding == C.ENCODING_PCM_24BIT) 3 else 4
             float = false
             super.configure(inputFormat.buildUpon().setPcmEncoding(C.ENCODING_PCM_16BIT).build(), specifiedBufferSize, outputChannels)

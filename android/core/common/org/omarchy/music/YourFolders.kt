@@ -1,8 +1,9 @@
 package org.omarchy.music
 
+import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.io.File
+import org.omarchy.music.ui.DEVICE
 
 /** Your music folders: choosing them, reading them, and keeping the queue, your playlists and favorites pointing at
  *  the right song when a file moves, is replaced, or belongs to your other device (a backup's). The rules are in
@@ -177,7 +178,7 @@ object YourFolders {
             val roots = HashMap<String, Boolean>()
             fun connected(t: Track): Boolean {
                 val root = t.file?.let { MusicFolderRules.rootOf(it, Music.folders) } ?: return true
-                return roots.getOrPut(root) { runCatching { java.io.File(root).let { it.isDirectory && (it.list()?.isNotEmpty() == true) } }.getOrDefault(true) }
+                return roots.getOrPut(root) { runCatching { File(root).let { it.isDirectory && (it.list()?.isNotEmpty() == true) } }.getOrDefault(true) }
             }
             val gone = songs.filter { !fileHere(it) && connected(it) }
             val find = copyFinder()
@@ -291,7 +292,7 @@ object YourFolders {
         hereCopy(t)?.let { swap(it); return }
         val sources = Music.sources
         val src = sources[MusicFolderRules.streamFrom(Music.searchIn, sources["tidal"]?.signedIn == true)] ?: sources["ytm"]
-        if (src == null) { toast("“${t.title}” isn't on this ${org.omarchy.music.ui.DEVICE}: still connecting to the services"); return }
+        if (src == null) { toast("“${t.title}” isn't on this ${DEVICE}: still connecting to the services"); return }
         Music.status = "Finding “${t.title}”…"
         // (9.0.5) never the other song of its name: another album and another length is another song
         Music.bg({ Music.matchSong(src, t.artist, t.title, t.duration.toInt()).first?.takeIf { StreamLibraryRules.fits(it, t) } }) { found, _ ->
@@ -299,7 +300,7 @@ object YourFolders {
             Music.status = ""
             if (found != null) swap(found)
             else {
-                toast("“${t.title}” isn't on this ${org.omarchy.music.ui.DEVICE} and wasn't found to stream")
+                toast("“${t.title}” isn't on this ${DEVICE} and wasn't found to stream")
                 if (autoplay) Music.scope.launch { delay(1500); if (Music.index == at) Music.next() }
             }
         }

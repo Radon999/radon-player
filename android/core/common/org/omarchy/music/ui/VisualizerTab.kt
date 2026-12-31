@@ -1,15 +1,11 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package org.omarchy.music.ui
 
-import androidx.compose.ui.graphics.graphicsLayer
-import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.animateScrollBy
-import kotlinx.coroutines.launch
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,11 +34,16 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.omarchy.music.Music
 import org.omarchy.music.Prefs
+import org.omarchy.music.PresetVisRules
 import org.omarchy.music.Remote
+import org.omarchy.music.VisColourRules
 
 /** The visualizer's styles: each is drawn its own way. Its colour is picked apart from it (VIS_COLORS), for any style.
  *  Bars is the one it had from the start (and the default). */
@@ -129,18 +131,18 @@ object Vis {
      *  Each device's own, as the Visualizer's colour is. */
     const val COLOR_FOR = "vis_color_for"
     /** The colour you set for [style] here ("" none), as it's kept. */
-    fun colorSet(style: String): String = org.omarchy.music.VisColourRules.get(Prefs.text(COLOR_FOR), style)
+    fun colorSet(style: String): String = VisColourRules.get(Prefs.text(COLOR_FOR), style)
     /** The colour [style] is drawn in, if you set one (null: none, or Scenes from the cover gives the cover's). */
     fun colorFor(style: String): String? = if (CoverScene.now != null) null else colorSet(style).takeIf { it.isNotEmpty() }
-    fun setColorFor(style: String, color: String) = Prefs.setText(COLOR_FOR, org.omarchy.music.VisColourRules.set(Prefs.text(COLOR_FOR), style, color))
+    fun setColorFor(style: String, color: String) = Prefs.setText(COLOR_FOR, VisColourRules.set(Prefs.text(COLOR_FOR), style, color))
     /** Now playing's visualizers as you set them (the style, Dual, Dual's bottom style). */
-    fun stored() = org.omarchy.music.PresetVisRules.Trio(Prefs.text(NOW, "slim").let { k -> if (k in VisLists.now().nowKeys) k else "slim" },
+    fun stored() = PresetVisRules.Trio(Prefs.text(NOW, "slim").let { k -> if (k in VisLists.now().nowKeys) k else "slim" },
         Prefs.on(NOW_DUAL), Prefs.text(NOW_BOTTOM, "slim"))
     fun isBottomStyle(k: String): Boolean = k in VisLists.now().bottomKeys
     /** Follows the cover's scene on: its two visualizers, with yours kept where "Presets leave my … visualizer" is on. */
-    private fun scene(): org.omarchy.music.PresetVisRules.Trio? = CoverScene.now?.let { sc ->
+    private fun scene(): PresetVisRules.Trio? = CoverScene.now?.let { sc ->
         // (a scene of your own may have None round the cover or along the bottom: then only the other is drawn, or neither)
-        val R = org.omarchy.music.PresetVisRules; val t = R.join(sc.middle, sc.below, Prefs.text(NOW_BOTTOM, "slim"))
+        val R = PresetVisRules; val t = R.join(sc.middle, sc.below, Prefs.text(NOW_BOTTOM, "slim"))
         val m = Prefs.on(R.KEEP_MIDDLE); val b = Prefs.on(R.KEEP_BOTTOM)
         if (!m && !b) t else R.mix(stored(), t, m, b, ::isBottomStyle) }
     fun nowStyle(): String = scene()?.now ?: stored().now
@@ -209,7 +211,7 @@ fun VisColorDot(bg: Color, dot: Brush) {
 fun VisualizerTab() {
     var allowed by remember(Music.resumed) { mutableStateOf(hasPermission(Perm.MIC)) }
     val ask = rememberPermission { allowed = it }
-    if (!allowed && !org.omarchy.music.Remote.active) {   // the PC's remote: the PC's sound, no permission needed
+    if (!allowed && !Remote.active) {   // the PC's remote: the PC's sound, no permission needed
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally) {
             Text(SPECTRUM_ASK, style = T.sub, textAlign = TextAlign.Center)
@@ -258,7 +260,7 @@ fun VisualizerTab() {
             if (Vis.sameAsNow()) {
                 // As Now playing draws it: its style over the whole area, Dual's bottom style along the bottom under it
                 val (main, second) = Vis.onNowNoCover()
-                fun androidx.compose.ui.graphics.drawscope.DrawScope.one(st: String, part: Int) {
+                fun DrawScope.one(st: String, part: Int) {
                     if (st == "slim") { drawSlim(s.levels, VisPalette.of("bars", colorKey, accent, s.phase).main, 2.6f); return }
                     // One that stands along the bottom is drawn as Now playing draws it: right down to the edge (5.3.17:
                     // drawn the tab's way, it stood on a floor a fifth of the way up, with its reflection under it)

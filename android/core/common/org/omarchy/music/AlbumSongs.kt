@@ -1,16 +1,18 @@
 package org.omarchy.music
 
+import java.util.concurrent.ConcurrentHashMap
+
 /** An album (or EP) of yours as its page shows it: its songs as they are now, in the album's own order (each
  *  file's track number, read once and kept). */
 object AlbumSongs {
     /** Track numbers read already, by file: read off the main thread, by several pages at once. */
-    private val numbers = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val numbers = ConcurrentHashMap<String, Int>()
 
     /** In a test: a song's track number, in place of reading its file's tags (null in the app). */
     @Volatile var numberStandIn: ((Track) -> Int)? = null
 
     /** The same for the disc a song is on (0: its tags don't say). */
-    private val discs = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val discs = ConcurrentHashMap<String, Int>()
 
     private fun fileOf(t: Track): String? = (t.file ?: Music.lib.items[t.id]?.file)?.takeIf { it.isNotEmpty() }
 

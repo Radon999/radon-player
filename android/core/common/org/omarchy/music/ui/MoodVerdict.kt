@@ -7,32 +7,33 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.sp
-import org.omarchy.music.MoodExampleRules
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.omarchy.music.MoodExampleRules
 import org.omarchy.music.MoodExamples
 import org.omarchy.music.Moods
 import org.omarchy.music.Music
 import org.omarchy.music.Track
+import org.omarchy.music.YourCopies
 
 /** (8.4.4–8.4.5, the owner's) Mood is right / Mood is wrong (a song's options, one song or many selected): every song
  *  picked, with all the moods it has now (every mood shown, ticked or not, to change any of them), a Play button and a
@@ -44,7 +45,7 @@ import org.omarchy.music.Track
 @Composable
 fun MoodVerdictSheet(ui: Ui, tracks: List<Track>, right: Boolean) {
     val close = { ui.moodVerdict = null }
-    val songs = remember(tracks) { tracks.mapNotNull { org.omarchy.music.YourCopies.moodSong(it) }.distinctBy { it.id } }   // (8.4.27) downloads and streamed library songs too
+    val songs = remember(tracks) { tracks.mapNotNull { YourCopies.moodSong(it) }.distinctBy { it.id } }   // (8.4.27) downloads and streamed library songs too
     val had = remember(songs) { songs.associate { it.id to runCatching { Moods.all(it) }.getOrDefault(emptyList()) } }
     val ticked = remember(songs) { mutableStateMapOf<String, Boolean>() }      // ✓ Right, by song (default: right)
     val should = remember(songs) { mutableStateMapOf<String, List<String>>() } // the moods changed to, by song

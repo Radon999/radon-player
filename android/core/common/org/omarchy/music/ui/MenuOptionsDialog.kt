@@ -3,14 +3,12 @@ package org.omarchy.music.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -25,17 +23,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import org.omarchy.music.MenuOptionsRules
 import org.omarchy.music.Prefs
+import org.omarchy.music.SongMenu
 
 /** Song options menu (Settings › Personalization, and the menu's own foot): every option of the menu, in any place, ticked while it is in it ([MenuOptionsRules]). Saved as it is ticked. */
 @Composable
 internal fun MenuOptionsDialog(ui: Ui) {
     val R = MenuOptionsRules
-    var hidden by remember { mutableStateOf(org.omarchy.music.SongMenu.hidden()) }
+    var hidden by remember { mutableStateOf(SongMenu.hidden()) }
     var order by remember { mutableStateOf(R.order(Prefs.text(R.ORDER))) }
-    fun set(h: Set<String>) { hidden = h; org.omarchy.music.SongMenu.hide(h) }
+    fun set(h: Set<String>) { hidden = h; SongMenu.hide(h) }
     fun move(id: String, by: Int) { order = R.moved(order, id, by); Prefs.setText(R.ORDER, R.writeOrder(order)) }
     fun drag(id: String, steps: Int) { order = R.dragged(order, id, steps); Prefs.setText(R.ORDER, R.writeOrder(order)) }
     val rowH = 48.dp

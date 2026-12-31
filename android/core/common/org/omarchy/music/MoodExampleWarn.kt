@@ -3,6 +3,7 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -26,7 +27,7 @@ object MoodExampleWarn {
     fun songs(): List<Track> = (Music.mySongs() + StreamLibrary.songs()).filter { !MoodExamples.marked(Music.localOf(it)) }
 
     /** (off the screen's thread) Counts them, and warns if it's time to. True when it did. */
-    @Synchronized fun check(today: String = java.time.LocalDate.now().toString()): Boolean {
+    @Synchronized fun check(today: String = LocalDate.now().toString()): Boolean {
         if (!Prefs.on(R.PREF) || Music.local.scanning) return false   // (your folders being read: not all your songs are there yet)
         if (Music.mySongs().isEmpty()) return false
         val n = songs().size
@@ -45,7 +46,7 @@ object MoodExampleWarn {
         var before: Any? = null; var checked: Any? = null; var waits = 0
         while (true) {
             if (Prefs.on(R.PREF)) runCatching {
-                val now = listOf(Music.songsVersion, Music.savedVersion, MoodExamples.version, java.time.LocalDate.now().toString())
+                val now = listOf(Music.songsVersion, Music.savedVersion, MoodExamples.version, LocalDate.now().toString())
                 if (now != checked && !Music.local.scanning) {
                     if (now == before || ++waits >= 10) { withContext(Dispatchers.Default) { check() }; checked = now; waits = 0 }
                 }

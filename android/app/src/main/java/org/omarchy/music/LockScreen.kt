@@ -11,10 +11,12 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.remember
+import androidx.core.content.ContextCompat
 import org.omarchy.music.ui.ApplePlayer
 import org.omarchy.music.ui.OmarchyTheme
 import org.omarchy.music.ui.Sheets
@@ -33,9 +35,9 @@ object LockScreen {
 
     /** Android's page where the app is allowed full-screen notifications (Android 14 and up). */
     fun askAllowed(ctx: Context) {
-        val i = if (Build.VERSION.SDK_INT >= 34) Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-            android.net.Uri.parse("package:" + ctx.packageName)) else Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+        val i = if (Build.VERSION.SDK_INT >= 34) Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+            android.net.Uri.parse("package:" + ctx.packageName)) else Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
         runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
@@ -48,8 +50,8 @@ object LockScreen {
     }
 
     fun register(ctx: Context) {
-        runCatching { androidx.core.content.ContextCompat.registerReceiver(ctx, receiver, IntentFilter().apply {
-            addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT) }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED) }
+        runCatching { ContextCompat.registerReceiver(ctx, receiver, IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT) }, ContextCompat.RECEIVER_NOT_EXPORTED) }
     }
 
     fun unregister(ctx: Context) { runCatching { ctx.unregisterReceiver(receiver) } }
@@ -85,8 +87,8 @@ class LockScreenActivity : ComponentActivity() {
         enableEdgeToEdge()
         // Unlocked (by fingerprint, say): out of the way, the phone opens as it was.
         closer = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = finish() }
-        runCatching { androidx.core.content.ContextCompat.registerReceiver(this, closer, IntentFilter(Intent.ACTION_USER_PRESENT),
-            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED) }
+        runCatching { ContextCompat.registerReceiver(this, closer, IntentFilter(Intent.ACTION_USER_PRESENT),
+            ContextCompat.RECEIVER_NOT_EXPORTED) }
         setContent {
             OmarchyTheme {
                 val ui = remember { Ui() }

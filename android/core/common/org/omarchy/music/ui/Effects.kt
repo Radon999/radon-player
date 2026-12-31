@@ -1,6 +1,5 @@
 package org.omarchy.music.ui
 
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -9,17 +8,16 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -27,13 +25,24 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
+import org.omarchy.music.CoverSceneRules
+import org.omarchy.music.FxLayerRules
+import org.omarchy.music.FxScaleRules
+import org.omarchy.music.FxStillRules
+import org.omarchy.music.Music
+import org.omarchy.music.Prefs
+import org.omarchy.music.ScreenEdgeRules
 
 /** A look's effects (Make your own look › Effects): drawn over the window's background and behind everything else, so
  *  they go with every theme, layout and look. Each is its own kind of thing; any of them can be on together. */
@@ -106,7 +115,7 @@ object LookFx {
         Fx("sunbeams", "Sunbeams", "Warm beams of light from a top corner", true),
     ) + MORE_FX + BEAT_FX + SCENE_FX + SEASON_FX + PLACE_FX + NIGHT_FX + VISTA_FX   // (5.3.15: thirty-seven for the scenes, Effects4.kt)   // 4.0.14: thirty more (Effects2.kt); 4.5.3: thirty that move to the music (Effects3.kt)
     /** Every effect key in the order they are drawn, back to front: the sky, then lightning, then the rest (5.3.39). */
-    val ORDER: List<String> by lazy { org.omarchy.music.FxLayerRules.order(ALL.map { it.key }, MenuGroups::sky) }
+    val ORDER: List<String> by lazy { FxLayerRules.order(ALL.map { it.key }, MenuGroups::sky) }
     /** The ones that look the same in every frame: they don't move, and don't move to the music. */
     val STILL: Set<String> by lazy { ALL.filter { !it.moves && !it.music && !it.key.startsWith("beat-") }.mapTo(HashSet()) { it.key } }
     fun moves(fx: Set<String>) = keys(fx).let { k -> ALL.any { it.moves && it.key in k } }
@@ -121,8 +130,8 @@ object LookFx {
     fun tintWords(fx: Set<String>): Map<String, String> = fx.mapNotNull { e -> e.substringAfter('@', "").takeIf { it.isNotEmpty() }?.let { keyOf(e) to it } }.toMap()
     /** The look's colour as the visualizers have it: the look's accent; with the looks in the cover's colours (Simple, Now
      *  playing), whose accent is near white or their own, the cover's bright shade. As strong as Vibrancy says. */
-    fun lookColour(): Color { val rgb = org.omarchy.music.Music.coverRgb
-        return if (rgb != null && org.omarchy.music.Music.lookNow == Looks.NOW_PLAYING) Vibrancy.of(coverBars(rgb)) else C.accent }
+    fun lookColour(): Color { val rgb = Music.coverRgb
+        return if (rgb != null && Music.lookNow == Looks.NOW_PLAYING) Vibrancy.of(coverBars(rgb)) else C.accent }
     /** The colours to draw with: an effect's own as strong as Vibrancy says, look for the ones that follow the look. */
     fun tints(fx: Set<String>, look: Color): Map<String, Color> =
         colors(fx).mapValues { Vibrancy.of(it.value) } + fx.filter { it.endsWith("@$FOLLOWS") }.associate { keyOf(it) to look }
@@ -155,8 +164,8 @@ object LookFx {
     const val OWN = "look_fx_own"
     /** The effects picked here ("stars" for the plain stars, else LookFx keys), joined with ";". */
     const val PICK = "look_fx_pick"
-    fun ownOn(): Boolean = org.omarchy.music.Prefs.on(OWN, true)
-    fun picked(): Set<String> = org.omarchy.music.Prefs.text(PICK).split(';').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    fun ownOn(): Boolean = Prefs.on(OWN, true)
+    fun picked(): Set<String> = Prefs.text(PICK).split(';').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
     /** The menu's choices: the stars, then every effect. */
     val MENU: List<Pair<String, String>> get() = listOf("stars" to "Stars") + ALL.map { it.key to it.name }
     fun describe(k: String): String = if (k == "stars") "A few stars over the background, as the galaxy looks have" else ALL.firstOrNull { it.key == k }?.desc.orEmpty()
@@ -168,7 +177,7 @@ object LookFx {
         CoverScene.now?.let { sc ->
             C.stars = sc.stars; C.fx = sc.fx.toSet()
             // the window's background: the cover's own colours running down it, as if the cover were blurred behind everything
-            CoverColour.bands?.let { org.omarchy.music.CoverSceneRules.backdrop(it) }?.let { g -> C.gradient = g.map { v -> Color(0xFF000000L or v.toLong()) } }
+            CoverColour.bands?.let { CoverSceneRules.backdrop(it) }?.let { g -> C.gradient = g.map { v -> Color(0xFF000000L or v.toLong()) } }
             // (8.0: an energy scene of your own may have a background of its own colours in place of the cover's)
             // (8.2) a scene kept on from a playlist: the background its preview has, not the cover's
             CoverScene.pinGradient()?.let { C.gradient = it }
@@ -177,16 +186,16 @@ object LookFx {
         }
         if (ownOn()) return
         // A look you made keeps the effects you gave it: the ones picked here go with the ready-made looks only
-        if (org.omarchy.music.Music.look.startsWith("mylook-")) return
+        if (Music.look.startsWith("mylook-")) return
         val p = picked()
         C.stars = has(p, "stars")
         C.fx = p.filter { keyOf(it) != "stars" }.toSet()
     }
-    fun setOwn(on: Boolean) { org.omarchy.music.Prefs.set(OWN, on); org.omarchy.music.Music.applyLook() }
+    fun setOwn(on: Boolean) { Prefs.set(OWN, on); Music.applyLook() }
     fun toggle(k: String) {
         val p = flip(picked(), k)
-        org.omarchy.music.Prefs.setText(PICK, p.joinToString(";"))
-        org.omarchy.music.Music.applyLook()
+        Prefs.setText(PICK, p.joinToString(";"))
+        Music.applyLook()
     }
 }
 
@@ -199,12 +208,12 @@ internal var fxMid: Offset? by PerThread<Offset?>(null)
 internal var fxCorners: FloatArray? by PerThread<FloatArray?>(null)
 /** A line [w] wide round the edge, its outer side [inset] in from it, turning with the screen's own corners. */
 internal fun DrawScope.edgeLine(color: Color, inset: Float, w: Float) {
-    val E = org.omarchy.music.ScreenEdgeRules
+    val E = ScreenEdgeRules
     val i = inset + w / 2f
     if (size.width <= 2 * i || size.height <= 2 * i) return
     val c = E.corners(fxCorners, size.width, size.height)
-    fun r(k: Int) = E.radius(c[k], i).let { androidx.compose.ui.geometry.CornerRadius(it, it) }
-    val p = Path(); p.addRoundRect(androidx.compose.ui.geometry.RoundRect(i, i, size.width - i, size.height - i, r(0), r(1), r(2), r(3)))
+    fun r(k: Int) = E.radius(c[k], i).let { CornerRadius(it, it) }
+    val p = Path(); p.addRoundRect(RoundRect(i, i, size.width - i, size.height - i, r(0), r(1), r(2), r(3)))
     drawPath(p, color, style = Stroke(w))
 }
 /** The middle the spreading effects come out of (the cover's on Now playing, else the screen's). */
@@ -233,7 +242,7 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
     // worked out again only when their colours or the size change. No picture is made of them, so there is nothing to wait for at
     // a new song (7.0's pictures had the scene stop for a moment then: 8.4.8). (9.2.2)
     val runs = remember(keys, time != null) {
-        if (time == null) listOf(org.omarchy.music.FxStillRules.Run(keys, false)) else org.omarchy.music.FxStillRules.runs(keys, { k -> k in LookFx.STILL }) }
+        if (time == null) listOf(FxStillRules.Run(keys, false)) else FxStillRules.runs(keys, { k -> k in LookFx.STILL }) }
     // One that moves to the music: the visualizer's listening, shared with any visualizer on screen
     val hears = LookFx.hears(fx)
     val spectrum = if (hears) rememberSpectrum(true) else null
@@ -263,9 +272,9 @@ internal fun DrawScope.glowDot(c: Color, r: Float, at: Offset) {
 }
 private val GLOWS = java.util.concurrent.ConcurrentHashMap<Color, Brush>()
 
-/** The effects' unit: a point of the screen, bigger in a big window ([org.omarchy.music.FxScaleRules]), so blossoms,
+/** The effects' unit: a point of the screen, bigger in a big window ([FxScaleRules]), so blossoms,
  *  branches and petals are as much of a PC window as they are of a phone's screen. */
-internal fun DrawScope.fxUnit(): Float = density * org.omarchy.music.FxScaleRules.scale(size.width / density, size.height / density)
+internal fun DrawScope.fxUnit(): Float = density * FxScaleRules.scale(size.width / density, size.height / density)
 
 internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAccent: Color, fg: Color, bg: Color, tint: Color? = null,
                                together: Set<String> = emptySet()) {   // every effect on with it (Wind blows the falling ones: drawFx5)
@@ -432,7 +441,7 @@ private fun DrawScope.drawFxPart2(k: String, t: Float, s: List<FloatArray>, look
             drawCircle(accent.copy(alpha = 0.18f * (1 - f)), f * fxReach(), fxCentre(), style = Stroke(1.5f * d)) }
         // (30 Dec 2026, the owner's: it follows the screen's round corners, all of it inside the edge, and thick enough to be
         // seen: until then half of a thin line was past the edge, and square corners were cut off by the phone's round ones)
-        "frame" -> { val E = org.omarchy.music.ScreenEdgeRules
+        "frame" -> { val E = ScreenEdgeRules
             val u = d * E.small(minOf(W, H) / density); val line = E.LINE * u; val step = (E.GLOW - E.LINE) * u / 6f
             for (i in 0 until 6) edgeLine(accent.copy(alpha = 0.42f * (1f - i / 6f) * (1f - i / 6f)), line + i * step, step)
             edgeLine(accent.copy(alpha = 0.9f), 0f, line)
@@ -584,11 +593,11 @@ private fun DrawScope.drawFxPart4(k: String, t: Float, s: List<FloatArray>, look
             val a = arm * PI.toFloat() + f * 9f; val r = f * minOf(W, H) * 0.45f
             drawCircle(light.copy(alpha = 0.22f * (1 - f)), (1f + (1 - f) * 2f) * d, Offset(o.x + cos(a) * r, o.y + sin(a) * r * 0.6f)) } } }
         "crt" -> { drawRect(Brush.radialGradient(listOf(accent.copy(alpha = 0.05f), Color.Transparent, m(Color.Black).copy(alpha = 0.5f)), Offset(W / 2, H / 2), maxOf(W, H) * 0.75f))
-            drawRoundRect(m(Color.Black).copy(alpha = 0.6f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(40 * d), style = Stroke(14 * d))
+            drawRoundRect(m(Color.Black).copy(alpha = 0.6f), cornerRadius = CornerRadius(40 * d), style = Stroke(14 * d))
             // (8.1) the corners outside the rounded screen: black right to the window's edge, nothing showing through
             val out = Path(); out.fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
             out.addRect(androidx.compose.ui.geometry.Rect(-1f, -1f, W + 1f, H + 1f))
-            out.addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, W, H, androidx.compose.ui.geometry.CornerRadius(40 * d)))
+            out.addRoundRect(RoundRect(0f, 0f, W, H, CornerRadius(40 * d)))
             drawPath(out, Color.Black) }
         "glitch" -> { val slot = (t * 3f).toInt(); val r = java.util.Random(slot.toLong())
             if (r.nextFloat() < 0.35f) repeat(3) { val y = r.nextFloat() * H; val h = (4 + r.nextFloat() * 18) * d

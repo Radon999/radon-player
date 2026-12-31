@@ -6,8 +6,11 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
+import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
+import org.omarchy.music.ui.FavShown
 
 /** The home screen widget: like Now playing. The song and its cover, shuffle, previous, play, next and repeat, then
  *  the queue (or the cover, big, or your queues), and Song / Queue / Queues / Open at the bottom. A song up next has
@@ -25,7 +28,7 @@ class PlayerWidget : AppWidgetProvider() {
         // ↑: the queue back at its top (a home screen widget can't tell how far it's scrolled, so the button is always there)
         if (act == TOP) {
             val mgr = AppWidgetManager.getInstance(ctx)
-            val ids = mgr.getAppWidgetIds(android.content.ComponentName(ctx, PlayerWidget::class.java))
+            val ids = mgr.getAppWidgetIds(ComponentName(ctx, PlayerWidget::class.java))
             runCatching { mgr.partiallyUpdateAppWidget(ids, RemoteViews(ctx.packageName, R.layout.widget_player).apply { setScrollPosition(R.id.w_queue, 0) }) }
             return
         }
@@ -44,8 +47,8 @@ class PlayerWidget : AppWidgetProvider() {
             QUEUES -> Prefs.setText(MODE, "queues")
             PLAY_AT -> rowTapped(ctx, intent, idle)
             // The volume row: the media volume a step down or up (as the volume keys do, without their panel)
-            VOL_DOWN, VOL_UP -> (ctx.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).adjustStreamVolume(
-                android.media.AudioManager.STREAM_MUSIC, if (act == VOL_UP) android.media.AudioManager.ADJUST_RAISE else android.media.AudioManager.ADJUST_LOWER, 0)
+            VOL_DOWN, VOL_UP -> (ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager).adjustStreamVolume(
+                AudioManager.STREAM_MUSIC, if (act == VOL_UP) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
         }
         HomeWidgets.updateAll(ctx)   // (this one, and the others that have these buttons)
     }
@@ -135,7 +138,7 @@ class PlayerWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.w_tab_queue, pi(ctx, QUEUE, 7))
             v.setOnClickPendingIntent(R.id.w_top, pi(ctx, TOP, 9))
             v.setOnClickPendingIntent(R.id.w_tab_queues, pi(ctx, QUEUES, 10))
-            v.setViewVisibility(R.id.w_tab_queues, if (hasQueues()) android.view.View.VISIBLE else android.view.View.GONE)
+            v.setViewVisibility(R.id.w_tab_queues, if (hasQueues()) View.VISIBLE else View.GONE)
             v.setFloat(R.id.w_tab_queues, "setAlpha", if (mode == "queues") 1f else 0.55f)
             v.setOnClickPendingIntent(R.id.w_tab_open, open)
             v.setOnClickPendingIntent(R.id.w_cover, open)
@@ -143,10 +146,10 @@ class PlayerWidget : AppWidgetProvider() {
             v.setFloat(R.id.w_tab_queue, "setAlpha", if (mode == "queue") 1f else 0.55f)
             val queue = mode == "queue"
             val list = queue || mode == "queues"   // the list: the songs up next, or your queues
-            v.setViewVisibility(R.id.w_big, if (list) android.view.View.GONE else android.view.View.VISIBLE)
-            v.setViewVisibility(R.id.w_queue, if (list) android.view.View.VISIBLE else android.view.View.GONE)
-            v.setViewVisibility(R.id.w_top, if (queue && Music.shownQueue().size > Music.shownIndex() + 2) android.view.View.VISIBLE else android.view.View.GONE)
-            v.setViewVisibility(R.id.w_empty, if (queue && Music.shownQueue().size <= Music.shownIndex() + 1) android.view.View.VISIBLE else android.view.View.GONE)
+            v.setViewVisibility(R.id.w_big, if (list) View.GONE else View.VISIBLE)
+            v.setViewVisibility(R.id.w_queue, if (list) View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.w_top, if (queue && Music.shownQueue().size > Music.shownIndex() + 2) View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.w_empty, if (queue && Music.shownQueue().size <= Music.shownIndex() + 1) View.VISIBLE else View.GONE)
             v.setRemoteAdapter(R.id.w_queue, Intent(ctx, PlayerWidgetRows::class.java))
             v.setPendingIntentTemplate(R.id.w_queue, PendingIntent.getBroadcast(ctx, 8, Intent(ctx, PlayerWidget::class.java).setAction(PLAY_AT),
                 PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
@@ -175,7 +178,7 @@ class PlayerWidgetRows : RemoteViewsService() {
             val q = Music.shownQueue(); val playing = Music.shownIndex()
             return q.withIndex().drop(playing + 1).map { (i, t) ->
                 val can = { step: Int -> !Remote.active && PhoneWidgetRules.moveTo(i, step, playing, q.size) != null }
-                val star = !Remote.active && runCatching { org.omarchy.music.ui.FavShown.starred(t) }.getOrDefault(false)   // a favorite of yours
+                val star = !Remote.active && runCatching { FavShown.starred(t) }.getOrDefault(false)   // a favorite of yours
                 Line(t.title, if (star) "★  ${t.artist}" else t.artist, Intent().putExtra("at", i).putExtra("id", t.id), can(-1), can(1))
             }
         }
@@ -200,7 +203,7 @@ class PlayerWidgetRows : RemoteViewsService() {
                 if (r.tap != null) setOnClickFillInIntent(R.id.wr_row, r.tap)
                 // ▲ and ▼: there only where the row can go that way (hidden but keeping their room, so the names line up)
                 for ((id, step, can) in listOf(Triple(R.id.wr_up, -1, r.up), Triple(R.id.wr_down, 1, r.down))) {
-                    setViewVisibility(id, if (can) android.view.View.VISIBLE else android.view.View.INVISIBLE)
+                    setViewVisibility(id, if (can) View.VISIBLE else View.INVISIBLE)
                     setInt(id, "setColorFilter", ink)
                     if (can && r.tap != null) setOnClickFillInIntent(id, Intent(r.tap).putExtra("move", step))
                 }

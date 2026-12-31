@@ -3,6 +3,7 @@ package org.omarchy.music
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.omarchy.music.ui.fullFolderPath
 
 /**
  * After songs are deleted or moved (Delete, Remove download, Duplicates, Replace, Upgrade, Fix albums moves, Empty
@@ -46,7 +47,7 @@ object FolderCleanup {
         val f = t.file ?: Music.lib.items[t.id]?.file ?: return null
         if (f.startsWith("content:")) {
             FileTags.folderOf(Music.ctx, f) ?: Music.folderOf(t).takeIf { it.isNotBlank() }
-                ?.let { org.omarchy.music.ui.fullFolderPath(it.trimEnd('/')) }
+                ?.let { fullFolderPath(it.trimEnd('/')) }
         } else FileTags.folderOf(Music.ctx, f)
     }.getOrNull()?.replace('\\', '/')
 
@@ -55,13 +56,13 @@ object FolderCleanup {
     private fun roots(): List<String> {
         val dl = listOf(Music.downloadFolder(), LocalFiles.DOWNLOADS)
         val all = if (FileTags.canListFolders) Music.folders + dl + "Music/" else dl
-        return all.filter { it.isNotBlank() }.map { org.omarchy.music.ui.fullFolderPath(it.trimEnd('/')).replace('\\', '/') }.distinct()
+        return all.filter { it.isNotBlank() }.map { fullFolderPath(it.trimEnd('/')).replace('\\', '/') }.distinct()
     }
 
     /** (blocking) How many folders went. */
     private fun tidy(folders: List<String>): Int {
         val roots = roots()
-        val skip = MusicTools.skip.map { org.omarchy.music.ui.fullFolderPath(it.trimEnd('/')) }
+        val skip = MusicTools.skip.map { fullFolderPath(it.trimEnd('/')) }
         var n = 0
         // Deepest first, so a folder emptied by one inside it is seen as it is now
         for (f in folders.map { it.replace('\\', '/').trimEnd('/') }.distinct().sortedByDescending { it.count { c -> c == '/' } }) {

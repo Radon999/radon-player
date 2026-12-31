@@ -4,6 +4,7 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import org.omarchy.music.ui.MadeSync
 
 /** Back up and restore (Settings): what's yours that can't be got back from elsewhere, in one zip. Not your songs,
  *  nor logins (those you have, and sign in again). A backup of the phone's restores on the PC and the other way:
@@ -148,9 +149,9 @@ object Backup {
         val switches = got["switches.json"]
         if (switches != null) {
             // Your own looks, layouts and visualizers made here stay, beside the backup's
-            val made = org.omarchy.music.ui.MadeSync.snapshot()
+            val made = MadeSync.snapshot()
             Prefs.restore(BackupMerge.switchesToRestore(switches.decodeToString(), cross))
-            org.omarchy.music.ui.MadeSync.afterRestore(made)
+            MadeSync.afterRestore(made)
         }
         else if (!cross) got["switches.xml"]?.let { prefsFile(ctx, PREFS).apply { parentFile?.mkdirs() }.writeBytes(it) }   // an older backup
         got.filterKeys { it.startsWith("$COVERS/") }.forEach { (name, bytes) ->

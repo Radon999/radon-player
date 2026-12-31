@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -23,9 +24,9 @@ class DjKindsTest {
         for (i in 1..8) for (k in 8..12) play("Repeat", i, now - k * day - 6 * hour)
         for (i in 1..5) for (k in 0..4) play("Streak", i, now - k * day - 6 * hour)
         for (i in 1..8) for (k in listOf(100, 130, 160)) play("Hour", i, now - k * day)
-        val yearAgo = java.time.ZonedDateTime.now(zone).minusYears(1).minusHours(6).toEpochSecond()
+        val yearAgo = ZonedDateTime.now(zone).minusYears(1).minusHours(6).toEpochSecond()
         for (i in 1..6) for (k in 0..1) play("Yearago", i, yearAgo - k * 600)
-        val old = java.time.ZonedDateTime.now(zone).minusYears(2).withMonth(6).withDayOfMonth(15).minusHours(6).toEpochSecond()
+        val old = ZonedDateTime.now(zone).minusYears(2).withMonth(6).withDayOfMonth(15).minusHours(6).toEpochSecond()
         for (i in 1..8) for (k in 0..5) play("Throwback", i, old - k * day)
         return out
     }

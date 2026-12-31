@@ -3,6 +3,8 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /** New releases on GitHub, for the PC (as the Python app): it looks at start, once a day and when Settings opens;
@@ -40,7 +42,7 @@ object Updater {
             // At start: always says how it went (an update, or that this is the newest); then quietly once a day
             var first = true
             while (true) { val q = !first; first = false
-                Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { check(quiet = q, announce = true) }; Thread.sleep(24 * 3600_000L) }
+                Music.scope.launch(Dispatchers.Main) { check(quiet = q, announce = true) }; Thread.sleep(24 * 3600_000L) }
         }, "update-check").apply { isDaemon = true }.start()
     }
 
@@ -56,9 +58,9 @@ object Updater {
         // background work, and a network that stalls can't leave "checking…" up for good
         Thread({
             val (r, e) = lookUp(agent, os)
-            Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { if (mine == checkNo) checked(quiet, announce, r?.tag, r?.page, r?.file, e) }
+            Music.scope.launch(Dispatchers.Main) { if (mine == checkNo) checked(quiet, announce, r?.tag, r?.page, r?.file, e) }
         }, "update-look").apply { isDaemon = true }.start()
-        Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) {
+        Music.scope.launch(Dispatchers.Main) {
             kotlinx.coroutines.delay(75_000)
             if (checking && mine == checkNo) { checkNo++; checked(quiet, announce, null, null, null, java.io.IOException("no answer from GitHub")) }
         }
@@ -105,7 +107,7 @@ object Updater {
 
     fun checkSoon() { if (System.currentTimeMillis() - checkedAt > 600_000) check() }
 
-    private fun show(w: String, p: Float?) { Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { if (state == "working") { words = w; part = p } } }
+    private fun show(w: String, p: Float?) { Music.scope.launch(Dispatchers.Main) { if (state == "working") { words = w; part = p } } }
     private fun over(s: String) { state = s; words = ""; part = null }
     private fun failed(why: String) {
         over(why)
@@ -142,7 +144,7 @@ object Updater {
             Music.toast("The release's page is open: run its installer (close Radon Player first)")
             return
         }
-        get(file, java.io.File(System.getProperty("java.io.tmpdir"), "Radon-Player-${latest ?: "update"}.msi")) { f ->
+        get(file, File(System.getProperty("java.io.tmpdir"), "Radon-Player-${latest ?: "update"}.msi")) { f ->
             // The installer replaces the app; Radon Player closes so it can (start it again afterwards)
             runCatching { ProcessBuilder("msiexec", "/i", f.path, "/passive").start() }
                 .onFailure { failed("Couldn't start the installer: ${it.message?.take(80)}"); return@get }
@@ -152,7 +154,7 @@ object Updater {
 
     /** The file downloaded in the background, got ready (off the screen's thread), then: at once with the app in front, else
      *  as you choose Install. */
-    private fun <T> get(url: String, to: java.io.File, prepare: (java.io.File) -> T, then: (T) -> Unit) {
+    private fun <T> get(url: String, to: File, prepare: (File) -> T, then: (T) -> Unit) {
         Thread({
             val r = runCatching {
                 UpdateDownload.fetch(url, to, stop = { cancelled }) { got, total, waiting ->
@@ -160,7 +162,7 @@ object Updater {
                 show("Getting it ready…", null)
                 prepare(to).also { if (cancelled) throw UpdateDownload.Cancelled() }
             }
-            Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) {
+            Music.scope.launch(Dispatchers.Main) {
                 r.onFailure { e -> if (e is UpdateDownload.Cancelled) stopped() else failed(UpdateDownload.why(e)) }
                     .onSuccess { x ->
                         if (inFront()) { over("installing"); then(x) } else {
@@ -171,17 +173,17 @@ object Updater {
             }
         }, "update-download").apply { isDaemon = true }.start()
     }
-    private fun get(url: String, to: java.io.File, then: (java.io.File) -> Unit) = get(url, to, { it }, then)
+    private fun get(url: String, to: File, then: (File) -> Unit) = get(url, to, { it }, then)
 
     /** Linux: the release's .deb is downloaded to your Downloads folder and opened with the system's own installer
      *  (it asks for your password; the app can't install over itself there). If nothing opens it, its folder is shown. */
     private fun installOnLinux(url: String) {
         // A copy of the app in your own folders (unpacked from the .deb, as on a Linux with no .deb installer) is
         // updated by the app itself: the new version unpacked beside it, swapped in as the app closes, and started.
-        val root = UpdateRules.ownCopyRoot(runCatching { ProcessHandle.current().info().command().orElse(null) }.getOrNull()) { runCatching { java.io.File(it).canWrite() }.getOrDefault(false) }
+        val root = UpdateRules.ownCopyRoot(runCatching { ProcessHandle.current().info().command().orElse(null) }.getOrNull()) { runCatching { File(it).canWrite() }.getOrDefault(false) }
         if (root != null) { updateOwnCopy(url, root); return }
-        val dir = java.io.File(System.getProperty("user.home"), "Downloads").takeIf { it.isDirectory } ?: java.io.File(System.getProperty("java.io.tmpdir"))
-        get(url, java.io.File(dir, "radon-player_${latest ?: "update"}_amd64.deb")) { f ->
+        val dir = File(System.getProperty("user.home"), "Downloads").takeIf { it.isDirectory } ?: File(System.getProperty("java.io.tmpdir"))
+        get(url, File(dir, "radon-player_${latest ?: "update"}_amd64.deb")) { f ->
             over("")
             val opened = Opening.path(f)
             if (!opened) Opening.path(f.parentFile)
@@ -193,9 +195,9 @@ object Updater {
      *  that swaps it in once the app has closed and starts it again. The version in use is kept once, as <folder>.old.
      *  Nothing is touched until the new version is unpacked whole. */
     private fun updateOwnCopy(url: String, root: String) {
-        val work = java.io.File("$root.update-work").apply { deleteRecursively(); mkdirs() }
-        get(url, java.io.File(work, "update.deb"), {
-            val fresh = java.io.File("$root.update").apply { deleteRecursively() }
+        val work = File("$root.update-work").apply { deleteRecursively(); mkdirs() }
+        get(url, File(work, "update.deb"), {
+            val fresh = File("$root.update").apply { deleteRecursively() }
             fun run(vararg cmd: String): Boolean = runCatching {
                 val p = ProcessBuilder(*cmd).directory(work).redirectErrorStream(true).start()
                 p.inputStream.readBytes()
@@ -205,12 +207,12 @@ object Updater {
             val opened = run("bsdtar", "-xf", "update.deb") || run("ar", "x", "update.deb")
             val data = work.listFiles()?.firstOrNull { it.name.startsWith("data.tar") }
             if (!opened || data == null) error("this system can't unpack the update (it needs bsdtar, or ar and tar)")
-            java.io.File(work, "data").mkdirs()
+            File(work, "data").mkdirs()
             if (!(run("bsdtar", "-xf", data.name, "-C", "data") || run("tar", "-xf", data.name, "-C", "data"))) error("the update couldn't be unpacked")
-            val got = java.io.File(work, "data/opt/radon-player")
-            if (!java.io.File(got, "bin/Radon Player").isFile) error("the update isn't what was expected")
+            val got = File(work, "data/opt/radon-player")
+            if (!File(got, "bin/Radon Player").isFile) error("the update isn't what was expected")
             if (!got.renameTo(fresh)) error("the update couldn't be put beside the app")
-            java.io.File(work, "swap.sh").apply { writeText(UpdateRules.swapScript(ProcessHandle.current().pid(), root, fresh.path)) }
+            File(work, "swap.sh").apply { writeText(UpdateRules.swapScript(ProcessHandle.current().pid(), root, fresh.path)) }
         }) { script ->
             runCatching { ProcessBuilder("sh", script.path).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start() }
                 .onFailure { failed("Couldn't start the update: ${it.message?.take(80)}"); return@get }
@@ -223,7 +225,7 @@ object Updater {
     fun askAgain(activity: Any?) { val go = ready; ready = null; if (go != null) go() else { over(""); install() } }
 
     /** (the tests) As if this were the newest release: its installer [url] fetched to [to], and then done with it. */
-    internal fun tryOut(version: String, url: String, to: java.io.File, then: (java.io.File) -> Unit) {
+    internal fun tryOut(version: String, url: String, to: File, then: (File) -> Unit) {
         latest = version; state = "working"; cancelled = false; ready = null; words = "Starting…"
         get(url, to, then)
     }

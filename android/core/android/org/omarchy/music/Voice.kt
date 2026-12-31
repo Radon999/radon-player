@@ -1,11 +1,32 @@
 package org.omarchy.music
 
+import android.content.Intent
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
+import android.media.MediaCodec
+import android.media.MediaFormat
+import android.media.ToneGenerator
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import java.util.Locale
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.k2fsa.sherpa.onnx.GeneratedAudio
+import com.k2fsa.sherpa.onnx.OfflineTts
+import java.io.File
+import java.util.Locale
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** The DJ's voice on the phone: the PC's natural voice (Pocket TTS, see [DjVoices]), run on the phone by sherpa-onnx
  *  once you've fetched it, else Android's text-to-speech with the most natural English voice installed. */
@@ -54,38 +75,38 @@ object Voice {
     /** (blocking) A sound file (MP3, WAV) as float samples: (samples, rate, channels), or null. */
     private fun decode(path: String): Triple<FloatArray, Int, Int>? = runCatching {
         val ex = android.media.MediaExtractor(); ex.setDataSource(path)
-        val track = (0 until ex.trackCount).firstOrNull { ex.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
+        val track = (0 until ex.trackCount).firstOrNull { ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
             ?: run { ex.release(); return@runCatching null }
         ex.selectTrack(track)
         val fmt = ex.getTrackFormat(track)
-        var rate = fmt.getInteger(android.media.MediaFormat.KEY_SAMPLE_RATE)
-        var ch = fmt.getInteger(android.media.MediaFormat.KEY_CHANNEL_COUNT)
-        val codec = android.media.MediaCodec.createDecoderByType(fmt.getString(android.media.MediaFormat.KEY_MIME)!!)
+        var rate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+        var ch = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+        val codec = MediaCodec.createDecoderByType(fmt.getString(MediaFormat.KEY_MIME)!!)
         codec.configure(fmt, null, null, 0); codec.start()
         val out = java.io.ByteArrayOutputStream()
         var float = false
-        val info = android.media.MediaCodec.BufferInfo()
+        val info = MediaCodec.BufferInfo()
         var inDone = false; var outDone = false
         while (!outDone) {
             if (!inDone) {
                 val i = codec.dequeueInputBuffer(10_000)
                 if (i >= 0) {
                     val n = ex.readSampleData(codec.getInputBuffer(i)!!, 0)
-                    if (n < 0) { codec.queueInputBuffer(i, 0, 0, 0, android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM); inDone = true }
+                    if (n < 0) { codec.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inDone = true }
                     else { codec.queueInputBuffer(i, 0, n, ex.sampleTime, 0); ex.advance() }
                 }
             }
             val o = codec.dequeueOutputBuffer(info, 10_000)
-            if (o == android.media.MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+            if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                 val f = codec.outputFormat
-                rate = f.getInteger(android.media.MediaFormat.KEY_SAMPLE_RATE); ch = f.getInteger(android.media.MediaFormat.KEY_CHANNEL_COUNT)
-                float = f.containsKey(android.media.MediaFormat.KEY_PCM_ENCODING) &&
-                    f.getInteger(android.media.MediaFormat.KEY_PCM_ENCODING) == android.media.AudioFormat.ENCODING_PCM_FLOAT
+                rate = f.getInteger(MediaFormat.KEY_SAMPLE_RATE); ch = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                float = f.containsKey(MediaFormat.KEY_PCM_ENCODING) &&
+                    f.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
             } else if (o >= 0) {
                 val b = codec.getOutputBuffer(o)!!
                 val bytes = ByteArray(info.size); b.position(info.offset); b.get(bytes); out.write(bytes)
                 codec.releaseOutputBuffer(o, false)
-                if (info.flags and android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outDone = true
+                if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outDone = true
             }
         }
         codec.stop(); codec.release(); ex.release()
@@ -104,8 +125,8 @@ object Voice {
     // (Before 3.3 it was Kokoro, in "dj-voice-kokoro": deleted once this one is in.)
     private const val MODEL_URL = DjVoices.POCKET_URL
     private const val MODEL_DIR = DjVoices.POCKET_DIR
-    private val dir get() = java.io.File(Music.ctx.filesDir, "dj-voice-pocket")
-    private val modelDir get() = java.io.File(dir, MODEL_DIR)
+    private val dir get() = File(Music.ctx.filesDir, "dj-voice-pocket")
+    private val modelDir get() = File(dir, MODEL_DIR)
     private fun modelReady() = DjVoices.pocketReady(modelDir)
     private var naturalOk by androidx.compose.runtime.mutableStateOf(false)
 
@@ -132,7 +153,7 @@ object Voice {
     /** (blocking) Fetch the natural voice (the same as the PC's) and unpack it. */
     fun getNatural(progress: (String) -> Unit) {
         dir.mkdirs()
-        val zip = java.io.File(dir, "pocket.tar.bz2")
+        val zip = File(dir, "pocket.tar.bz2")
         val c = java.net.URL(MODEL_URL).openConnection() as java.net.HttpURLConnection
         c.instanceFollowRedirects = true; c.connectTimeout = 20_000; c.readTimeout = 60_000
         c.setRequestProperty("User-Agent", "RadonPlayer")
@@ -152,10 +173,10 @@ object Voice {
         try {
             org.apache.commons.compress.archivers.tar.TarArchiveInputStream(
                 org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream(zip.inputStream().buffered(1 shl 16))).use { tar ->
-                val root = dir.canonicalPath + java.io.File.separator
+                val root = dir.canonicalPath + File.separator
                 while (true) {
                     val e = tar.nextEntry ?: break
-                    val f = java.io.File(dir, e.name)
+                    val f = File(dir, e.name)
                     if (!f.canonicalPath.startsWith(root)) continue   // nothing outside the voice's own folder
                     if (e.isDirectory) { f.mkdirs(); continue }
                     f.parentFile?.mkdirs()
@@ -166,34 +187,34 @@ object Voice {
         if (!modelReady()) error("The voice didn't unpack")
         naturalOk = true
         // The voice from before (Kokoro, about 130 MB): the app's own folder of it, and nothing else
-        runCatching { java.io.File(Music.ctx.filesDir, "dj-voice-kokoro").takeIf { it.isDirectory }?.deleteRecursively() }
+        runCatching { File(Music.ctx.filesDir, "dj-voice-kokoro").takeIf { it.isDirectory }?.deleteRecursively() }
     }
 
-    @Volatile private var natural: com.k2fsa.sherpa.onnx.OfflineTts? = null
-    @Volatile private var track: android.media.AudioTrack? = null
+    @Volatile private var natural: OfflineTts? = null
+    @Volatile private var track: AudioTrack? = null
 
     /** The recording the voice is modelled on (its samples and their rate), read once. */
     @Volatile private var like: Pair<FloatArray, Int>? = null
     private fun voiceLike(): Pair<FloatArray, Int> = like
-        ?: (wavSamples(java.io.File(modelDir, DjVoices.POCKET_VOICE).readBytes()) ?: error("The voice's recording couldn't be read")).also { like = it }
+        ?: (wavSamples(File(modelDir, DjVoices.POCKET_VOICE).readBytes()) ?: error("The voice's recording couldn't be read")).also { like = it }
 
-    private fun engine(): com.k2fsa.sherpa.onnx.OfflineTts {
+    private fun engine(): OfflineTts {
         natural?.let { return it }
-        fun p(name: String) = java.io.File(modelDir, name).path
+        fun p(name: String) = File(modelDir, name).path
         // Two threads: with four, a four-core processor made speech half as fast (docs/rebuild/TTS_ENGINES.md)
         val cfg = com.k2fsa.sherpa.onnx.OfflineTtsConfig(model = com.k2fsa.sherpa.onnx.OfflineTtsModelConfig(
             pocket = com.k2fsa.sherpa.onnx.OfflineTtsPocketModelConfig(lmFlow = p(DjVoices.POCKET_LM_FLOW), lmMain = p(DjVoices.POCKET_LM_MAIN),
                 encoder = p(DjVoices.POCKET_ENCODER), decoder = p(DjVoices.POCKET_DECODER), textConditioner = p(DjVoices.POCKET_TEXT),
                 vocabJson = p(DjVoices.POCKET_VOCAB), tokenScoresJson = p(DjVoices.POCKET_SCORES)),
             numThreads = 2, provider = "cpu"))
-        return com.k2fsa.sherpa.onnx.OfflineTts(null, cfg).also { natural = it }
+        return OfflineTts(null, cfg).also { natural = it }
     }
 
     // ---- lines made ahead (the next set's, while this one plays), so the DJ talks straight away ----
-    private val ahead = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.CompletableFuture<Any?>>()
+    private val ahead = java.util.concurrent.ConcurrentHashMap<String, CompletableFuture<Any?>>()
     // The natural voice makes one line at a time, on a thread of its own: a line to be said now goes ahead of every line being
     // made ahead (the sets made ahead each have one), so the DJ never waits behind lines for later
-    private class Job(val text: String, val now: Boolean, val seq: Long, val f: java.util.concurrent.CompletableFuture<Any?>)
+    private class Job(val text: String, val now: Boolean, val seq: Long, val f: CompletableFuture<Any?>)
     private val jobs = java.util.concurrent.PriorityBlockingQueue<Job>(16, compareBy<Job>({ if (it.now) 0 else 1 }, { it.seq }))
     private val jobSeq = java.util.concurrent.atomic.AtomicLong()
     private val maker by lazy {
@@ -205,18 +226,18 @@ object Voice {
             }
         }.apply { isDaemon = true; priority = Thread.NORM_PRIORITY; start() }
     }
-    private fun queue(text: String, now: Boolean, f: java.util.concurrent.CompletableFuture<Any?>) {
+    private fun queue(text: String, now: Boolean, f: CompletableFuture<Any?>) {
         maker; jobs.add(Job(text, now, jobSeq.incrementAndGet(), f))
     }
 
     /** (blocking) The natural voice's sound for a line, said now (ahead of the lines being made ahead), or null. */
-    private fun makeNatural(text: String): com.k2fsa.sherpa.onnx.GeneratedAudio? {
-        val f = java.util.concurrent.CompletableFuture<Any?>()
+    private fun makeNatural(text: String): GeneratedAudio? {
+        val f = CompletableFuture<Any?>()
         queue(text, true, f)
-        return runCatching { f.get(90, java.util.concurrent.TimeUnit.SECONDS) }.getOrNull() as? com.k2fsa.sherpa.onnx.GeneratedAudio
+        return runCatching { f.get(90, TimeUnit.SECONDS) }.getOrNull() as? GeneratedAudio
     }
 
-    private fun makeNatural0(text: String): com.k2fsa.sherpa.onnx.GeneratedAudio? {
+    private fun makeNatural0(text: String): GeneratedAudio? {
         val plain = DjVoices.plain(text)
         if (plain.isEmpty()) return null
         val ref = voiceLike()
@@ -230,7 +251,7 @@ object Voice {
     fun prepare(text: String) {
         if (text.isBlank() || ahead.containsKey(text)) return
         if (!(hasNatural && useNatural)) return
-        val f = java.util.concurrent.CompletableFuture<Any?>()
+        val f = CompletableFuture<Any?>()
         if (ahead.size >= 8) ahead.keys.firstOrNull()?.let { ahead.remove(it) }
         ahead[text] = f
         queue(text, false, f)
@@ -239,39 +260,39 @@ object Voice {
     /** (blocking) A line made ahead: waits for it if it's still being made. Null when it wasn't (or failed). */
     private fun madeAhead(text: String): Any? = ahead.remove(text)?.let { f ->
         if (!f.isDone) queue(text, true, f)   // still waiting its turn: made next
-        runCatching { f.get(90, java.util.concurrent.TimeUnit.SECONDS) }.getOrNull()
+        runCatching { f.get(90, TimeUnit.SECONDS) }.getOrNull()
     }
 
     /** Run on the main thread, waited for (at most a second): the music turned down just as the voice begins. */
     private fun began(cb: () -> Unit) {
         val l = java.util.concurrent.CountDownLatch(1)
-        Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { runCatching(cb); l.countDown() }
-        runCatching { l.await(1, java.util.concurrent.TimeUnit.SECONDS) }
+        Music.scope.launch(Dispatchers.Main) { runCatching(cb); l.countDown() }
+        runCatching { l.await(1, TimeUnit.SECONDS) }
     }
     @Volatile private var onStart: () -> Unit = {}
 
     /** (blocking) text said by the natural voice; false if it couldn't (or was hushed). */
     private fun sayNatural(text: String, mine: Long): Boolean = runCatching {
-        val audio = (madeAhead(text) as? com.k2fsa.sherpa.onnx.GeneratedAudio) ?: makeNatural(text) ?: return@runCatching false
+        val audio = (madeAhead(text) as? GeneratedAudio) ?: makeNatural(text) ?: return@runCatching false
         if (turn != mine) return@runCatching true
         if (audio.samples.isEmpty()) error("it made no sound")
         // Made ready to be heard next to the music (DjVoiceProcessor), at the rate it'll be heard at: the DAC's when
         // it goes through the DAC (so nothing there has to change its rate), else the phone's own
-        val rate = (if (dacOn()) dacRate() else android.media.AudioTrack.getNativeOutputSampleRate(android.media.AudioManager.STREAM_MUSIC))
+        val rate = (if (dacOn()) dacRate() else AudioTrack.getNativeOutputSampleRate(AudioManager.STREAM_MUSIC))
             .takeIf { it in 8000..768000 } ?: 48000
         val samples = VoiceVolume.apply(DjVoiceProcessor.process(audio.samples, audio.sampleRate, rate), gain())
         began(onStart)
         if (turn != mine) return@runCatching true
         if (dacOn() && dac?.invoke(samples, rate, 1) { turn == mine } == true) { dacNote("natural voice", true); lastError = ""; return@runCatching true }
         dacNote("natural voice", false)
-        val t = android.media.AudioTrack.Builder()
-            .setAudioAttributes(BtRoute.voice(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)).build())
-            .setAudioFormat(android.media.AudioFormat.Builder().setEncoding(android.media.AudioFormat.ENCODING_PCM_FLOAT)
-                .setSampleRate(rate).setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO).build())
-            .setTransferMode(android.media.AudioTrack.MODE_STREAM)
-            .setBufferSizeInBytes(maxOf(android.media.AudioTrack.getMinBufferSize(rate, android.media.AudioFormat.CHANNEL_OUT_MONO,
-                android.media.AudioFormat.ENCODING_PCM_FLOAT), rate * 4 / 4)).build()
+        val t = AudioTrack.Builder()
+            .setAudioAttributes(BtRoute.voice(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)).build())
+            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
+                .setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .setBufferSizeInBytes(maxOf(AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_FLOAT), rate * 4 / 4)).build()
         BtRoute.voiceDevice()?.let { runCatching { t.setPreferredDevice(it) } }
         track = t
         try {
@@ -279,11 +300,11 @@ object Voice {
             var i = 0
             while (i < samples.size && turn == mine) {
                 val k = minOf(4096, samples.size - i)
-                t.write(samples, i, k, android.media.AudioTrack.WRITE_BLOCKING); i += k
+                t.write(samples, i, k, AudioTrack.WRITE_BLOCKING); i += k
             }
             // What's still in its buffer, then done
-            if (turn == mine) Thread.sleep(((android.media.AudioTrack.getMinBufferSize(rate, android.media.AudioFormat.CHANNEL_OUT_MONO,
-                android.media.AudioFormat.ENCODING_PCM_FLOAT) / 4) * 1000L / rate).coerceIn(50, 600))
+            if (turn == mine) Thread.sleep(((AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_FLOAT) / 4) * 1000L / rate).coerceIn(50, 600))
         } finally { runCatching { t.stop(); t.release() }; if (track === t) track = null }
         lastError = ""
         true
@@ -337,7 +358,7 @@ object Voice {
 
     private fun finish(id: String?) {
         val d = synchronized(done) { done.remove(id ?: "") } ?: return
-        Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { d() }
+        Music.scope.launch(Dispatchers.Main) { d() }
     }
 
     /** Say text out loud; onDone once it's said (or couldn't be). */
@@ -348,7 +369,7 @@ object Voice {
         if (hasNatural && useNatural) {   // the PC's voice, here too; the phone's own if it can't
             Thread {
                 val said = sayNatural(text, mine)
-                Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) {
+                Music.scope.launch(Dispatchers.Main) {
                     if (turn != mine) { onDone(); return@launch }
                     if (said) onDone() else sayTts(text, onDone)
                 }
@@ -367,23 +388,23 @@ object Voice {
         if (!dacOn()) dacNote("phone's voice", false)
         if (dacOn()) {   // through the DAC: the line made into a file, then heard there
             val mine = turn
-            val f = java.io.File(Music.ctx.cacheDir, "dj-line-tts.wav")
+            val f = File(Music.ctx.cacheDir, "dj-line-tts.wav")
             synchronized(done) { done[id] = {
                 Thread {
                     if (turn == mine && f.isFile) began(onStart)
                     val ok = turn == mine && f.isFile && runCatching { dacFile(f.path, mine) }.getOrDefault(false)
                     dacNote("phone's voice", ok)
-                    Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { onDone() }
+                    Music.scope.launch(Dispatchers.Main) { onDone() }
                 }.apply { isDaemon = true }.start()
             } }
-            if (tts?.synthesizeToFile(text, android.os.Bundle(), f, id) != TextToSpeech.SUCCESS) finish(id)
+            if (tts?.synthesizeToFile(text, Bundle(), f, id) != TextToSpeech.SUCCESS) finish(id)
             return
         }
         synchronized(done) { done[id] = onDone }
         val st = onStart
         synchronized(starts) { starts[id] = st }
-        val p = android.os.Bundle().apply {
-            putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, android.media.AudioManager.STREAM_MUSIC)
+        val p = Bundle().apply {
+            putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC)
             putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, minOf(1f, gain()))   // as loud as Android's voice goes at most
         }
         if (tts?.speak(text, TextToSpeech.QUEUE_FLUSH, p, id) != TextToSpeech.SUCCESS) finish(id)
@@ -434,7 +455,7 @@ object Voice {
      *  ignored device's; when Android has only the ignored car's to give, the headphones' is asked for by name ([BtMic]).
      *  Null: the phone's own. taking: called first when a Bluetooth one is being switched to (the music is to pause). */
     fun headsetMic(taking: () -> Unit = {}, ready0: (Mic?) -> Unit) {
-        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        val main = Handler(Looper.getMainLooper())
         // (9.1.10) while one is had: not taken for a call link left open; given back, looked at whether it really closed
         val ready = { m: Mic? ->
             if (m == null) micSince = 0L
@@ -484,14 +505,14 @@ object Voice {
     /** then(), on the main thread, once Android has left the call link (the headphones or the car back to music), and
      *  a moment more for them to settle; at most a few seconds. */
     fun whenBack(then: () -> Unit) {
-        val main = android.os.Handler(android.os.Looper.getMainLooper())
-        val am = Music.ctx.getSystemService(android.media.AudioManager::class.java)
+        val main = Handler(Looper.getMainLooper())
+        val am = Music.ctx.getSystemService(AudioManager::class.java)
         val started = System.currentTimeMillis()
         fun back(): Boolean = am == null || runCatching {
-            val call = if (android.os.Build.VERSION.SDK_INT >= 31) am.communicationDevice?.let {
-                it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET } == true
+            val call = if (Build.VERSION.SDK_INT >= 31) am.communicationDevice?.let {
+                it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == AudioDeviceInfo.TYPE_BLE_HEADSET } == true
                 else @Suppress("DEPRECATION") am.isBluetoothScoOn
-            !call && am.mode == android.media.AudioManager.MODE_NORMAL && !BtMic.linked()   // (9.2.4: the link itself closed too)
+            !call && am.mode == AudioManager.MODE_NORMAL && !BtMic.linked()   // (9.2.4: the link itself closed too)
         }.getOrDefault(true)
         val check = object : Runnable {
             override fun run() {
@@ -510,7 +531,7 @@ object Voice {
      *  headphones' or car's microphone (the call link): once the music is on again, it's paused and played, as you
      *  would, so it's heard again if the headphones or the car came back silent. */
     fun musicKick(then: () -> Unit = {}) {
-        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        val main = Handler(Looper.getMainLooper())
         // (8.4.36, the owner's, in the car: "it wouldn't confirm that it added them. It would just end the call and then
         // play the song") The kick came 1.5 s after you'd spoken, just as the DJ's answer was being made: its pause cut
         // the answer off before a word was heard. Now the kick comes first, at once, and then (then) the answer.
@@ -529,8 +550,8 @@ object Voice {
     private fun headsetMicOn(): (() -> Unit)? = runCatching {
         // (8.4.34) DJ tab › Hands-free: "Answer through the headphones' or car's microphone" off: the phone's, no call link
         if (!Prefs.on(WakeRules.HEADSET_MIC, true)) return@runCatching null
-        val am = Music.ctx.getSystemService(android.media.AudioManager::class.java) ?: return@runCatching null
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
+        val am = Music.ctx.getSystemService(AudioManager::class.java) ?: return@runCatching null
+        if (Build.VERSION.SDK_INT >= 31) {
             val d = MicRules.pick(am.availableCommunicationDevices.filter { it.type in BtMic.LINKS }, { it.productName?.toString()?.trim() },
                 BtRoute.headphones(), BtRoute::may) ?: return@runCatching null
             if (!am.setCommunicationDevice(d)) { SoundLog.note("couldn't listen through ${d.productName}'s microphone: the phone's instead"); return@runCatching null }
@@ -538,7 +559,7 @@ object Voice {
             val undo: () -> Unit = { runCatching { am.clearCommunicationDevice() } }
             undo
         } else {
-            val bt = am.getDevices(android.media.AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
+            val bt = am.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
                 ?: return@runCatching null
             if (!BtRoute.may(bt.productName?.toString()?.trim())) return@runCatching null
             if (!am.isBluetoothScoAvailableOffCall) return@runCatching null
@@ -557,29 +578,29 @@ object Voice {
      *  started again until then); once you've begun, no limit but SAY_MOST_MS, and it's done as soon as you stop. */
     private fun answerNow(done: (String?) -> Unit) {
         val ctx = Music.ctx
-        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        val main = Handler(Looper.getMainLooper())
         val allowed = ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (!allowed || !runCatching { android.speech.SpeechRecognizer.isRecognitionAvailable(ctx) }.getOrDefault(false)) { main.post { done(null) }; return }
+        if (!allowed || !runCatching { SpeechRecognizer.isRecognitionAvailable(ctx) }.getOrDefault(false)) { main.post { done(null) }; return }
         main.post { Listening(main, done).begin() }
     }
 
-    private class Listening(val main: android.os.Handler, val done: (String?) -> Unit) {
+    private class Listening(val main: Handler, val done: (String?) -> Unit) {
         var finished = false
         var speaking = false
         var began = 0L
         var partial = ""
-        var r: android.speech.SpeechRecognizer? = null
+        var r: SpeechRecognizer? = null
         var startedAt = 0L
         var starts = 0
         var quick = 0   // how many gave up at once
         var why = ""
-        val intent: android.content.Intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 5)
-            .putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        val intent: Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             // (8.4.36) done once you've stopped talking for a moment, not held to a minimum length
-            .putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
-            .putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
 
         fun begin() {
             Voice.beep {   // once it has been heard
@@ -605,15 +626,15 @@ object Voice {
             Voice.quietRecognizer(true)
             startedAt = System.currentTimeMillis(); starts++
             // (9.2.6) the usual one giving up at once (busy, no network): every other try is the phone's own, which needs neither
-            val own = VoiceRetryRules.onDevice(quick) && android.os.Build.VERSION.SDK_INT >= 31 &&
-                runCatching { android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(Music.ctx) }.getOrDefault(false)
-            val rec = (if (own && android.os.Build.VERSION.SDK_INT >= 31) runCatching { android.speech.SpeechRecognizer.createOnDeviceSpeechRecognizer(Music.ctx) }.getOrNull() else null)
-                ?: runCatching { android.speech.SpeechRecognizer.createSpeechRecognizer(Music.ctx) }.getOrNull() ?: return end(null)
+            val own = VoiceRetryRules.onDevice(quick) && Build.VERSION.SDK_INT >= 31 &&
+                runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(Music.ctx) }.getOrDefault(false)
+            val rec = (if (own && Build.VERSION.SDK_INT >= 31) runCatching { SpeechRecognizer.createOnDeviceSpeechRecognizer(Music.ctx) }.getOrNull() else null)
+                ?: runCatching { SpeechRecognizer.createSpeechRecognizer(Music.ctx) }.getOrNull() ?: return end(null)
             r = rec
             rec.setRecognitionListener(object : android.speech.RecognitionListener {
-                override fun onResults(b: android.os.Bundle?) {
+                override fun onResults(b: Bundle?) {
                     // (9.2.6) its best guess, unless that names an artist who isn't yours and another of its guesses one who is
-                    val ways = b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                    val ways = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
                     val t = runCatching { ArtistHearing.pick(ways, HeardNames.known) }.getOrNull() ?: ways.firstOrNull()
                     if (ways.size > 1) SoundLog.note("the phone heard: " + ways.take(5).joinToString(" / ") { "\"${it.take(50)}\"" })
                     if (!t.isNullOrBlank()) end(t) else again()
@@ -621,24 +642,24 @@ object Voice {
                 override fun onError(error: Int) {
                     why = VoiceRetryRules.why(error)
                     // no permission, or the recognizer can't be had: trying again won't help
-                    if (error == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) end(null) else again()
+                    if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) end(null) else again()
                 }
-                override fun onReadyForSpeech(p: android.os.Bundle?) {}
+                override fun onReadyForSpeech(p: Bundle?) {}
                 override fun onBeginningOfSpeech() { speaking = true }
                 override fun onRmsChanged(v: Float) {}
                 override fun onBufferReceived(b: ByteArray?) {}
                 override fun onEndOfSpeech() {}
-                override fun onPartialResults(b: android.os.Bundle?) {
-                    val t = b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                override fun onPartialResults(b: Bundle?) {
+                    val t = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                     if (!t.isNullOrBlank()) { partial = t; speaking = true }
                 }
-                override fun onEvent(t: Int, b: android.os.Bundle?) {}
+                override fun onEvent(t: Int, b: Bundle?) {}
             })
             // (9.2.6) your artists' names, for it to listen for (Android 13 on; left out once it has given up at once, in case it's that)
-            if (android.os.Build.VERSION.SDK_INT >= 33) {
+            if (Build.VERSION.SDK_INT >= 33) {
                 val names = HeardNames.known.take(NAMES).map { it.name }
-                if (quick == 0 && names.isNotEmpty()) intent.putStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(names))
-                else intent.removeExtra(android.speech.RecognizerIntent.EXTRA_BIASING_STRINGS)
+                if (quick == 0 && names.isNotEmpty()) intent.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(names))
+                else intent.removeExtra(RecognizerIntent.EXTRA_BIASING_STRINGS)
             }
             runCatching { rec.startListening(intent) }.onFailure { again() }
         }
@@ -686,24 +707,24 @@ object Voice {
      *  the DJ listens. (9.2.6, the owner's: "I hear Google beep over and over") On the call link (the headphones' or the
      *  car's microphone) they were left on, and heard there: muting goes by the kind of sound, not by where it plays, so
      *  it works there too. The app's own beep is the call's sound then, which isn't muted. */
-    private val QUIET_STREAMS = listOf(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.STREAM_NOTIFICATION, android.media.AudioManager.STREAM_SYSTEM)
-    private val QUIET_NAMES = mapOf(android.media.AudioManager.STREAM_MUSIC to "media", android.media.AudioManager.STREAM_NOTIFICATION to "notifications", android.media.AudioManager.STREAM_SYSTEM to "system sounds")
+    private val QUIET_STREAMS = listOf(AudioManager.STREAM_MUSIC, AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_SYSTEM)
+    private val QUIET_NAMES = mapOf(AudioManager.STREAM_MUSIC to "media", AudioManager.STREAM_NOTIFICATION to "notifications", AudioManager.STREAM_SYSTEM to "system sounds")
     private const val QUIETED = "voice_quieted_streams"
     @Synchronized fun quietRecognizer(on: Boolean) {
-        val am = Music.ctx.getSystemService(android.media.AudioManager::class.java) ?: return
+        val am = Music.ctx.getSystemService(AudioManager::class.java) ?: return
         val held = Prefs.text(QUIETED).split(",").mapNotNull { it.toIntOrNull() }
         if (on) {
             if (held.isNotEmpty()) return
             val mine = QUIET_STREAMS.filter { s -> runCatching { !am.isStreamMute(s) }.getOrDefault(false) }
             quieted = true
             Prefs.setText(QUIETED, mine.joinToString(","))
-            for (s in mine) runCatching { am.adjustStreamVolume(s, android.media.AudioManager.ADJUST_MUTE, 0) }
+            for (s in mine) runCatching { am.adjustStreamVolume(s, AudioManager.ADJUST_MUTE, 0) }
             val loud = mine.filter { s -> runCatching { !am.isStreamMute(s) }.getOrDefault(false) }
             if (loud.isNotEmpty()) SoundLog.note("the phone wouldn't mute ${loud.joinToString { QUIET_NAMES[it] ?: "$it" }} while listening: its speech recognition can be heard")
         } else {
             quieted = false
             if (held.isEmpty()) return
-            for (s in held) runCatching { am.adjustStreamVolume(s, android.media.AudioManager.ADJUST_UNMUTE, 0) }
+            for (s in held) runCatching { am.adjustStreamVolume(s, AudioManager.ADJUST_UNMUTE, 0) }
             Prefs.setText(QUIETED, "")
             volumeBack()
         }
@@ -717,7 +738,7 @@ object Voice {
         androidBeep()
         after(300, then)
     }
-    private fun after(ms: Long, f: () -> Unit) { android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(f, ms) }
+    private fun after(ms: Long, f: () -> Unit) { Handler(Looper.getMainLooper()).postDelayed(f, ms) }
 
     /** (9.2.1, the owner's: "I didn't hear the beep… on the speaker") With bit-perfect the app has the USB DAC to itself
      *  and Android's tones can't be heard there: the beep goes to it the way the DJ's voice does. False: the app hasn't
@@ -745,11 +766,11 @@ object Voice {
             // (8.4.35, the owner's: "the beep is not playing in the car") with the car's or headphones' microphone in
             // use, they're on the call link and the music's sound isn't heard there: the beep goes out as the call's
             // sound then
-            val stream = if (callLink) android.media.AudioManager.STREAM_VOICE_CALL else android.media.AudioManager.STREAM_MUSIC
+            val stream = if (callLink) AudioManager.STREAM_VOICE_CALL else AudioManager.STREAM_MUSIC
             // (8.4.34, the owner's: "a little bit louder") full volume (80 before), a little longer
-            val g = android.media.ToneGenerator(stream, android.media.ToneGenerator.MAX_VOLUME)
-            g.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 250)
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ runCatching { g.release() } }, 500)
+            val g = ToneGenerator(stream, ToneGenerator.MAX_VOLUME)
+            g.startTone(ToneGenerator.TONE_PROP_BEEP, 250)
+            Handler(Looper.getMainLooper()).postDelayed({ runCatching { g.release() } }, 500)
         }
     }
 
@@ -761,9 +782,9 @@ object Voice {
     private fun androidConfirm() {
         if (tone(BeepRules.DONE)) return
         runCatching {
-            val g = android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, android.media.ToneGenerator.MAX_VOLUME)
-            g.startTone(android.media.ToneGenerator.TONE_PROP_ACK, 300)
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ runCatching { g.release() } }, 600)
+            val g = ToneGenerator(AudioManager.STREAM_MUSIC, ToneGenerator.MAX_VOLUME)
+            g.startTone(ToneGenerator.TONE_PROP_ACK, 300)
+            Handler(Looper.getMainLooper()).postDelayed({ runCatching { g.release() } }, 600)
         }
     }
 
@@ -775,16 +796,16 @@ object Voice {
         return runCatching {
             val rate = 48_000
             val pcm = BeepRules.samples(notes, rate).let { s -> ShortArray(s.size) { (s[it] * 32767).toInt().toShort() } }
-            val t = android.media.AudioTrack.Builder()
-                .setAudioAttributes(BtRoute.voice(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)).build())
-                .setAudioFormat(android.media.AudioFormat.Builder().setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
-                    .setSampleRate(rate).setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO).build())
-                .setTransferMode(android.media.AudioTrack.MODE_STATIC).setBufferSizeInBytes(pcm.size * 2).build()
+            val t = AudioTrack.Builder()
+                .setAudioAttributes(BtRoute.voice(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)).build())
+                .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(pcm.size * 2).build()
             t.setPreferredDevice(to)
             t.write(pcm, 0, pcm.size)
             t.play()
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ runCatching { t.release() } }, notes.sumOf { it.second } + 1000L)
+            Handler(Looper.getMainLooper()).postDelayed({ runCatching { t.release() } }, notes.sumOf { it.second } + 1000L)
             true
         }.getOrDefault(false)
     }
@@ -794,6 +815,6 @@ object Voice {
         runCatching { track?.pause(); track?.flush() }
         runCatching { tts?.stop() }
         val all = synchronized(done) { done.values.toList().also { done.clear() } }
-        all.forEach { Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { it() } }
+        all.forEach { Music.scope.launch(Dispatchers.Main) { it() } }
     }
 }

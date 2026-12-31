@@ -1,13 +1,13 @@
 package org.omarchy.music
 
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.io.File
 
 /** Mood and lyrics writes change only the mood and lyrics: a song's title, artist, album and album artist (what Fix
  *  albums and artists put there) and every other tag stay exactly as they were. */

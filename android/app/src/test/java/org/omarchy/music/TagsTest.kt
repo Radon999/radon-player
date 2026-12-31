@@ -1,10 +1,10 @@
 package org.omarchy.music
 
+import java.io.ByteArrayOutputStream
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.io.ByteArrayOutputStream
-import java.io.File
 
 class TagsTest {
     /** A FLAC with an empty STREAMINFO, the comments given, and "audio" after its header. */

@@ -6,6 +6,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.PowerManager
 
 /** (The owner's: "when you update the app, just like with lyrics cards in the background, it has a bar and can do it in the
  *  background, even if another app is taking the front") While the new version is downloaded ([Updater]), this "data sync"
@@ -18,7 +20,7 @@ class UpdateService : android.app.Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val ok = runCatching {
             val n = note(this, what?.first.orEmpty(), what?.second)
-            if (android.os.Build.VERSION.SDK_INT >= 29) startForeground(ID, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
             else startForeground(ID, n)
         }
         if (ok.isFailure) { running = false; stopSelf(); return START_NOT_STICKY }
@@ -38,7 +40,7 @@ class UpdateService : android.app.Service() {
         private const val READY_ID = 7042
         @Volatile private var running = false
         @Volatile private var what: Pair<String, Float?>? = null
-        private var wake: android.os.PowerManager.WakeLock? = null
+        private var wake: PowerManager.WakeLock? = null
 
         private fun nm(c: Context) = c.getSystemService(NotificationManager::class.java)
         private fun open(c: Context, id: Int): PendingIntent? = c.packageManager.getLaunchIntentForPackage(c.packageName)
@@ -52,7 +54,7 @@ class UpdateService : android.app.Service() {
                 .setProgress(100, ((p ?: 0f) * 100).toInt(), p == null)
                 .setOnlyAlertOnce(true).setOngoing(true).apply {
                     // (at once: Android else keeps such a notification back for its first 10 seconds)
-                    if (android.os.Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+                    if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
                     open(c, ID)?.let { setContentIntent(it) }
                 }.build()
         }
@@ -68,8 +70,8 @@ class UpdateService : android.app.Service() {
             }
             nm(c)?.cancel(READY_ID)
             if (wake == null) runCatching {
-                wake = (c.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager)
-                    .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "RadonPlayer:update").apply { setReferenceCounted(false); acquire(60 * 60_000L) }
+                wake = (c.getSystemService(Context.POWER_SERVICE) as PowerManager)
+                    .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "RadonPlayer:update").apply { setReferenceCounted(false); acquire(60 * 60_000L) }
             }
             if (running) runCatching { nm(c)?.notify(ID, note(c, words, p)) }
             else runCatching { c.startForegroundService(Intent(c, UpdateService::class.java)) }

@@ -1,8 +1,8 @@
 package org.omarchy.music
 
-import kotlinx.serialization.Serializable
 import java.io.File
 import kotlin.math.ln
+import kotlinx.serialization.Serializable
 
 /** Auto EQ: any headphones' correction from the AutoEq project's results on GitHub (an index of
  *  every profile, and each one's ParametricEQ.txt), the desktop's too. AutoEqApi

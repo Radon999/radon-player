@@ -1,10 +1,10 @@
 package org.omarchy.music
 
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
 import java.io.File
 import java.security.MessageDigest
 import java.security.SecureRandom
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /** A Spotify track (full, or an album's simplified one with its album given) as our Track. */
 fun trackFromSpotify(t: JsonElement?, album: JsonElement? = null): Track? {

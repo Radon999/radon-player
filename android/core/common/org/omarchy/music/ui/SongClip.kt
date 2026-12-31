@@ -22,17 +22,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageBitmapConfig
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.omarchy.music.ClipRules
+import org.omarchy.music.FileTags
 import org.omarchy.music.Music
+import org.omarchy.music.PlaysApart
 import org.omarchy.music.Prefs
+import org.omarchy.music.RepeatLoopRules
+import org.omarchy.music.ShareLink
+import org.omarchy.music.Spectrum
 import org.omarchy.music.Track
 
 /** A song clip ([ClipRules]): a short video of a card with the song itself playing, to share anywhere. Here: the song
@@ -66,8 +76,8 @@ object SongClips {
     private fun art(t: Track): ImageBitmap? = ownArt(t) ?: thumbs[t.id]
     private fun ownArt(t: Track): ImageBitmap? {
         val artPath = Music.lib.items[t.id]?.art?.takeIf { it.isNotEmpty() }
-        return artPath?.let { runCatching { decodeImage(java.io.File(it).readBytes()) }.getOrNull() }
-            ?: t.file?.let { f -> runCatching { org.omarchy.music.FileTags.cover(Music.ctx, f)?.let { decodeImage(it) } }.getOrNull() }
+        return artPath?.let { runCatching { decodeImage(File(it).readBytes()) }.getOrNull() }
+            ?: t.file?.let { f -> runCatching { FileTags.cover(Music.ctx, f)?.let { decodeImage(it) } }.getOrNull() }
     }
 
     private class Ink(val top: Int, val bottom: Int, val title: Int, val soft: Int, val brand: Int, val accent: Color, val fg: Color, val bg: Color,
@@ -135,7 +145,7 @@ object SongClips {
         pt.text(ClipRules.clock(endSecs), 30f, false, k.soft, BAR_X + BAR_W - 400f, BAR_Y + 62f, 400f, right = true)
         // Under the website: the scene or preset this look is, when the card shows the app's own look (not a card style's)
         val made = LyricsCards.drawn(LyricsCards.of(styleKey), styleKey == LyricsCards.NOW)?.let { LyricsCards.shareLabel(it, LyricsCards.asSimpleLook(LyricsCards.of(styleKey), styleKey == LyricsCards.NOW)) } ?: MyPresets.shareLabel().takeIf { LyricsCards.drawn(LyricsCards.of(styleKey), styleKey == LyricsCards.NOW) == null }   // (8.3.1: a style from the menu says what it is too)
-        pt.text(org.omarchy.music.ShareLink.BRAND, 30f, true, k.brand, 96f, H - (if (made != null) 78f else 60f), W - 192f)
+        pt.text(ShareLink.BRAND, 30f, true, k.brand, 96f, H - (if (made != null) 78f else 60f), W - 192f)
         if (made != null) pt.text(made, 24f, false, k.brand, 96f, H - 40f, W - 192f)
         return pt.img to bar
     }
@@ -147,7 +157,7 @@ internal fun cardArtist(t: Track): String {
     if (!Prefs.on(ClipRules.CARD_PLAYS, true)) return t.artist
     val now = System.currentTimeMillis()
     val counts = cardPlays?.takeIf { now - cardPlaysAt < 5_000 } ?: runCatching { Music.playCounts() }.getOrDefault(emptyMap()).also { cardPlays = it; cardPlaysAt = now }
-    val said = org.omarchy.music.RepeatLoopRules.plays(counts[org.omarchy.music.PlaysApart.playKey(t)] ?: t.plays)
+    val said = RepeatLoopRules.plays(counts[PlaysApart.playKey(t)] ?: t.plays)
     return if (said.isEmpty()) t.artist else t.artist + "  ·  " + said
 }
 @Volatile private var cardPlays: Map<Pair<String, String>, Int>? = null
@@ -158,14 +168,14 @@ internal fun cardArtist(t: Track): String {
  *  and ends), the one already made is handed on at once, so it can go to Instagram, then Facebook, then be saved without
  *  being made each time. Changing anything makes a new one; leaving the box throws the kept one away (a saved copy stays). */
 @Composable
-internal fun rememberClipMaker(): Pair<Boolean, (Any, ImageBitmap, ClipRules.Bar?, (String) -> ClipFrames?, () -> String, Double, Double, String, (java.io.File) -> Unit) -> Unit> {
+internal fun rememberClipMaker(): Pair<Boolean, (Any, ImageBitmap, ClipRules.Bar?, (String) -> ClipFrames?, () -> String, Double, Double, String, (File) -> Unit) -> Unit> {
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val kept = remember { arrayOfNulls<Any>(2) }   // the key of the clip that was made, and its file
     // (8.4.40: not while a save goes on in the background: it may be writing the same file)
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (ClipSaves.running == 0) (kept[1] as? java.io.File)?.let { f -> runCatching { f.delete() } }; kept[0] = null; kept[1] = null } }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (ClipSaves.running == 0) (kept[1] as? File)?.let { f -> runCatching { f.delete() } }; kept[0] = null; kept[1] = null } }
     return busy to { key, card, bar, moving, file, start, end, name, then ->
-        val have = (kept[1] as? java.io.File)?.takeIf { kept[0] == key && it.isFile && it.length() > 0 } ?: ClipSaves.ready(key)
+        val have = (kept[1] as? File)?.takeIf { kept[0] == key && it.isFile && it.length() > 0 } ?: ClipSaves.ready(key)
         val saving = if (have == null) ClipSaves.pending(key) else null
         if (have != null) then(have)
         // (8.4.43) being made by Save now: that one, when it's done (not made a second time)
@@ -214,8 +224,8 @@ fun SongClipDialog(ui: Ui, t: Track) {
     val shown = remember(t.id, start.toInt(), end.toInt(), Music.look, C.bg, C.fg, C.accent, styleKey, mine, thumb) { SongClips.card(t, styleKey, start, end, 0.4f).first }
     val (busy, make) = rememberClipMaker()
     val name = ClipRules.fileName(t.title)
-    var moving by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_MOVING, true)) }
-    fun go(then: (java.io.File) -> Unit) {
+    var moving by remember { mutableStateOf(Prefs.on(ClipRules.CARD_MOVING, true)) }
+    fun go(then: (File) -> Unit) {
         val (base, bar) = SongClips.card(t, styleKey, start, end, 0f)
         make(listOf(t.id, styleKey, start, end, mine, thumb != null, moving), base, bar,
             { if (moving) movingCard(bar, end - start) { l -> SongClips.card(t, styleKey, start, end, 0f, l).first } else null }, { SongClips.source(t) }, start, end, name, then)
@@ -233,7 +243,7 @@ fun SongClipDialog(ui: Ui, t: Track) {
                         style = T.sub.copy(color = C.accent), modifier = Modifier.padding(top = 6.dp))
                     Text("A video of this card with the song playing, its bar filling as it goes. ${ClipRules.clock(start)} to ${ClipRules.clock(end)}: " +
                         "${ClipRules.clock(end - start)} long (as long as you like, the whole song even; a long one takes longer to make)", style = T.sub, modifier = Modifier.padding(vertical = 6.dp))
-                    MovingEffectsBox(moving) { moving = it; org.omarchy.music.Prefs.set(ClipRules.CARD_MOVING, it) }
+                    MovingEffectsBox(moving) { moving = it; Prefs.set(ClipRules.CARD_MOVING, it) }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Starts", style = T.body, modifier = Modifier.width(56.dp))
                         Slider(start.toFloat(), { v -> range = ClipRules.bounds(v.toDouble(), v + (end - start), song) }, valueRange = 0f..top,
@@ -322,11 +332,11 @@ fun movingCard(bar: ClipRules.Bar?, secs: Double,
     val panel = if (vis != null) draw(CardLayer(true, words = false)) else null
     val front = CardLayer(true, words = if (vis != null) true else null); val fg = draw(front)
     val fps = ClipRules.movingFps(vis != null)
-    val state = if (vis != null) CardVis.moving(runCatching { heard(fps) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { if (shared) org.omarchy.music.Spectrum.spread(it) else it }, fps) else null
+    val state = if (vis != null) CardVis.moving(runCatching { heard(fps) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { if (shared) Spectrum.spread(it) else it }, fps) else null
     val w = ClipRules.WIDTH; val h = ClipRules.height(bg.width, bg.height)
-    val out = ImageBitmap(w, h, androidx.compose.ui.graphics.ImageBitmapConfig.Argb8888)
-    val canvas = androidx.compose.ui.graphics.Canvas(out)
-    val scope = androidx.compose.ui.graphics.drawscope.CanvasDrawScope()
+    val out = ImageBitmap(w, h, ImageBitmapConfig.Argb8888)
+    val canvas = Canvas(out)
+    val scope = CanvasDrawScope()
     val seeds = java.util.Random(11).let { r -> List(200) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
     val on = LookFx.keys(back.fx); val keys = LookFx.ORDER.filter { it in on }; val tints = LookFx.tints(back.fx, back.follow)
     val accentBar = bar?.let { Color(0xFF000000L or (it.rgb.toLong() and 0xFFFFFF)) }
@@ -336,14 +346,14 @@ fun movingCard(bar: ClipRules.Bar?, secs: Double,
     // What stands still in the clip, brought down to the video's size once (it was done anew for every picture, which was
     // most of the time a clip took): the card's background, its words' panel (on the background itself when no effect
     // moves between the two) and the rest.
-    fun still(on: Color?, vararg layers: ImageBitmap): ImageBitmap = ImageBitmap(w, h, androidx.compose.ui.graphics.ImageBitmapConfig.Argb8888).also { b ->
-        val c = androidx.compose.ui.graphics.Canvas(b); c.scale(s, s)
-        androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(density, ltr, c, size) { on?.let { drawRect(it) }; for (l in layers) drawImage(l) }
+    fun still(on: Color?, vararg layers: ImageBitmap): ImageBitmap = ImageBitmap(w, h, ImageBitmapConfig.Argb8888).also { b ->
+        val c = Canvas(b); c.scale(s, s)
+        CanvasDrawScope().draw(density, ltr, c, size) { on?.let { drawRect(it) }; for (l in layers) drawImage(l) }
     }
     val under = if (keys.isEmpty() && panel != null) still(back.bg, bg, panel) else still(back.bg, bg)
     val between = if (keys.isEmpty() || panel == null) null else still(null, panel)
     val over = still(null, fg)
-    val plain = androidx.compose.ui.graphics.Paint()
+    val plain = Paint()
     fun scaled(part: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit) { canvas.save(); canvas.scale(s, s); scope.draw(density, ltr, canvas, size, part); canvas.restore() }
     fun paint(i: Int): ImageBitmap {
         // (3 seconds in, where the still card's effects stand: the clip starts as the card you saw)
@@ -359,8 +369,8 @@ fun movingCard(bar: ClipRules.Bar?, secs: Double,
         return out
     }
     if (vis == null || !shared) return ClipFrames(w, h, fps) { paint(it) }
-    val mix = ImageBitmap(w, h, androidx.compose.ui.graphics.ImageBitmapConfig.Argb8888); val onto = androidx.compose.ui.graphics.Canvas(mix)
-    val half = androidx.compose.ui.graphics.Paint().apply { alpha = 0.5f }
+    val mix = ImageBitmap(w, h, ImageBitmapConfig.Argb8888); val onto = Canvas(mix)
+    val half = Paint().apply { alpha = 0.5f }
     return ClipFrames(w, h, ClipRules.SHARED_FPS, ClipRules.bits(ClipRules.SHARED_FPS, true)) { i ->
         onto.drawImage(paint(2 * i), Offset.Zero, plain); onto.drawImage(paint(2 * i + 1), Offset.Zero, half)
         mix }

@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.file.Files
@@ -82,7 +83,7 @@ object WavTags {
         else byteArrayOf(1, 0xff.toByte(), 0xfe.toByte()) + s.toByteArray(Charsets.UTF_16LE)
 
     private fun buildId3(t: Id3): ByteArray {
-        val body = java.io.ByteArrayOutputStream()
+        val body = ByteArrayOutputStream()
         for ((id, flags, data) in t.frames) {
             body.write(id.toByteArray(Charsets.ISO_8859_1))
             body.write(if (t.major == 4) syncsafe(data.size) else be32(data.size))
@@ -113,7 +114,7 @@ object WavTags {
     private fun infoText(d: ByteArray) = String(d, Charsets.UTF_8).trimEnd('\u0000').trim()
 
     private fun buildInfo(items: List<Pair<String, ByteArray>>): ByteArray {
-        val o = java.io.ByteArrayOutputStream()
+        val o = ByteArrayOutputStream()
         o.write("INFO".toByteArray(Charsets.ISO_8859_1))
         for ((id, d) in items) {
             o.write(id.toByteArray(Charsets.ISO_8859_1)); o.write(le32(d.size.toLong())); o.write(d)

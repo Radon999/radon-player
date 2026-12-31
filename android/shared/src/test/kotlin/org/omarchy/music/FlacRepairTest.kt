@@ -1,12 +1,12 @@
 package org.omarchy.music
 
+import java.io.ByteArrayOutputStream
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.ByteArrayOutputStream
-import java.io.File
 
 class FlacRepairTest {
     private fun streamInfo(bits: Int = 24): ByteArray = ByteArray(34).also { it[12] = (((bits - 1) shr 4) and 1).toByte(); it[13] = (((bits - 1) and 0x0f) shl 4).toByte() }

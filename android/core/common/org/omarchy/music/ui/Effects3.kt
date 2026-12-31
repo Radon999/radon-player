@@ -15,6 +15,9 @@ import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import org.omarchy.music.Music
+import org.omarchy.music.Remote
+import org.omarchy.music.Spectrum
 
 /** 4.5.3: thirty effects that move to the music, as the visualizers do: they hear the song through the visualizer's
  *  listening (Now playing's visualizer permission on the phone), and while nothing plays they rest, moving gently. */
@@ -55,7 +58,7 @@ internal val BEAT_FX: List<LookFx.Fx> = listOf(
  *  how far things have moved (faster with louder music). Taken once a frame from the visualizer's state; with no
  *  visualizer (not allowed, or nothing playing) a quiet idle of its own, so the effects still move a little. */
 internal object FxSound {
-    val levels = FloatArray(org.omarchy.music.Spectrum.BANDS)
+    val levels = FloatArray(Spectrum.BANDS)
     var bass = 0f; var mid = 0f; var high = 0f; var loud = 0f
     /** 1 on a beat, fading to 0 in about half a second. */
     var beat = 0f
@@ -84,7 +87,7 @@ internal object FxSound {
         val dt = if (lastNs == 0L) 1f / 60f else ((ns - lastNs) / 1e9f).coerceIn(0.001f, 0.1f)
         lastNs = ns; now += dt
         val n = levels.size
-        val paused = if (org.omarchy.music.Remote.active) org.omarchy.music.Remote.status.paused else org.omarchy.music.Music.paused
+        val paused = if (Remote.active) Remote.status.paused else Music.paused
         if (target != null) vs.step(target, paused, dt)
         val playing = target != null && !paused
         // (9.2.2) From the music to resting and back over a third of a second: between two songs they leapt to rest and back

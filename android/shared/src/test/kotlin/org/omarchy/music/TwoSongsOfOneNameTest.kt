@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import java.io.File
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -15,8 +16,8 @@ class TwoSongsOfOneNameTest {
     private val old = Track("a", source = "file", title = "Clouds", artist = "Made Up Band", album = "First Songs EP", duration = 251.0, file = "/m/a.flac")
     private val session = Track("b", source = "file", title = "Clouds", artist = "Made Up Band", album = "Later Sessions", duration = 198.0, file = "/m/b.flac")
 
-    private fun <T> withFavorites(block: (java.io.File) -> T): T {
-        val f = java.io.File.createTempFile("favorites", ".json"); f.delete()
+    private fun <T> withFavorites(block: (File) -> T): T {
+        val f = File.createTempFile("favorites", ".json"); f.delete()
         try { return block(f) } finally { f.delete() }
     }
 
@@ -89,9 +90,9 @@ class TwoSongsOfOneNameTest {
             MusicFolderRules.copyFinder(listOf(session, old.copy(id = "a3", album = "Best Of", file = "/m/a3.mp3")))(old)?.id)
     }
 
-    private fun <T> withStats(block: (java.io.File) -> T): T {
+    private fun <T> withStats(block: (File) -> T): T {
         val dir = java.nio.file.Files.createTempDirectory("two-songs").toFile()
-        try { return block(java.io.File(dir, "skips.json")) } finally { dir.deleteRecursively() }
+        try { return block(File(dir, "skips.json")) } finally { dir.deleteRecursively() }
     }
 
     @Test fun skippingOneNeverCountsForTheOther() = withStats { f ->

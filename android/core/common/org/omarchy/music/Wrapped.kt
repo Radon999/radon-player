@@ -1,11 +1,8 @@
 package org.omarchy.music
 
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.PairSerializer
 import java.io.File
+import java.io.IOException
+import java.lang.ref.SoftReference
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -13,6 +10,11 @@ import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.PairSerializer
+import kotlinx.serialization.builtins.serializer
 
 /** Wrapped: your week, month or year in music (or all of it) from your Last.fm history, the desktop's
  *  numbers worked out the same way, with the plays you imported (Spotify, Apple Music, Deezer, YouTube Music, Tidal),
@@ -276,11 +278,11 @@ object Wrapped {
                              /** (9.0) when the last two weeks were last read again in full (seconds; 0: never) */
                              val deep: Long = 0)
 
-    /** A release by its name and lead artist, as the top lists compare them ("Yesterday - Single" is "Yesterday"). */
     /** (8.4.13) A soundtrack's name as Top albums is checked against: a soundtrack is only in Top soundtracks. By its
      *  name alone, as a soundtrack's plays can be under its album artist or each song's own artist. */
     private fun ostTitle(name: String) = norm(cleanTitle(bareRelease(name)))
 
+    /** A release by its name and lead artist, as the top lists compare them ("Yesterday - Single" is "Yesterday"). */
     private fun releaseKey(name: String, artist: String) =
         norm(cleanTitle(bareRelease(name))) + "|" + norm(splitArtists(artist).firstOrNull()?.ifEmpty { null } ?: artist)
 
@@ -495,7 +497,6 @@ object Wrapped {
         return score.entries.sortedByDescending { it.value }.take(5).map { genreName(it.key) }
     }
 
-    /** A period's scrobbles: kept, and only the new ones read from Last.fm. */
     /** Every scrobble kept here (Most played reads them all once): no asking Last.fm. */
     fun keptScrobbles(ctx: Ctx): List<Row> {
         if (!LastFm.connected) return emptyList()
@@ -511,7 +512,7 @@ object Wrapped {
     // while the file stays as it is, and the two weeks are read again in full once a day: in between only the last day
     // is asked for (a scrobble sent a few hours late is still found; one later than that, at the daily read).
     // (held softly: given back when the device runs short of memory, and read from the file again then)
-    private val keptRows = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, java.lang.ref.SoftReference<Saved>>>()
+    private val keptRows = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, SoftReference<Saved>>>()
     @Volatile private var profile: Pair<String, LastFm.Profile>? = null
     @Volatile private var profileAt = 0L
 
@@ -519,10 +520,11 @@ object Wrapped {
         val m = file.lastModified()
         keptRows[file.path]?.let { (at, s) -> if (at == m && m > 0) s.get()?.let { return it } }
         val s = readText(file)?.let { runCatching { JSON.decodeFromString(Saved.serializer(), it) }.getOrNull() } ?: Saved()
-        if (m > 0) keptRows[file.path] = m to java.lang.ref.SoftReference(s)
+        if (m > 0) keptRows[file.path] = m to SoftReference(s)
         return s
     }
 
+    /** A period's scrobbles: kept, and only the new ones read from Last.fm. */
     private fun scrobbles(dir: File, period: Period, progress: (String) -> Unit): List<Row> {
         val start = epoch(period.start())
         val end = minOf(epoch(period.end()), now().toLong())
@@ -543,8 +545,8 @@ object Wrapped {
             // (nothing new, and no full read: the file is left as it is, not written again every ten minutes)
             if (fresh.isNotEmpty() || deepNow) {
                 writeAtomic(file, JSON.encodeToString(Saved.serializer(), kept))
-                file.lastModified().takeIf { it > 0 }?.let { keptRows[file.path] = it to java.lang.ref.SoftReference(kept) }
-            } else keptRows[file.path]?.let { (at, _) -> keptRows[file.path] = at to java.lang.ref.SoftReference(kept) }
+                file.lastModified().takeIf { it > 0 }?.let { keptRows[file.path] = it to SoftReference(kept) }
+            } else keptRows[file.path]?.let { (at, _) -> keptRows[file.path] = at to SoftReference(kept) }
         }
         return rows
     }
@@ -565,7 +567,7 @@ object Wrapped {
                 // (9.1.9, the owner's) Last.fm out of reach (no internet): every scrobble kept here, all but the newest. The
                 // DJ got none at all: this one question failing threw them all away
                 fun kept(e: Exception) = keptScrobbles(ctx).ifEmpty { throw e }
-                if (lastFmDown || LastFm.away) return kept(java.io.IOException("Last.fm isn't answering"))
+                if (lastFmDown || LastFm.away) return kept(IOException("Last.fm isn't answering"))
                 try { LastFm.info() } catch (e: Exception) {
                     if (e is LastFmError && e.code !in setOf(8, 11, 16, 29)) throw e
                     lastFmDown = true
@@ -664,13 +666,13 @@ object Wrapped {
     internal fun forgetProfile() { profile = null; profileAt = 0; downAt = 0; keptRows.clear() }
 
     /** Your Last.fm profile, kept so Wrapped opens (from your saved scrobbles) while Last.fm is down. */
-    @kotlinx.serialization.Serializable
+    @Serializable
     private data class KeptProfile(val name: String, val playcount: Int, val registered: Long, val image: String)
 
     private fun profile(dir: File): LastFm.Profile {
         val file = File(dir, "${safeName(LastFm.user.lowercase())}-profile.json")
         return try {
-            if (lastFmDown) throw java.io.IOException("Last.fm isn't answering")
+            if (lastFmDown) throw IOException("Last.fm isn't answering")
             LastFm.info().also { p -> runCatching { writeAtomic(file, JSON.encodeToString(KeptProfile.serializer(), KeptProfile(p.name, p.playcount, p.registered, p.image))) } }
         } catch (e: Exception) {
             if (e is LastFmError && e.code !in setOf(8, 11, 16, 29)) throw e
@@ -687,7 +689,7 @@ object Wrapped {
         val data = try { loadNow(ctx, period, progress) } catch (e: Exception) {
             // Last.fm gave out partway (its totals and top lists for All time): again, from what's kept here
             val busy = (e is HttpError && (e.code >= 500 || e.code == 429)) || (e is LastFmError && e.code in setOf(8, 11, 16, 29)) ||
-                (e is java.io.IOException && e !is HttpError)
+                (e is IOException && e !is HttpError)
             if (!busy || !LastFm.connected || lastFmDown) throw e
             lastFmDown = true
             loadNow(ctx, period, progress)
@@ -875,7 +877,7 @@ object Wrapped {
         val genres = HashMap<String, Int>(); val genreName = HashMap<String, String>()
         val moods = HashMap<String, Int>()
         val byMonth = HashMap<Int, HashMap<String, Int>>()   // (8.4) the mood calendar
-        val zone = java.time.ZoneId.systemDefault()
+        val zone = ZoneId.systemDefault()
         class Rel(val name: String, val artist: String, val t: Track) { var n = 0 }
         val singles = LinkedHashMap<String, Rel>(); val eps = LinkedHashMap<String, Rel>()
         // (8.4.13) Top soundtracks: only what's in the Soundtracks tab, as that tab has it (an album named as a
@@ -898,7 +900,7 @@ object Wrapped {
             }
             moodCache.getOrPut(t.id) { moodOf(t) ?: "" }.takeIf { it.isNotEmpty() }?.let { m ->
                 moods.merge(m, 1, Int::plus)
-                if (r.t > 0) byMonth.getOrPut(java.time.Instant.ofEpochSecond(r.t).atZone(zone).monthValue - 1) { HashMap() }.merge(m, 1, Int::plus)
+                if (r.t > 0) byMonth.getOrPut(Instant.ofEpochSecond(r.t).atZone(zone).monthValue - 1) { HashMap() }.merge(m, 1, Int::plus)
             }
             ostOf[t.id]?.let { (name, lead) ->
                 soundtracks.getOrPut(norm(cleanTitle(name)) + "|" + norm(lead)) { Rel(name, lead, t) }.n++

@@ -3,12 +3,14 @@ package org.omarchy.music
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.performClick
+import java.io.File
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
+import org.omarchy.music.ui.C
+import org.omarchy.music.ui.DiscordSignIn
 
 /** Signing in to Discord from Settings, and the song going straight there. Discord is made up: nothing goes online. */
 class DiscordWebTest {
@@ -36,7 +38,7 @@ class DiscordWebTest {
         try {
             Harness.ui { Discord.setOn(true); Discord.setKind(Discord.LISTEN) }
             androidx.compose.ui.test.runComposeUiTest {
-                setContent { androidx.compose.material3.Surface(color = org.omarchy.music.ui.C.bg) { org.omarchy.music.ui.DiscordSignIn() } }
+                setContent { androidx.compose.material3.Surface(color = C.bg) { DiscordSignIn() } }
                 fun has(s: String) = onAllNodes(androidx.compose.ui.test.hasText(s, substring = true)).fetchSemanticsNodes().isNotEmpty()
                 fun tap(s: String) = onAllNodes(androidx.compose.ui.test.hasText(s))[0].performClick()
                 fun picture(name: String) = onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().indices.last().let { i ->

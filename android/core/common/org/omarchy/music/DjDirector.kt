@@ -32,7 +32,7 @@ object DjDirector {
     /** Which songs a set may have when it's queued: with new music off, only yours (a file, or a download); else any.
      *  Set building uses the same rule (Dj.playable), before the line is written, so the DJ never names a song the
      *  queue then leaves out. */
-    private fun queueable(t: Track) = djNew || t.isFile || lib.has(t.id) || org.omarchy.music.StreamLibrary.inLibrary(t)   // (8.4.27) Only my library: streamed songs in it too
+    private fun queueable(t: Track) = djNew || t.isFile || lib.has(t.id) || StreamLibrary.inLibrary(t)   // (8.4.27) Only my library: streamed songs in it too
     init { Dj.playable = { queueable(it) } }
 
     // ---- what it asks of the app ([Music]) ----
@@ -234,7 +234,6 @@ object DjDirector {
     private var djWarming = false
     private const val FIRST_FRESH = 30 * 60.0   // a first set made ahead is good for half an hour
 
-    /** Make the first set ahead (when the DJ is off and there's none fresh): from where it played from last. */
     /** Whether the first set is made ahead at all: off in the tests but the one about it (made ahead three seconds after
      *  any stop, it put your whole library in place of the songs another test had given the DJ: a mood set then found
      *  none of its songs, and that test failed now and then). */
@@ -253,6 +252,7 @@ object DjDirector {
         djScreen = shown
         if (shown) runCatching { djWarm() }
     }
+    /** Make the first set ahead (when the DJ is off and there's none fresh): from where it played from last. */
     fun djWarm() {
         if (!warmAhead || !usedLately()) { warmNote = "off (made ahead $warmAhead, DJ used lately ${usedLately()})"; return }
         if (dj.on || Remote.active || djBusy != null || djWarming) { warmNote = "busy (on ${dj.on}, remote ${Remote.active}, ${djBusy}, warming $djWarming)"; return }

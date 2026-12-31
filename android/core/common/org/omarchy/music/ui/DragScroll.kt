@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.LocalPinnableContainer
@@ -108,7 +109,7 @@ internal fun dragHandle(key: Any?, start: () -> Unit, add: (Float) -> Unit, end:
     }
     DisposableEffect(ds) { onDispose { stop() } }
     return Modifier.onGloballyPositioned { at[0] = it }.pointerInput(key, ds) {
-        fun y(local: androidx.compose.ui.geometry.Offset) = at[0]?.takeIf { it.isAttached }?.localToWindow(local)?.y
+        fun y(local: Offset) = at[0]?.takeIf { it.isAttached }?.localToWindow(local)?.y
         detectVerticalDragGestures(
             onDragStart = { o ->
                 held[0] = runCatching { pinner?.pin() }.getOrNull()
@@ -120,7 +121,7 @@ internal fun dragHandle(key: Any?, start: () -> Unit, add: (Float) -> Unit, end:
                     y(o)?.let { ds.pointerY = it; lastY[0] = inList(it) }
                     grab[0] = o.y; ds.shift = 0f
                     ds.settle = {
-                        val top = y(androidx.compose.ui.geometry.Offset.Zero)   // where the ≡ is drawn now
+                        val top = y(Offset.Zero)   // where the ≡ is drawn now
                         if (top != null && !lastY[0].isNaN()) (lastY[0] - grab[0] - top).let { off -> if (kotlin.math.abs(off) > 0.5f) ds.shift += off }
                     }
                     ds.dragging = true

@@ -1,7 +1,8 @@
 package org.omarchy.music
 
-import kotlinx.serialization.Serializable
 import java.io.File
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /** Lyrics: Genius's text, and lines timed to the music (Tidal's, which come from
  *  Musixmatch, else LRCLIB's) to follow along. Each song's are found once and kept;
@@ -81,10 +82,10 @@ object Lyrics {
     }
 
     /** The song on Genius (its search hit: id, url, title), or null if Genius hasn't got it. Also used for its credits. */
-    internal fun geniusSong(artist: String, title: String): kotlinx.serialization.json.JsonElement? {
+    internal fun geniusSong(artist: String, title: String): JsonElement? {
         val lead = artist.split(",")[0].trim()
         val want = cleanTitle(title)
-        var best: kotlinx.serialization.json.JsonElement? = null
+        var best: JsonElement? = null
         var bestScore = 0.0
         for (q in linkedSetOf("$lead ${bareTitle(title)}", "$lead $want")) {
             val res = httpJson("https://genius.com/api/search/song?q=${enc(q)}&per_page=5")
@@ -115,7 +116,7 @@ object Lyrics {
 
     /** A page of Genius's referents: (the annotated words, how many referents the page had). The
      *  description of the whole song isn't one of them. */
-    internal fun parseNotes(res: kotlinx.serialization.json.JsonElement): Pair<List<Noted>, Int> {
+    internal fun parseNotes(res: JsonElement): Pair<List<Noted>, Int> {
         val refs = res.path("response", "referents").list
         return refs.mapNotNull { r ->
             val frag = r["fragment"].str?.trim().orEmpty()

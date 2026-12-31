@@ -1,5 +1,7 @@
 package org.omarchy.music
 
+import java.io.File
+import java.net.ServerSocket
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -7,8 +9,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
-import java.net.ServerSocket
 
 /** The new version's file fetched from a server of the test's own, which cuts the line, changes the file, or says no. */
 class UpdateDownloadTest {

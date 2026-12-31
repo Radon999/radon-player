@@ -1,10 +1,10 @@
 package org.omarchy.music
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume
 import org.junit.Test
-import java.io.File
 
 /** (9.1.3, the owner's) What the words say, read on the other device, written into the files here; and the song in the
  *  player, which was left out in silence every time, said and written once it's out of the player. Real files (ffmpeg). */

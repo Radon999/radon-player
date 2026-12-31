@@ -3,48 +3,60 @@ package org.omarchy.music.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.omarchy.music.ClipRules
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.omarchy.music.CardFavRules
+import org.omarchy.music.CardHoldRules
+import org.omarchy.music.ClipRules
+import org.omarchy.music.FileTags
+import org.omarchy.music.LineRangeRules
+import org.omarchy.music.LyricHearing
 import org.omarchy.music.Lyrics
+import org.omarchy.music.LyricsAutoSync
+import org.omarchy.music.LyricsScan
 import org.omarchy.music.Music
+import org.omarchy.music.Prefs
+import org.omarchy.music.ShareLink
 import org.omarchy.music.Track
 
-/** A lyrics card, as the desktop draws it: the lines you tick, big, on the cover's colour, with the cover,
- *  title and artist; 1080×1920 (a phone's whole screen), to share or save. */
 /** A card in its cover's colours (lyrics cards, picture cards, song clips): the cover's average colour made rich, not
  *  washed out (the top bright enough to be a colour, the bottom deep, for white words to read on), its own bright
  *  colour for an accent, and all three as strong as Personalization › Vibrancy says. No cover: a quiet blue. */
-internal class CoverCardColours(val top: Int, val bottom: Int, val accent: androidx.compose.ui.graphics.Color)
+internal class CoverCardColours(val top: Int, val bottom: Int, val accent: Color)
 internal fun coverCardColours(art: ImageBitmap?): CoverCardColours {
     val hsv = FloatArray(3)
     if (art != null) {
@@ -54,7 +66,7 @@ internal fun coverCardColours(art: ImageBitmap?): CoverCardColours {
         val n = px.size.coerceAtLeast(1)
         Rgb.toHsv(Rgb.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt()), hsv)
     } else { hsv[0] = 240f; hsv[1] = 0.25f }
-    fun shade(): androidx.compose.ui.graphics.Color = Vibrancy.of(androidx.compose.ui.graphics.Color(Rgb.fromHsv(hsv)))
+    fun shade(): Color = Vibrancy.of(Color(Rgb.fromHsv(hsv)))
     hsv[1] = (hsv[1] * 1.25f).coerceIn(0.35f, 0.8f).let { if (hsv[1] < 0.08f) hsv[1] else it }   // (a grey cover stays grey)
     hsv[2] = 0.58f; val top = shade().toArgb()
     hsv[2] = 0.24f; val bottom = shade().toArgb()
@@ -66,6 +78,8 @@ internal fun coverCardColours(art: ImageBitmap?): CoverCardColours {
  *  flowers, snow and lights are the size they are in the app (they were drawn as for a screen 1080 units wide: tiny). */
 const val CARD_FX_DENSITY = 2.75f
 
+/** A lyrics card, as the desktop draws it: the lines you tick, big, on the cover's colour, with the cover,
+ *  title and artist; 1080×1920 (a phone's whole screen), to share or save. */
 fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(LyricsCards.picked()),
                nowPlaying: Boolean = LyricsCards.picked() == LyricsCards.NOW, layer: CardLayer? = null,
                under: List<String?>? = null,
@@ -74,8 +88,8 @@ fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(Ly
     val w = 1080; val h = 1920; val pad = 96f   // a phone's whole screen (9:16), as a story is: it was 1080×1350, shown with black bars above and below
     val pt = Painter(w, h)
     val artPath = Music.lib.items[t.id]?.art?.takeIf { it.isNotEmpty() }
-    val art = artPath?.let { runCatching { decodeImage(java.io.File(it).readBytes()) }.getOrNull() }
-        ?: t.file?.let { f -> runCatching { org.omarchy.music.FileTags.cover(Music.ctx, f)?.let { decodeImage(it) } }.getOrNull() }   // your own file's cover
+    val art = artPath?.let { runCatching { decodeImage(File(it).readBytes()) }.getOrNull() }
+        ?: t.file?.let { f -> runCatching { FileTags.cover(Music.ctx, f)?.let { decodeImage(it) } }.getOrNull() }   // your own file's cover
     val vis = if (visualizer) CardVis.of(t, art, asked, nowPlaying) else null
     layer?.vis = vis
     val style = LyricsCards.drawn(asked, nowPlaying)
@@ -109,7 +123,7 @@ fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(Ly
         layer?.set(C.fx, acc, fg, bgc, follow)
         if (layer?.front != true) pt.drawAt(CARD_FX_DENSITY) {
             if (C.stars) for (i in 0 until 70) { val p = seeds[i]
-                drawCircle(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.25f + p[3] * 0.5f), (1f + p[2] * 2.2f) * 1.6f, androidx.compose.ui.geometry.Offset(p[0] * size.width, p[1] * size.height)) }
+                drawCircle(Color.White.copy(alpha = 0.25f + p[3] * 0.5f), (1f + p[2] * 2.2f) * 1.6f, Offset(p[0] * size.width, p[1] * size.height)) }
             if (layer == null) for (k in LookFx.ORDER.filter { it in fx }) drawFx(k, 3f, seeds, acc, fg, bgc, tints[k], fx)
         }
     }
@@ -119,14 +133,14 @@ fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(Ly
     val cardTop = pad + 132f + 56f; val cardBottom = h - 130f
     val cardLeft = 48f; val cardRight = w - 48f
     val panel = when {
-        coverLook -> androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.25f)
+        coverLook -> Color.Black.copy(alpha = 0.25f)
         C.isLight -> C.light.copy(alpha = 0.94f)
         else -> C.light.copy(alpha = 0.6f)
     }
-    if (layer?.words != true) pt.draw { drawRoundRect(panel, androidx.compose.ui.geometry.Offset(cardLeft, cardTop),
-        androidx.compose.ui.geometry.Size(cardRight - cardLeft, cardBottom - cardTop), androidx.compose.ui.geometry.CornerRadius(44f)) }
+    if (layer?.words != true) pt.draw { drawRoundRect(panel, Offset(cardLeft, cardTop),
+        Size(cardRight - cardLeft, cardBottom - cardTop), CornerRadius(44f)) }
     if (layer?.words == false) return pt.img
-    fun ink(c: androidx.compose.ui.graphics.Color, alpha: Int) = Rgb.argb(alpha, (c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt())
+    fun ink(c: Color, alpha: Int) = Rgb.argb(alpha, (c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt())
     var left = pad
     if (art != null) {
         pt.picture(art, pad, pad, 132f, 14f)
@@ -156,7 +170,7 @@ fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(Ly
     // Under the website: the scene or preset this look is (the app's own look is what this card shows)
     val brandInk = if (coverLook) white(140) else ink(C.accent, 200)
     val made = MyPresets.shareLabel()
-    pt.text(org.omarchy.music.ShareLink.BRAND, 30f, true, brandInk, pad, h - (if (made != null) 88f else 72f), w - 2 * pad)
+    pt.text(ShareLink.BRAND, 30f, true, brandInk, pad, h - (if (made != null) 88f else 72f), w - 2 * pad)
     if (made != null) pt.text(made, 24f, false, brandInk, pad, h - 48f, w - 2 * pad)
     return pt.img
 }
@@ -164,7 +178,7 @@ fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(Ly
 /** A card in one of the lyrics card styles (a ready-made one or yours): laid out as the look's card is. */
 private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<String>, t: Track, art: ImageBitmap?, c: MyCard, layer: CardLayer? = null,
                        under: List<String?>? = null, simpleLook: Boolean = false, vis: CardVis? = null): ImageBitmap {
-    fun col(v: Long) = androidx.compose.ui.graphics.Color(v)
+    fun col(v: Long) = Color(v)
     fun ink(v: Long, alpha: Int) = Rgb.argb(alpha, ((v shr 16) and 0xFF).toInt(), ((v shr 8) and 0xFF).toInt(), (v and 0xFF).toInt())
     val simple = c.key == LyricsCards.SIMPLE || LyricsCards.simplePreset(c)
     if (layer?.front != true) { if (simple) pt.simplisticBack(art, if (simpleLook) Vibrancy.amount else 0f) else pt.gradient(0f, 0f, w.toFloat(), h.toFloat(), ink(c.top, 255), ink(c.bottom, 255)) }
@@ -174,7 +188,7 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
     layer?.set(c.fx, fxAcc, col(c.words), col(c.top), follow)
     if (layer?.front != true) pt.drawAt(CARD_FX_DENSITY) {
         if (c.stars) for (i in 0 until 70) { val p = seeds[i]
-            drawCircle(col(c.words).copy(alpha = 0.25f + p[3] * 0.5f), (1f + p[2] * 2.2f), androidx.compose.ui.geometry.Offset(p[0] * size.width, p[1] * size.height)) }
+            drawCircle(col(c.words).copy(alpha = 0.25f + p[3] * 0.5f), (1f + p[2] * 2.2f), Offset(p[0] * size.width, p[1] * size.height)) }
         if (layer == null) for (k in LookFx.ORDER.filter { it in fx }) drawFx(k, 3f, seeds, fxAcc, col(c.words), col(c.top), tints[k], fx)
     }
     if (layer?.front == false) return pt.img
@@ -182,8 +196,8 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
     val cardLeft = 48f; val cardRight = w - 48f
     if (layer?.words == true) Unit   // (drawn already, under the visualizer)
     else if (simple) pt.frosted(cardLeft, cardTop, cardRight - cardLeft, cardBottom - cardTop, c.corners)
-    else if (c.panelAlpha > 0.01f) pt.draw { drawRoundRect(col(c.panel).copy(alpha = c.panelAlpha.coerceIn(0f, 1f)), androidx.compose.ui.geometry.Offset(cardLeft, cardTop),
-        androidx.compose.ui.geometry.Size(cardRight - cardLeft, cardBottom - cardTop), androidx.compose.ui.geometry.CornerRadius(c.corners.coerceIn(0f, 120f))) }
+    else if (c.panelAlpha > 0.01f) pt.draw { drawRoundRect(col(c.panel).copy(alpha = c.panelAlpha.coerceIn(0f, 1f)), Offset(cardLeft, cardTop),
+        Size(cardRight - cardLeft, cardBottom - cardTop), CornerRadius(c.corners.coerceIn(0f, 120f))) }
     if (layer?.words == false) return pt.img
     var left = pad
     if (art != null) {
@@ -211,7 +225,7 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
     }
     // (8.3.1) under the website, as the look's card has it: the preset, scene or card style this one is
     val made = LyricsCards.shareLabel(c, simpleLook)
-    pt.text(org.omarchy.music.ShareLink.BRAND, 30f, true, ink(c.brand, 200), pad, h - (if (made != null) 88f else 72f), w - 2 * pad)
+    pt.text(ShareLink.BRAND, 30f, true, ink(c.brand, 200), pad, h - (if (made != null) 88f else 72f), w - 2 * pad)
     if (made != null) pt.text(made, 24f, false, ink(c.brand, 200), pad, h - 48f, w - 2 * pad)
     return pt.img
 }
@@ -222,16 +236,16 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
  *  song. The card opens again with what was made. */
 @Composable
 fun LyricsHelp(t: Track, got: Lyrics.Got, isTimed: Boolean, looking: Boolean, onNo: (() -> Unit)? = null, onMade: (Lyrics.Got) -> Unit = {}) {
-    val AS = org.omarchy.music.LyricsAutoSync
+    val AS = LyricsAutoSync
     val hasWords = got.plain != null || got.synced != null
     if (hasWords && (isTimed || looking)) return
-    val hasFile = remember(t.id) { org.omarchy.music.LyricsScan.pathOf(t) != null }
+    val hasFile = remember(t.id) { LyricsScan.pathOf(t) != null }
     var finding by remember(t.id) { mutableStateOf(false) }
     var notFound by remember(t.id) { mutableStateOf(false) }
     var said by remember(t.id) { mutableStateOf("") }
     val working = AS.oneSong == t.id
     // What the song has now, read again, and the card opened on it
-    fun reload() = Music.bg({ org.omarchy.music.LyricsScan.here(t) ?: Lyrics.get(Music.ctx, t) }) { g, _ ->
+    fun reload() = Music.bg({ LyricsScan.here(t) ?: Lyrics.get(Music.ctx, t) }) { g, _ ->
         if (g != null && (g.plain != null || g.synced != null)) onMade(g)
     }
     fun listen(job: String) { said = ""; AS.one(t, job, got.takeIf { hasWords }) { ok, why -> if (ok) reload() else said = "Couldn't: $why" } }
@@ -249,7 +263,7 @@ fun LyricsHelp(t: Track, got: Lyrics.Got, isTimed: Boolean, looking: Boolean, on
             !hasWords -> {
                 Text("This song has no lyrics yet.", style = T.sub)
                 Row {
-                    TextButton({ finding = true; org.omarchy.music.LyricsScan.searchAgain(t) { ok -> finding = false; if (ok) { AS.oneVersion++; reload() } else notFound = true } }) { Text("Scan for lyrics", color = C.accent) }
+                    TextButton({ finding = true; LyricsScan.searchAgain(t) { ok -> finding = false; if (ok) { AS.oneVersion++; reload() } else notFound = true } }) { Text("Scan for lyrics", color = C.accent) }
                 }
             }
             else -> {
@@ -258,7 +272,7 @@ fun LyricsHelp(t: Track, got: Lyrics.Got, isTimed: Boolean, looking: Boolean, on
             }
         }
         if (said.isNotEmpty() && !working) Text(said, style = T.sub.copy(color = C.red))
-        if (!AS.modelReady && hasFile && !working && (hasWords || notFound)) Text("Listening fetches its model the first time (${org.omarchy.music.LyricHearing.SIZE}).", style = T.sub.copy(color = C.muted))
+        if (!AS.modelReady && hasFile && !working && (hasWords || notFound)) Text("Listening fetches its model the first time (${LyricHearing.SIZE}).", style = T.sub.copy(color = C.muted))
     }
 }
 
@@ -295,13 +309,13 @@ private fun cardWords(pt: Painter, lines: List<String>, under: List<String?>, st
 /** 8.3: the Style menu's choices, "Your look" saying what the look is right now (the scene on, else the preset in use). */
 @Composable
 private fun cardStyles(): List<Pair<String, String>> {
-    if (Simplistic.on) return LyricsCards.menu().map { if (it.first == LyricsCards.LOOK) it.first to org.omarchy.music.CardFavRules.lookLabel("Simplistic mode") else it }
+    if (Simplistic.on) return LyricsCards.menu().map { if (it.first == LyricsCards.LOOK) it.first to CardFavRules.lookLabel("Simplistic mode") else it }
     val scene = CoverScene.now?.takeIf { Music.look == Looks.NOW_PLAYING }?.name
     val name = scene ?: remember(Music.look, C.bg, C.accent) { runCatching { if (CoverScene.on() || CoverScene.glassOn()) null else MyPresets.onCard()?.name }.getOrNull() }
-    return LyricsCards.menu().map { if (it.first == LyricsCards.LOOK) it.first to org.omarchy.music.CardFavRules.lookLabel(name) else it }
+    return LyricsCards.menu().map { if (it.first == LyricsCards.LOOK) it.first to CardFavRules.lookLabel(name) else it }
 }
 
-/** 8.3: the song a lyrics card is being made of ([org.omarchy.music.CardHoldRules]): the player pauses it before its end. */
+/** 8.3: the song a lyrics card is being made of ([CardHoldRules]): the player pauses it before its end. */
 object CardHold {
     var forId: String? = null
     var armed = true
@@ -320,14 +334,14 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
     }
     // With the song's sound: the card as a short video with the song playing, from the first line ticked to where the
     // last one stops (ClipRules). It needs the song's timed lyrics (to know when each line is sung) and its file.
-    var soundOn by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_SOUND)) }
+    var soundOn by remember { mutableStateOf(Prefs.on(ClipRules.CARD_SOUND)) }
     // Moving effects: only a video can move, so ticking it ticks the sound too (a card without the sound is a picture)
-    var movingOn by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_MOVING, true)) }
+    var movingOn by remember { mutableStateOf(Prefs.on(ClipRules.CARD_MOVING, true)) }
     // The bottom visualizer on the card (30 Dec 2026, the owner's)
-    var visOn by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_VIS)) }
+    var visOn by remember { mutableStateOf(Prefs.on(ClipRules.CARD_VIS)) }
     // Made for Facebook (9.2.2): whatever is saved or shared from here; its own button always does it, and Instagram's never
     // (the owner's: "on Instagram and other platforms, it looks really smooth… I would like to have the 60 FPS version for the platforms that do work with it")
-    var forShare by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_SHARED)) }
+    var forShare by remember { mutableStateOf(Prefs.on(ClipRules.CARD_SHARED)) }
     // The timed lyrics: the ones that came with the lyrics shown, else looked up when the sound is ticked (a song whose
     // words are in its file is shown those, with no times)
     var found by remember(got) { mutableStateOf<String?>(null) }
@@ -352,7 +366,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
     // The lines ticked, by their place in the song: a line sung more than once (a chorus) is ticked on its own each time
     // One line a tap (LineRangeRules), and Select all between for a run (the second line ticked used to take every line
     // between by itself)
-    var ticks by remember(got, timedOn, timed) { mutableStateOf(org.omarchy.music.LineRangeRules.State()) }
+    var ticks by remember(got, timedOn, timed) { mutableStateOf(LineRangeRules.State()) }
     val picked = ticks.picked
     // Where the sound starts and ends: by the lines ticked when the lyrics are timed, else (or once you move a slider) as you set it
     val playingIt = Music.current()?.id == t.id
@@ -362,11 +376,11 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
     val byLines = if (timedOn) ClipRules.fromLyrics(timed.map { it.first }, picked.ifEmpty { listOf(0) }.filter { it in timedPlaces.indices }.map { timedPlaces[it] }, song) else null
     val range = manual ?: byLines ?: byHand
     val (busy, make) = rememberClipMaker()
-    val clipName = org.omarchy.music.ClipRules.fileName(t.title + " lyrics")
+    val clipName = ClipRules.fileName(t.title + " lyrics")
     val lines = picked.map { words[it] }.ifEmpty { words.take(1) }
     // (8.4.52, the owner's) English under each line on the card: a tickbox of the card's own, whatever Settings ›
     // Lyrics › Translate other languages is set to. Shown only for a song in another language.
-    var englishOn by remember { mutableStateOf(org.omarchy.music.Prefs.on(CARD_ENGLISH, true)) }
+    var englishOn by remember { mutableStateOf(Prefs.on(CARD_ENGLISH, true)) }
     val tr = rememberTranslation(words, on = true)
     val hasEnglish = tr != null && words.any { w -> tr[w]?.english != null }
     val under = if (englishOn && hasEnglish) lines.map { tr!![it]?.english } else null
@@ -390,9 +404,9 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                 if (words.isNotEmpty()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Tick the lines for the card, one at a time (as many as you like: the more lines, the smaller the words)", style = T.sub, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
                     // With a gap between the first and the last line ticked: one tap ticks the whole run (a verse)
-                    val gap = org.omarchy.music.LineRangeRules.between(ticks)
-                    if (gap > 0) TextButton({ ticks = org.omarchy.music.LineRangeRules.fill(ticks, Int.MAX_VALUE) }) { Text("Select all between", color = C.accent) }
-                    if (picked.isNotEmpty()) TextButton({ ticks = org.omarchy.music.LineRangeRules.State() }) { Text("Clear", color = C.muted) }
+                    val gap = LineRangeRules.between(ticks)
+                    if (gap > 0) TextButton({ ticks = LineRangeRules.fill(ticks, Int.MAX_VALUE) }) { Text("Select all between", color = C.accent) }
+                    if (picked.isNotEmpty()) TextButton({ ticks = LineRangeRules.State() }) { Text("Clear", color = C.muted) }
                 }
                 LazyColumn(Modifier.heightIn(max = 232.dp)) {
                     items(words.size) { i ->
@@ -400,7 +414,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                         val on = i in picked
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Box {
-                                Checkbox(on, { ticks = org.omarchy.music.LineRangeRules.tap(ticks, i, Int.MAX_VALUE) }, colors = box)
+                                Checkbox(on, { ticks = LineRangeRules.tap(ticks, i, Int.MAX_VALUE) }, colors = box)
                             }
                             Text(wd, style = T.body)
                         }
@@ -408,17 +422,17 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                 }
                 // (8.2) the card's own options, set apart from the lines: a rule, a heading and a box of their own, so they
                 // are not taken for two more lines of the song
-                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp).height(1.dp).background(C.line))
+                Box(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp).height(1.dp).background(C.line))
                 Text("OPTIONS FOR THE CARD (NOT LYRICS)", style = T.sub.copy(color = C.accent, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
                     modifier = Modifier.padding(bottom = 4.dp))
-                androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                Column(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
                     .background(C.fg.copy(alpha = 0.06f)).padding(vertical = 2.dp)) {
                 if (hasEnglish) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(englishOn, { englishOn = it; org.omarchy.music.Prefs.set(CARD_ENGLISH, it) }, colors = box)
+                    Checkbox(englishOn, { englishOn = it; Prefs.set(CARD_ENGLISH, it) }, colors = box)
                     Text("English under each line (smaller)", style = T.sub.copy(color = C.muted))
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(sound, { soundOn = it; org.omarchy.music.Prefs.set(ClipRules.CARD_SOUND, it) }, colors = box)
+                    Checkbox(sound, { soundOn = it; Prefs.set(ClipRules.CARD_SOUND, it) }, colors = box)
                     Text(when {
                         busy -> if (range.second - range.first > 90) "Making the clip… a long one takes a minute or so" else "Making the clip… a few seconds"
                         !sound -> "With the song's sound (a short video)"
@@ -430,17 +444,17 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                         style = T.sub.copy(color = if (busy || looking) C.accent else C.muted))
                 }
                 MovingEffectsBox(sound && movingOn) {
-                    movingOn = it; org.omarchy.music.Prefs.set(ClipRules.CARD_MOVING, it)
-                    if (it && !soundOn) { soundOn = true; org.omarchy.music.Prefs.set(ClipRules.CARD_SOUND, true) }
+                    movingOn = it; Prefs.set(ClipRules.CARD_MOVING, it)
+                    if (it && !soundOn) { soundOn = true; Prefs.set(ClipRules.CARD_SOUND, true) }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(visOn, { visOn = it; org.omarchy.music.Prefs.set(ClipRules.CARD_VIS, it) }, colors = box)
+                    Checkbox(visOn, { visOn = it; Prefs.set(ClipRules.CARD_VIS, it) }, colors = box)
                     Text(if (!visHere) "The bottom visualizer: this style has none along the bottom, so the card has none. Now playing's Dual, or another style, gives it one"
                         else "The bottom visualizer, as Now playing (or the preset or scene picked as the style) has it: see-through where it is behind the lyrics. With the song's sound and Moving effects it moves to the song",
                         style = T.sub.copy(color = if (visHere) C.muted else C.accent), modifier = Modifier.weight(1f))
                 }
                 if (visOn && visHere && sound && movingOn) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(forShare, { forShare = it; org.omarchy.music.Prefs.set(ClipRules.CARD_SHARED, it) }, colors = box)
+                    Checkbox(forShare, { forShare = it; Prefs.set(ClipRules.CARD_SHARED, it) }, colors = box)
                     Text("Made for Facebook: it shows fewer pictures a second than this video has, which makes the bars choppy there. Tick this for a video with as many as it shows, blended so the bars still flow. Leave it off for everywhere else" +
                         (if (onPhone) ". The Facebook button always makes it so, and Instagram's never does: tick it for a video you save and post on Facebook yourself" else ". Tick it when you save one to post there"), style = T.sub.copy(color = C.muted), modifier = Modifier.weight(1f))
                 }
@@ -486,7 +500,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                 // (8.3) the one made is kept by what you chose (lines, style, start and end), not by the picture, which is drawn
                 // again whenever the app's colours move: Save then Share (or the other way) made the clip twice
                 // (made for them or not: another video, so another key. One without the visualizer is the same either way)
-                val clip: (Boolean, (java.io.File) -> Unit) -> Unit = { them, then -> val sh = them && visOn && movingOn; make(listOf(lines.toList(), t.id, styleKey, movingOn, range.first, range.second, under, visOn, sh), bmp, null, { src -> if (movingOn) movingCard(null, range.second - range.first, { fps -> clipLevels(src, range.first, range.second - range.first, fps) }, sh) { l -> lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, l, under, visOn) } else null }, { SongClips.source(t) }, range.first, range.second, clipName, then) }
+                val clip: (Boolean, (File) -> Unit) -> Unit = { them, then -> val sh = them && visOn && movingOn; make(listOf(lines.toList(), t.id, styleKey, movingOn, range.first, range.second, under, visOn, sh), bmp, null, { src -> if (movingOn) movingCard(null, range.second - range.first, { fps -> clipLevels(src, range.first, range.second - range.first, fps) }, sh) { l -> lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, l, under, visOn) } else null }, { SongClips.source(t) }, range.first, range.second, clipName, then) }
                 if (onPhone) Row {
                     TextButton({ if (sound) clip(false) { f -> if (!shareClip(f, clipName, "com.instagram.android")) Music.toast("Instagram isn't on this $DEVICE") }
                         else if (!sharePicture(bmp, "${t.title} lyrics", "com.instagram.android")) Music.toast("Instagram isn't on this $DEVICE") }, enabled = !busy) {
@@ -514,7 +528,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
 @Composable
 private fun CardHeldNote() {
     if (CardHold.held) Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(org.omarchy.music.CardHoldRules.NOTE, style = T.sub, color = C.accent, modifier = Modifier.weight(1f))
+        Text(CardHoldRules.NOTE, style = T.sub, color = C.accent, modifier = Modifier.weight(1f))
         TextButton({ CardHold.held = false; if (Music.paused) Music.togglePause() }) { Text("Play on", color = C.accent) }
     }
 }

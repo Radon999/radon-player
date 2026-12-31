@@ -1,15 +1,17 @@
 package org.omarchy.music.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -25,10 +27,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.omarchy.music.CutQueue
 import org.omarchy.music.CutRules
+import org.omarchy.music.EditedSongs
+import org.omarchy.music.MostPlayed
 import org.omarchy.music.Music
+import org.omarchy.music.PlaysApart
+import org.omarchy.music.Prefs
 import org.omarchy.music.SeparateRules
+import org.omarchy.music.SeparatedRules
 import org.omarchy.music.SongCutter
+import org.omarchy.music.Stats
 import org.omarchy.music.Track
 
 /** Cut/Separate… (one song's options). Cut: where the song should start and end from now on, set with two sliders or found by the
@@ -44,7 +53,7 @@ internal fun CutDialog(ui: Ui, t: Track) {
     var firstEnds by remember(t.id) { mutableStateOf(0.0) }     // where the first part ends
     var secondStarts by remember(t.id) { mutableStateOf(0.0) }  // where the second starts (what's between is thrown away)
     var carry by remember(t.id) { mutableStateOf(false) }       // the new song is given this song's plays
-    val playsNow = remember(t.id) { runCatching { Music.playCounts()[org.omarchy.music.PlaysApart.playKey(t)] ?: 0 }.getOrDefault(0) }
+    val playsNow = remember(t.id) { runCatching { Music.playCounts()[PlaysApart.playKey(t)] ?: 0 }.getOrDefault(0) }
     var newIsSecond by remember(t.id) { mutableStateOf(true) }  // which part becomes the new song
     var naming by remember(t.id) { mutableStateOf(false) }      // the new song's name is being asked
     var newName by remember(t.id) { mutableStateOf("") }
@@ -79,8 +88,8 @@ internal fun CutDialog(ui: Ui, t: Track) {
             if (res == null) { Music.toast("Couldn't cut it: " + (err?.message ?: "?").take(140) + ". Your file is as it was."); return@bg }
             val (secs, waits) = res
             SongCutter.applied(t, secs, a)
-            org.omarchy.music.EditedSongs.note(t)
-            org.omarchy.music.CutQueue.done(t)   // (it was waiting in Queued song cuts: done with)
+            EditedSongs.note(t)
+            CutQueue.done(t)   // (it was waiting in Queued song cuts: done with)
             Music.toast(if (waits) "Cut: “${t.title}” is playing, so its file is changed as soon as it has finished (it will be ${CutRules.clock(secs)} long)"
                 else "Cut: “${t.title}” is now ${CutRules.clock(secs)} long")
             close()
@@ -94,16 +103,16 @@ internal fun CutDialog(ui: Ui, t: Track) {
             busy = ""
             if (res == null) { Music.toast("Couldn't separate it: " + (err?.message ?: "?").take(160) + ". Your file is as it was."); return@bg }
             val (secs, waits, _) = res
-            org.omarchy.music.EditedSongs.note(listOf(t, org.omarchy.music.Track("", title = name, artist = t.artist, album = t.album)))   // (both parts)
+            EditedSongs.note(listOf(t, Track("", title = name, artist = t.artist, album = t.album)))   // (both parts)
             SongCutter.applied(t, secs, if (second) 0.0 else b)   // (the first part gone: its timed lyrics move sooner)
-            org.omarchy.music.CutQueue.done(t)
+            CutQueue.done(t)
             // Remembered: the two were one song, which a service still lists as one (you have it, whatever you rename them to)
-            org.omarchy.music.SeparatedRules.let { R -> org.omarchy.music.Prefs.setText(R.PREF, R.write(R.added(R.parse(org.omarchy.music.Prefs.text(R.PREF)),
-                org.omarchy.music.SeparatedRules.Pair2(t.artist, t.title, name, t.id, given)))) }
-            org.omarchy.music.MostPlayed.forget()
+            SeparatedRules.let { R -> Prefs.setText(R.PREF, R.write(R.added(R.parse(Prefs.text(R.PREF)),
+                SeparatedRules.Pair2(t.artist, t.title, name, t.id, given)))) }
+            MostPlayed.forget()
             Music.toast(SeparateRules.doneText(t.title, name, waits))
             // The new song is read into your music (the phone's own list of songs takes a moment to see a new file)
-            Music.scope.launch { delay(2500); Music.rescan(); delay(6000); Music.rescan(); delay(1500); runCatching { org.omarchy.music.Stats.refresh() } }
+            Music.scope.launch { delay(2500); Music.rescan(); delay(6000); Music.rescan(); delay(1500); runCatching { Stats.refresh() } }
             close()
         }
     }
@@ -134,8 +143,8 @@ internal fun CutDialog(ui: Ui, t: Track) {
                     else "Takes silence, or anything else unwanted, off the start or the end of this song's file, for good. The part that stays isn't " +
                         "touched or converted, so it sounds exactly as it did.", style = T.sub)
                 Row(Modifier.fillMaxWidth().clickable(enabled = busy.isEmpty()) { separate = !separate }, verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.material3.Checkbox(separate, { if (busy.isEmpty()) separate = it },
-                        colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = C.accent, uncheckedColor = C.muted))
+                    Checkbox(separate, { if (busy.isEmpty()) separate = it },
+                        colors = CheckboxDefaults.colors(checkedColor = C.accent, uncheckedColor = C.muted))
                     Text("Separate: make part of this song its own song", style = T.sub.copy(color = C.fg))
                 }
                 if (song <= 0) Text("Reading the song…", style = T.sub, modifier = Modifier.padding(top = 10.dp))
@@ -174,14 +183,14 @@ internal fun CutDialog(ui: Ui, t: Track) {
                                 Text("The second starts where it's playing now", color = C.accent) }
                         }
                         Row(Modifier.fillMaxWidth().clickable(enabled = busy.isEmpty()) { newIsSecond = !newIsSecond }, verticalAlignment = Alignment.CenterVertically) {
-                            androidx.compose.material3.Checkbox(!newIsSecond, { if (busy.isEmpty()) newIsSecond = !it },
-                                colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = C.accent, uncheckedColor = C.muted))
+                            Checkbox(!newIsSecond, { if (busy.isEmpty()) newIsSecond = !it },
+                                colors = CheckboxDefaults.colors(checkedColor = C.accent, uncheckedColor = C.muted))
                             Text("The first part is the new song (unticked: the second part is)", style = T.sub.copy(color = C.fg))
                         }
                         Row(Modifier.fillMaxWidth().clickable(enabled = busy.isEmpty()) { carry = !carry }, verticalAlignment = Alignment.CenterVertically) {
-                            androidx.compose.material3.Checkbox(carry, { if (busy.isEmpty()) carry = it },
-                                colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = C.accent, uncheckedColor = C.muted))
-                            Text(org.omarchy.music.SeparatedRules.carryText(playsNow) + " (unticked: it starts at none)", style = T.sub.copy(color = C.fg))
+                            Checkbox(carry, { if (busy.isEmpty()) carry = it },
+                                colors = CheckboxDefaults.colors(checkedColor = C.accent, uncheckedColor = C.muted))
+                            Text(SeparatedRules.carryText(playsNow) + " (unticked: it starts at none)", style = T.sub.copy(color = C.fg))
                         }
                         Text(if (busy.isNotEmpty()) busy else SeparateRules.summary(t.title, firstEnds, secondStarts, song, newIsSecond),
                             style = T.sub.copy(color = if (busy.isNotEmpty()) C.accent else C.fg), modifier = Modifier.padding(top = 6.dp))

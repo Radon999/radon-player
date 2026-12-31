@@ -1,11 +1,11 @@
 package org.omarchy.music
 
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.random.Random
 
 /** The DJ's no-repeat picking: kinds of set, facts and lines don't come back too soon. */
 class NoRepeatTest {

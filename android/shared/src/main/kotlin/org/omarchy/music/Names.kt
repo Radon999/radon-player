@@ -270,10 +270,8 @@ fun albumWithoutPart(album: String): String {
     return base.ifEmpty { album.trim() }
 }
 
-
 /** An EP: "EP" as a word in its name ("South - EP", "Ruby EP", "Remote EP (Deluxe)"). The desktop's is_ep. */
 fun isEp(album: String): Boolean = Regex("(?:^|[\\s(\\[-])EP\\b").containsMatchIn(album)
-
 
 private val LIVE_PART = Regex("\\s*[(\\[][^)\\]]*\\blive\\b[^)\\]]*[)\\]]|\\s+[-–—]\\s+[^-–—]*\\blive\\b.*$", RegexOption.IGNORE_CASE)
 

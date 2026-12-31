@@ -1,5 +1,7 @@
 package org.omarchy.music
 
+import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -12,9 +14,9 @@ import org.junit.Test
  *  length (it never says the song ended by itself: [end] does). Crossfade's second player is another of these. */
 class FakeEngine : Engine {
     class Load(val id: String, val uri: String, val startMs: Long)
-    val loads = java.util.concurrent.CopyOnWriteArrayList<Load>()
+    val loads = CopyOnWriteArrayList<Load>()
     /** The second players asked of this one (crossfade's ending song), and where each was to start. */
-    val tails = java.util.concurrent.CopyOnWriteArrayList<FakeEngine>()
+    val tails = CopyOnWriteArrayList<FakeEngine>()
     @Volatile var startedAt = 0L
     @Volatile var released = false
     @Volatile var loudest = 0f   // the loudest it was ever set
@@ -95,9 +97,9 @@ class PlaybackBehaviourTest {
     }
 
     private fun files(tag: String, n: Int = 3, album: String = ""): List<Track> {
-        val dir = java.io.File(Harness.ctx.filesDir, "songs-$tag").apply { mkdirs() }
+        val dir = File(Harness.ctx.filesDir, "songs-$tag").apply { mkdirs() }
         return (1..n).map { i ->
-            val f = java.io.File(dir, "$tag-$i.flac").apply { writeBytes(ByteArray(0)) }
+            val f = File(dir, "$tag-$i.flac").apply { writeBytes(ByteArray(0)) }
             Track("file-$tag-$i", "file", "Played $tag $i", "Band $tag", album = album, file = f.path)
         }
     }

@@ -1,5 +1,7 @@
 package org.omarchy.music
 
+import java.util.concurrent.ConcurrentHashMap
+
 /** Every song by its album too (the owner's rule: a play is a song's only when its title, its artist and its album are
  *  the song's). Imagine Dragons' "Yesterday" on Evolve and the other "Yesterday" from the It's Time EP sessions are two
  *  songs, each with its own plays; so are a song's single, its album's copy and a compilation's.
@@ -22,8 +24,8 @@ object PlaysApart {
 
     // Worked out once each and kept (a list's every row, and every comparison of a sort by plays, asks): each takes a few
     // regexes, and asked afresh every time they made long lists and playlists slow to open
-    private val albumKeys = java.util.concurrent.ConcurrentHashMap<String, String>()
-    private val keys = java.util.concurrent.ConcurrentHashMap<Triple<String, String, String>, Pair<String, String>>()
+    private val albumKeys = ConcurrentHashMap<String, String>()
+    private val keys = ConcurrentHashMap<Triple<String, String, String>, Pair<String, String>>()
 
     /** Words an album's name can have or leave out and stay the same album ("It's Time EP Sessions", "It's Time Sessions"). */
     private val FILLER = setOf("ep", "lp", "the", "a", "album", "record")

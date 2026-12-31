@@ -1,12 +1,12 @@
 package org.omarchy.music
 
+import java.io.ByteArrayOutputStream
+import java.io.File
+import kotlin.random.Random
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.ByteArrayOutputStream
-import java.io.File
-import kotlin.random.Random
 
 /** Cut: the start or end of a song's file taken off, the rest not touched. Each kind of file is made here by hand
  *  (a FLAC with its samples written plainly, an MP3 of numbered frames, a WAV), cut, and read back. */

@@ -1,10 +1,10 @@
 package org.omarchy.music
 
+import java.io.ByteArrayOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.ByteArrayOutputStream
 
 class FullCheckTest {
     private fun check(b: ByteArray) = FullCheck.check(b.inputStream())

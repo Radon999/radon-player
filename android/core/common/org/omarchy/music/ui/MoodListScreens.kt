@@ -23,21 +23,24 @@ import org.omarchy.music.MoodLists
 import org.omarchy.music.Moods
 import org.omarchy.music.Music
 import org.omarchy.music.Pin
+import org.omarchy.music.SortedLists
+import org.omarchy.music.Sync
 import org.omarchy.music.Track
+import org.omarchy.music.groupSorts
 import org.omarchy.music.sortGroups
 
 // ☰ › Mood lists: a playlist per mood, each with your songs in that mood as they were when it was made or last
 // refreshed (MoodLists). The list looks and works like Smart playlists (Select, Sort, list or grid); one opens like a playlist.
 
 /** The tab's sorts: the moods' own order, or any a list of lists has. */
-private val MOODLIST_SORTS = org.omarchy.music.groupSorts(withOrder = true, changed = true)
+private val MOODLIST_SORTS = groupSorts(withOrder = true, changed = true)
 private val MOODLIST_SORT_NAMES = mapOf("order" to "Mood order", "updated" to "Recently refreshed")
 
 private fun moodPin(mood: String) = Pin("mood", mood, mood)
 
 /** "Last refreshed 3 days ago", or "Not made yet". */
 private fun refreshedWords(mood: String): String = MoodLists.refreshed(mood).let { at ->
-    if (at <= 0) "Not made yet" else "Last refreshed " + org.omarchy.music.Sync.ago(at.toLong())
+    if (at <= 0) "Not made yet" else "Last refreshed " + Sync.ago(at.toLong())
 }
 
 /** A list's line under its name: "120 songs", or why it's empty. */
@@ -56,7 +59,7 @@ internal fun LazyListScope.moodLists(ui: Ui) {
     val all = Moods.ALL.map { it to MoodLists.songs(it) }
     val sort = sortNow("moodlists", MOODLIST_SORTS)
     val fitting = ShownGroups.of("moodlists", all) { { it.second } }.filter { fits(ui, it.first) }   // Show
-    val shown = org.omarchy.music.SortedLists.of("moodlists", fitting, sort, extra = MoodLists.version) { d -> sortGroups(fitting, sort, d) { (mood, songs) ->
+    val shown = SortedLists.of("moodlists", fitting, sort, extra = MoodLists.version) { d -> sortGroups(fitting, sort, d) { (mood, songs) ->
         GroupFacts(mood, songs = songs, updated = MoodLists.refreshed(mood)) } }.let { l -> ranked(ui, l) { it.first } }
     val picking = ui.pickingIn("moodlists")
     val picked = ui.albumsPicked

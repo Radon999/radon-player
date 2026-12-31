@@ -1,6 +1,7 @@
 package org.omarchy.music
 
 import org.omarchy.music.Music.TrashJob
+import org.omarchy.music.ui.DEVICE
 
 /** Copies of a song: telling that a song to download is one you have, what happens to your copy then (kept, asked
  *  about, or put away once the new one is in), songs going away for another in your playlists, queue and plays,
@@ -288,9 +289,9 @@ object Copies {
             fun st(t: Track) = state.getOrPut(t) { entryState(t) }
             val groups = playlistGroups(tracks, { st(it) * 100_000.0 + copyRank(it) }) { dupeKey(it) in no }
             groups to groups.flatten().associateWith { i -> val t = tracks[i]
-                when (st(t)) { 2 -> whereIs(t).ifEmpty { "On this ${org.omarchy.music.ui.DEVICE}" }; 1 -> "Streaming"
+                when (st(t)) { 2 -> whereIs(t).ifEmpty { "On this ${DEVICE}" }; 1 -> "Streaming"
                     else -> if (t.file?.let { BackupMerge.fileHere(it, platformName == "android") } == false) "The other device's file: not on this one"
-                        else "Not on this ${org.omarchy.music.ui.DEVICE} any more: can't be played" } }
+                        else "Not on this ${DEVICE} any more: can't be played" } }
         }) { res, err ->
             if (Music.playlistDupes !== look) return@bg   // closed, or looked again since
             Music.playlistDupes = PlaylistDupes(id, tracks, res?.first ?: emptyList(), res?.second ?: emptyMap())

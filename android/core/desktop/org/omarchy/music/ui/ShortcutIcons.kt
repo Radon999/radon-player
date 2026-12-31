@@ -1,6 +1,5 @@
 package org.omarchy.music.ui
 
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Canvas
@@ -13,14 +12,16 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.toSize
+import java.io.File
 import org.omarchy.music.Ctx
 import org.omarchy.music.DesktopWidgetRules
 import org.omarchy.music.Music
-import java.io.File
+import org.omarchy.music.SmartLists
 
 /** The pictures of the one-click shortcuts (their launchers, the Shortcuts widget's tiles): a rounded square in a colour
  *  of its own for what it does, with the app's own white icon on it (Wrapped's say which period too); a playlist's is its
@@ -64,7 +65,7 @@ object ShortcutIcons {
         val cover = if (kind.startsWith("playlist")) runCatching {
             val name = s.args.getOrNull(2)
             val p = (Music.lists.all() + Music.lists.smart()).firstOrNull { it.name == name }
-            val songs = p?.let { if (it.smart != null) org.omarchy.music.SmartLists.songs(it).orEmpty() else it.tracks }.orEmpty()
+            val songs = p?.let { if (it.smart != null) SmartLists.songs(it).orEmpty() else it.tracks }.orEmpty()
             songs.firstOrNull { it.thumb.isNotEmpty() || it.isFile }?.let { t -> kotlinx.coroutines.runBlocking { loadImage(artModel(t, SIZE), SIZE) } }
         }.getOrNull() else null
         val bmp = ImageBitmap(SIZE, SIZE)

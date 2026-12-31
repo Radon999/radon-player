@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.omarchy.music.Music
 import org.omarchy.music.SavedShareRules
 
 /** One saved card or clip: its file's name, where it is (the phone: its place in the Gallery; the PC: its path),
@@ -144,8 +145,8 @@ internal fun SavedShareDialog() {
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (SAVED_SHOW_IN_FOLDER) TextButton({ showSaved(s) }) { Text("Show in folder", color = C.muted) }
-                TextButton({ if (!openSaved(s)) org.omarchy.music.Music.toast("Couldn't open it") }) { Text("Open", color = C.muted) }
-                TextButton({ if (!shareSaved(s)) org.omarchy.music.Music.toast("Couldn't share it") }) { Text(SHARE_PICTURE, color = C.accent) }
+                TextButton({ if (!openSaved(s)) Music.toast("Couldn't open it") }) { Text("Open", color = C.muted) }
+                TextButton({ if (!shareSaved(s)) Music.toast("Couldn't share it") }) { Text(SHARE_PICTURE, color = C.accent) }
             }
         },
         dismissButton = { TextButton(close) { Text("Close", color = C.muted) } })

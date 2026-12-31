@@ -2,18 +2,19 @@ package org.omarchy.music
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.launch
 
 /** Where a new release is on the streaming services (Tidal, YouTube Music; never your files), for New releases:
  *  opening one, and a discovery playlist of its songs. [Music] keeps the names the screens call and hands on. */
 object ReleaseLookup {
     /** Releases found already, by [NewReleases.key]. */
-    private val found = java.util.concurrent.ConcurrentHashMap<String, Triple<String, Album?, List<Track>>>()
+    private val found = ConcurrentHashMap<String, Triple<String, Album?, List<Track>>>()
 
     /** A release's songs found already (an album's asked for once), by [NewReleases.key]: a second play is at once. */
-    private val songsOf = java.util.concurrent.ConcurrentHashMap<String, List<Track>>()
+    private val songsOf = ConcurrentHashMap<String, List<Track>>()
     /** Where each release looked up plays from, by [NewReleases.key]: "tidal", "ytm", or "none" (only on Deezer so far). */
-    private val whereOf = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val whereOf = ConcurrentHashMap<String, String>()
     /** Bumps as releases are looked up (the screens showing where each plays from follow it). */
     var version by androidx.compose.runtime.mutableIntStateOf(0)
         private set
@@ -26,7 +27,7 @@ object ReleaseLookup {
     // Kept between runs (release-where.txt: key, where, when): every start looked each release up again, a Tidal and a
     // YouTube Music search each, hundreds of them with Hide Deezer-only on. "Deezer only" is kept for half a day only
     // ([NewReleaseRules.whereKept]): a release reaches the services hours after Deezer lists it.
-    private val whenOf = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val whenOf = ConcurrentHashMap<String, Long>()
     @Volatile private var loaded = false
     @Volatile private var keeping = false
     private val file get() = java.io.File(Music.ctx.filesDir, "release-where.txt")
@@ -68,7 +69,7 @@ object ReleaseLookup {
     fun whereLabel(r: NewReleases.Release): String = NewReleaseRules.whereLabel(where(r))
 
     /** Why a release couldn't be found, in plain words, by [NewReleases.key] (see [whyNot]). */
-    private val why = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val why = ConcurrentHashMap<String, String>()
 
     /** In a test: what was found is forgotten. */
     internal fun forget() { found.clear(); songsOf.clear(); why.clear(); whereOf.clear(); whenOf.clear(); loaded = true }

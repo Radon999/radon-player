@@ -120,7 +120,6 @@ object SafeWrite {
         dir(ctx).listFiles()?.filter { it.isFile && it.path !in keep }.orEmpty()
     }
 
-    /** The copy written over your file, and your file then measured: it must be as long as the copy (once more if not). */
     /** A writer that changes a file where it is (a repair, a tag blanked in place, a WAV's own writer) takes its turn
      *  with every other: never while another write of the app's is under way. */
     fun <T> alone(key: String? = null, work: () -> T): T = synchronized(lock) {
@@ -130,6 +129,7 @@ object SafeWrite {
         try { work() } finally { writing = null }
     }
 
+    /** The copy written over your file, and your file then measured: it must be as long as the copy (once more if not). */
     private fun put(ctx: Ctx, key: String, copy: File) {
         writing = fileKey(key)
         try {

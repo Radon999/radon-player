@@ -1,9 +1,9 @@
 package org.omarchy.music
 
+import java.io.ByteArrayOutputStream
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.io.ByteArrayOutputStream
 
 class EmbeddedArtTest {
     private val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 1, 2, 3, 0xFF.toByte(), 0xD9.toByte())

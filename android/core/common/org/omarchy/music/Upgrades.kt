@@ -4,8 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
-import kotlinx.serialization.json.JsonElement
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
 
 /** Better copies of what you have: Upgrade (your own files for Tidal's FLAC where it's better), Downloads' Upgrade
  *  (the downloads that came from YouTube got again from Tidal), and Downloads' Refresh. [Downloader] does the
@@ -67,9 +67,6 @@ object Upgrades {
     /** Whether Download new copies can get t again: one of the app's downloads, or a file of yours Upgrade can swap. */
     fun canGetAgain(t: Track) = Music.lib.has(t.id) || upgradable(t)
 
-    /** Storage and damaged files' Download new copies. The app's own downloads among them are got again under the same
-     *  song ([Downloader.again]); your own files go through Upgrade, forced (every one Tidal has), which bins the
-     *  damaged file once its new copy is here and you say yes. */
     /** What a damaged song would be replaced with: the Tidal song itself (saved as it is when you go on), how it
      *  reads, and in what it differs from yours. */
     class Planned(val match: JsonElement, val track: Track, val info: String, val differs: List<String>)
@@ -106,6 +103,9 @@ object Upgrades {
         }
     }
 
+    /** Storage and damaged files' Download new copies. The app's own downloads among them are got again under the same
+     *  song ([Downloader.again]); your own files go through Upgrade, forced (every one Tidal has), which bins the
+     *  damaged file once its new copy is here and you say yes. */
     fun damaged(tracks: List<Track>, picks: Map<String, JsonElement> = emptyMap()) {
         if (Music.upgrading != null) return
         val lib = Music.lib

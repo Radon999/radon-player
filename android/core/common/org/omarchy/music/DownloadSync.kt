@@ -1,13 +1,13 @@
 package org.omarchy.music
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import java.io.File
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.builtins.serializer
-import java.io.File
-import kotlinx.serialization.Serializable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
 
 /** Sync's downloads: each device sends the songs it has downloaded, and the other downloads the ones it hasn't got
  *  (from the service, as any download: tagged, its cover, in My music). Each song is only ever taken once: one you

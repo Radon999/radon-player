@@ -10,7 +10,10 @@ import android.graphics.Bitmap
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
+import android.widget.Toast
 import androidx.core.graphics.drawable.toBitmap
+import java.time.LocalDate
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -34,7 +37,7 @@ class ReleasesWidget : AppWidgetProvider() {
                     "later" -> later(ctx.applicationContext, key, goAsync())
                     "disc" -> runCatching { ctx.startActivity(Intent(ctx, MainActivity::class.java).setAction("org.omarchy.music.OPEN_PLACE")
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(HomeWidgets.OPEN, "releasedisc:$key")) }
-                        .onFailure { android.widget.Toast.makeText(ctx, "Open Radon Player › New releases to make a discovery playlist", android.widget.Toast.LENGTH_LONG).show() }
+                        .onFailure { Toast.makeText(ctx, "Open Radon Player › New releases to make a discovery playlist", Toast.LENGTH_LONG).show() }
                     else -> WidgetStart.request(ctx, "release:$key")
                 } }
             NEW_DAY -> { Music.init(ctx); update(ctx, rows = true) }
@@ -50,7 +53,7 @@ class ReleasesWidget : AppWidgetProvider() {
          *  given when it was closed) and put on Listen later, without opening the app; a note says how it went. */
         private fun later(ctx: Context, key: String, pending: android.content.BroadcastReceiver.PendingResult?) {
             Music.init(ctx)
-            fun note(text: String) = android.widget.Toast.makeText(ctx, text, android.widget.Toast.LENGTH_LONG).show()
+            fun note(text: String) = Toast.makeText(ctx, text, Toast.LENGTH_LONG).show()
             val r = find(key)
             if (r == null) { note("That release isn't in New releases any more"); pending?.finish(); return }
             note("Finding “${r.title}”…")
@@ -79,8 +82,8 @@ class ReleasesWidget : AppWidgetProvider() {
         private val KINDS = mapOf("single" to "Single", "ep" to "EP")
 
         /** The covers, by address, once they're in (fetched off the list's own thread: [fetchCovers]). */
-        private val covers = java.util.concurrent.ConcurrentHashMap<String, Bitmap>()
-        private val fetching = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
+        private val covers = ConcurrentHashMap<String, Bitmap>()
+        private val fetching = java.util.Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
         /** The day the rows' "Today" and "Yesterday" were written for. */
         @Volatile private var rowsDay = ""
 
@@ -90,7 +93,7 @@ class ReleasesWidget : AppWidgetProvider() {
         /** The newest ones, each once, the latest first. */
         fun newest(): List<NewReleases.Release> {
             val days = NewReleases.RANGES[period()]
-            val since = days?.let { java.time.LocalDate.now().minusDays(it).toString() }
+            val since = days?.let { LocalDate.now().minusDays(it).toString() }
             // (Hide Deezer-only, as the app's New releases has it: only the ones you can play)
             val favs = Prefs.on(FAV_KEY)
             return PhoneWidgetRules.newest(all().filter { (since == null || it.date.take(10) >= since) && NewReleases.shown(it) &&
@@ -101,13 +104,13 @@ class ReleasesWidget : AppWidgetProvider() {
         fun find(key: String): NewReleases.Release? = all().firstOrNull { NewReleases.key(it) == key }
 
         fun sub(r: NewReleases.Release): String = listOfNotNull(r.artist.takeIf { it.isNotEmpty() }, KINDS[r.type],
-            PhoneWidgetRules.released(r.date, java.time.LocalDate.now()).takeIf { it.isNotEmpty() },
+            PhoneWidgetRules.released(r.date, LocalDate.now()).takeIf { it.isNotEmpty() },
             ReleaseLookup.whereLabel(r).takeIf { it.isNotEmpty() }).joinToString(" · ")   // where it plays from, as in the app
 
         fun cover(url: String): Bitmap? = covers[url]
 
         /** (the music's service, as you unlock the phone) A new day since the rows were written: written again. */
-        fun newDay(ctx: Context) { if (rowsDay.isNotEmpty() && rowsDay != java.time.LocalDate.now().toString()) update(ctx, rows = true) }
+        fun newDay(ctx: Context) { if (rowsDay.isNotEmpty() && rowsDay != LocalDate.now().toString()) update(ctx, rows = true) }
 
         private var waited = false
 
@@ -131,7 +134,7 @@ class ReleasesWidget : AppWidgetProvider() {
             @Suppress("DEPRECATION") v.setRemoteAdapter(R.id.wr_list, Intent(ctx, ReleasesWidgetRows::class.java))
             v.setPendingIntentTemplate(R.id.wr_list, PendingIntent.getBroadcast(ctx, 0, Intent(ctx, ReleasesWidget::class.java).setAction(PLAY),
                 PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-            if (rows) rowsDay = java.time.LocalDate.now().toString()
+            if (rows) rowsDay = LocalDate.now().toString()
             runCatching {
                 val mgr = AppWidgetManager.getInstance(ctx)
                 mgr.updateAppWidget(ids, v)
@@ -184,7 +187,7 @@ class ReleasesWidget : AppWidgetProvider() {
 
         /** Just after midnight, the next time the phone is awake anyway (an alarm that doesn't wake it): the days told again. */
         private fun afterMidnight(ctx: Context) {
-            val at = java.time.LocalDate.now().plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() + 60_000L
+            val at = LocalDate.now().plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() + 60_000L
             val pi = PendingIntent.getBroadcast(ctx, 0, Intent(ctx, ReleasesWidget::class.java).setAction(NEW_DAY),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             runCatching { ctx.getSystemService(AlarmManager::class.java).set(AlarmManager.RTC, at, pi) }

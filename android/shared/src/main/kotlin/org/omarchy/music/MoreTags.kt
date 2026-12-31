@@ -3,6 +3,7 @@ package org.omarchy.music
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.RandomAccessFile
+import java.util.Base64
 import org.omarchy.music.TagBytes.be32 as be
 
 /** The tags of the song files the tag library has no way into, read and written by hand (9.0.5, the owner's: every kind
@@ -49,7 +50,7 @@ object MoreTags {
     fun picture(f: File): ByteArray? = runCatching {
         when (kind(f)) {
             Kind.OPUS -> comments(f).list.firstOrNull { it.startsWith("METADATA_BLOCK_PICTURE=", true) }?.substringAfter('=')?.let { p ->
-                val b = java.util.Base64.getDecoder().decode(p.trim())
+                val b = Base64.getDecoder().decode(p.trim())
                 var i = 4; i += 4 + be(b, i); i += 4 + be(b, i); i += 16
                 b.copyOfRange(i + 4, i + 4 + be(b, i)).takeIf { it.isNotEmpty() } }
             Kind.AAC -> id3(f)?.first?.frames?.firstOrNull { it.first == "APIC" }?.let { apic(it.third) }
@@ -125,7 +126,7 @@ object MoreTags {
         }
         if (jpeg != null) {
             list.removeAll { name(it) in setOf("METADATA_BLOCK_PICTURE", "COVERART", "COVERARTMIME") }
-            if (jpeg.isNotEmpty()) list += "METADATA_BLOCK_PICTURE=" + java.util.Base64.getEncoder().encodeToString(OggOpus.pictureBlock(jpeg))
+            if (jpeg.isNotEmpty()) list += "METADATA_BLOCK_PICTURE=" + Base64.getEncoder().encodeToString(OggOpus.pictureBlock(jpeg))
         }
         val packet = ByteArrayOutputStream().apply {
             write("OpusTags".toByteArray()); write(le4(c.vendor.size)); write(c.vendor); write(le4(list.size))

@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.io.File
+import java.time.Instant
 
 /** Repeats ([RepeatLoopRules]): each time a song plays again by itself with Repeat one on, kept in a file of this
  *  device's (repeats.json, beside the app's other data), with the repeats your imported history and scrobbles show
@@ -29,7 +30,7 @@ object RepeatLoops {
     }
 
     private val zone get() = java.time.ZoneId.systemDefault()
-    private fun day(at: Long = System.currentTimeMillis()): String = java.time.Instant.ofEpochMilli(at).atZone(zone).toLocalDate().toString()
+    private fun day(at: Long = System.currentTimeMillis()): String = Instant.ofEpochMilli(at).atZone(zone).toLocalDate().toString()
     /** The day a number of days ago, as the counts keep days ("": ever). */
     fun since(days: Int): String = if (days <= 0) "" else day(System.currentTimeMillis() - (days - 1) * 86_400_000L)
 
@@ -43,7 +44,7 @@ object RepeatLoops {
     fun again(t: Track): Remark? = runCatching {
         val before = of(t)
         val now = System.currentTimeMillis()
-        val s = RepeatLoopRules.add(saved(), t, day(now), now, java.time.Instant.ofEpochMilli(now).atZone(zone).hour, before?.best ?: 0)
+        val s = RepeatLoopRules.add(saved(), t, day(now), now, Instant.ofEpochMilli(now).atZone(zone).hour, before?.best ?: 0)
         keep(s); version++
         val total = (before?.n ?: 0) + 1
         RepeatFactsRules.remark(s.run, total, s.record, Prefs.on(NUDGE, true))?.let { Remark(it, s.run, total, maxOf(before?.best ?: 0, s.run)) }
@@ -120,7 +121,7 @@ object RepeatLoops {
                 runCatching { Music.plays.items.values.toList().flatMap { e -> e.at.map { RepeatFactsRules.Play(e.track.title, e.track.artist, it, album = e.track.album) } }.sortedBy { it.t } }.getOrDefault(emptyList()),
             ).filter { it.isNotEmpty() }
             val before = saved().since.ifEmpty { day() }
-            val (songs, hours) = RepeatLoopRules.fromHistory(sources, { day(it * 1000) }, { java.time.Instant.ofEpochSecond(it).atZone(zone).hour }, before, SongsApart.fresh())
+            val (songs, hours) = RepeatLoopRules.fromHistory(sources, { day(it * 1000) }, { Instant.ofEpochSecond(it).atZone(zone).hour }, before, SongsApart.fresh())
             val s = saved()
             // the hours counted here (from the day counting began) stay; the history's are for the months before
             val mine = s.hours.filterKeys { it.take(7) >= before.take(7) }

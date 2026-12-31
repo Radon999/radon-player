@@ -1,12 +1,11 @@
 package org.omarchy.music
 
+import java.net.URLDecoder
 import kotlinx.serialization.json.JsonElement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.IOException
-import java.net.URLDecoder
 
 class PicturesTest {
     private val geniusArtists = """{"response":{"sections":[{"hits":[

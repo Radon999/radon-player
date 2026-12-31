@@ -10,20 +10,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -35,9 +38,9 @@ import androidx.compose.ui.unit.sp
 /** A round tick: filled in the accent when on. */
 @Composable
 fun Tick(on: Boolean, modifier: Modifier = Modifier) {
-    androidx.compose.foundation.layout.Box(modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape)
+    Box(modifier.size(24.dp).clip(CircleShape)
         .background(if (on) C.accent else C.light)
-        .then(if (on) Modifier else Modifier.border(1.5.dp, C.muted, androidx.compose.foundation.shape.CircleShape)),
+        .then(if (on) Modifier else Modifier.border(1.5.dp, C.muted, CircleShape)),
         contentAlignment = Alignment.Center) {
         if (on) Icon(Ico.CHECK, C.darker, 16.dp)
     }
@@ -46,7 +49,7 @@ fun Tick(on: Boolean, modifier: Modifier = Modifier) {
 /** A small mark: FLAC, ✓, a quality. */
 @Composable
 fun Badge(text: String, on: Boolean = true) {
-    Text(text, style = T.time.copy(color = if (on) C.accent else C.muted, fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+    Text(text, style = T.time.copy(color = if (on) C.accent else C.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold),
         modifier = Modifier.border(1.dp, (if (on) C.accent else C.muted).copy(alpha = 0.55f), R.small).padding(horizontal = 5.dp, vertical = 1.dp))
 }
 
@@ -62,7 +65,7 @@ fun RowLine(modifier: Modifier = Modifier) {
     if (th.line <= 0f) return
     if (th.dashed) androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(th.lineWidth)) {
         val y = size.height / 2f
-        drawLine(C.line, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y),
+        drawLine(C.line, Offset(0f, y), Offset(size.width, y),
             strokeWidth = size.height.coerceAtLeast(1f),
             pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
     } else androidx.compose.material3.HorizontalDivider(thickness = th.lineWidth, color = C.line, modifier = modifier)
@@ -79,7 +82,7 @@ fun BackRow(text: String, onClick: () -> Unit) {
 
 @Composable
 fun ActionRow(text: String, onClick: () -> Unit) {
-    Text(text, style = T.body.copy(color = C.accent, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+    Text(text, style = T.body.copy(color = C.accent, fontWeight = FontWeight.Medium),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp).clip(R.card).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 13.dp))
 }
 
@@ -105,13 +108,12 @@ fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
 @Composable
 fun Pill(text: String, quiet: Boolean = false, onClick: () -> Unit) {
     Text(text, style = T.tab.copy(color = if (quiet) C.fg else if (C.isLight) C.light else C.darker,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+        fontWeight = FontWeight.SemiBold),
         modifier = Modifier.clip(R.pill)
             .background(if (quiet) C.fg.copy(alpha = 0.07f) else C.accent)
             .themeBorder(1.dp, if (quiet) C.line else C.accent, R.pill)
             .clickable(onClick = onClick).padding(horizontal = Themes.pad(14.dp), vertical = Themes.pad(7.dp)))
 }
-
 
 /** A round icon button. */
 @Composable
@@ -126,7 +128,6 @@ val DESC = mapOf(Ico.MENU to "Menu", Ico.SEARCH to "Search", Ico.BACK to "Back",
     Ico.SHUFFLE to "Shuffle", Ico.REPEAT to "Repeat", Ico.REPEAT_ONE to "Repeat one", Ico.CLOSE to "Close",
     Ico.SETTINGS to "Settings", Ico.EQ to "Equalizer", Ico.MIC to "Speak",
     Ico.BLUETOOTH_OFF to "Ignore Bluetooth devices", Ico.BELL to "New for you")
-
 
 @Composable
 fun Field(value: String, hint: String, password: Boolean = false, multiLine: Boolean = false, onChange: (String) -> Unit) {

@@ -1,8 +1,9 @@
 package org.omarchy.music
 
-import org.junit.Test
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class MoodExampleRulesTest {
     private val r = MoodExampleRules
@@ -38,7 +39,7 @@ class MoodExampleRulesTest {
     @Test fun theyGoAcrossWithSync() = assertTrue(MoodExampleRules.PREF in SyncRules.LINE_SWITCHES)
 
     @Test fun theShippedCopyMatchesTheFile() {
-        val file = java.io.File("../../docs/mood-examples.tsv").takeIf { it.exists() } ?: java.io.File("../docs/mood-examples.tsv")
+        val file = File("../../docs/mood-examples.tsv").takeIf { it.exists() } ?: File("../docs/mood-examples.tsv")
         assertEquals(file.readText(), MoodExamplesShipped.TEXT)
         assertTrue(r.all(MoodExamplesShipped.TEXT).size >= 80)
     }

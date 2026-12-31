@@ -38,6 +38,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
+import java.awt.Window
+import org.omarchy.music.SimplisticRules
+import org.omarchy.music.logWarn
 
 /** (9.1) The PC's main window while Simplistic mode or the Simple look is on and the window is see-through (Windows and macOS): a window the
  *  desktop shows through can't have the system's own title bar, so the app draws one: drag it to move the window, twice
@@ -50,7 +53,7 @@ object GlassWindow {
     /** Where the window was before it filled the screen (null: it doesn't). */
     private var before by mutableStateOf<java.awt.Rectangle?>(null)
     val full: Boolean get() = before != null
-    fun fill(w: java.awt.Window) {
+    fun fill(w: Window) {
         val b = before
         if (b != null) { before = null; w.bounds = b; return }
         before = w.bounds
@@ -63,14 +66,14 @@ object GlassWindow {
     fun leave(state: WindowState) { if (before != null) { before = null; state.placement = WindowPlacement.Maximized } }
 
     /** Windows: a click on its taskbar button minimizes it, as any window (without a title bar it isn't told it can). */
-    fun taskbar(w: java.awt.Window) {
+    fun taskbar(w: Window) {
         if (!System.getProperty("os.name").lowercase().contains("win")) return
         runCatching {
             val u = com.sun.jna.platform.win32.User32.INSTANCE
             val hwnd = com.sun.jna.platform.win32.WinDef.HWND(com.sun.jna.Native.getWindowPointer(w) ?: return)
             val gwl = com.sun.jna.platform.win32.WinUser.GWL_STYLE
             u.SetWindowLong(hwnd, gwl, u.GetWindowLong(hwnd, gwl) or 0x00020000 /* WS_MINIMIZEBOX */ or 0x00080000 /* WS_SYSMENU */)
-        }.onFailure { org.omarchy.music.logWarn("the see-through window's taskbar button", it) }
+        }.onFailure { logWarn("the see-through window's taskbar button", it) }
     }
 }
 
@@ -85,7 +88,7 @@ fun FrameWindowScope.GlassFrame(state: WindowState, close: () -> Unit, content: 
     val full = GlassWindow.full
     val shape = RoundedCornerShape(if (full) 0.dp else 12.dp)
     val barPx = with(LocalDensity.current) { BAR.toPx() }
-    CompositionLocalProvider(LocalSolid provides org.omarchy.music.SimplisticRules.solid(Simplistic.seeAmount)) {
+    CompositionLocalProvider(LocalSolid provides SimplisticRules.solid(Simplistic.seeAmount)) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().clip(shape)) {
             val below = (constraints.maxHeight - barPx).coerceAtLeast(0f)
             Column(Modifier.fillMaxSize()) {

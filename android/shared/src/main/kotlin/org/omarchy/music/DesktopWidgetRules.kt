@@ -1,5 +1,13 @@
 package org.omarchy.music
 
+import java.time.Instant
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
 /** The PC's widgets and its one-click shortcuts, in rules that need no window: which widgets there are, how each one's
  *  place is kept, how a playlist or a pin is found from the words of a command, and what goes into a shortcut's file
  *  (a Linux desktop entry, a Windows shortcut made by PowerShell). */
@@ -106,14 +114,14 @@ object DesktopWidgetRules {
 
     /** "Saved today 9:41 PM · 7 widgets" (yesterday, or the date). */
     fun savedLabel(saved: Long, now: Long, zone: java.time.ZoneId, widgets: Int): String {
-        val at = java.time.Instant.ofEpochMilli(saved).atZone(zone)
-        val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        val at = Instant.ofEpochMilli(saved).atZone(zone)
+        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
         val day = when (at.toLocalDate()) {
             today -> "today"
             today.minusDays(1) -> "yesterday"
-            else -> at.format(java.time.format.DateTimeFormatter.ofPattern(if (at.year == today.year) "MMM d" else "MMM d, yyyy", java.util.Locale.ENGLISH))
+            else -> at.format(DateTimeFormatter.ofPattern(if (at.year == today.year) "MMM d" else "MMM d, yyyy", Locale.ENGLISH))
         }
-        val time = at.format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH))
+        val time = at.format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
         return "Saved $day $time · $widgets widget${if (widgets != 1) "s" else ""}"
     }
 
@@ -244,10 +252,10 @@ object DesktopWidgetRules {
 
     /** When a release came out, said as a person would: Today, Yesterday, 3 days ago, Last week, 5 weeks ago, then the
      *  date (with its year when it isn't this year's); one still to come: "Out Dec 4". Anything not a date: as it is. */
-    fun whenOut(date: String, today: java.time.LocalDate): String {
-        val d = runCatching { java.time.LocalDate.parse(date.trim().take(10)) }.getOrNull() ?: return date
+    fun whenOut(date: String, today: LocalDate): String {
+        val d = runCatching { LocalDate.parse(date.trim().take(10)) }.getOrNull() ?: return date
         val days = java.time.temporal.ChronoUnit.DAYS.between(d, today)
-        val month = d.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH)
+        val month = d.month.getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH)
         val shown = "$month ${d.dayOfMonth}" + if (d.year != today.year) ", ${d.year}" else ""
         return when {
             days < 0 -> "Out $shown"
@@ -465,26 +473,26 @@ object DesktopWidgetRules {
             fun holds(px: Int, py: Int) = px >= x - 40 && px < x + logicalW && py >= y - 40 && py < y + logicalH
         }
 
-        private fun json(text: String) = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(text) as kotlinx.serialization.json.JsonArray }.getOrNull()
-        private fun kotlinx.serialization.json.JsonElement?.int() = (this as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()?.toInt()
-        private fun kotlinx.serialization.json.JsonElement?.str() = (this as? kotlinx.serialization.json.JsonPrimitive)?.content
-        private fun kotlinx.serialization.json.JsonElement?.arr() = this as? kotlinx.serialization.json.JsonArray
+        private fun json(text: String) = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(text) as JsonArray }.getOrNull()
+        private fun kotlinx.serialization.json.JsonElement?.int() = (this as? JsonPrimitive)?.content?.toDoubleOrNull()?.toInt()
+        private fun kotlinx.serialization.json.JsonElement?.str() = (this as? JsonPrimitive)?.content
+        private fun kotlinx.serialization.json.JsonElement?.arr() = this as? JsonArray
 
         fun clients(text: String): List<Client> = json(text).orEmpty().mapNotNull { e ->
-            val o = e as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+            val o = e as? JsonObject ?: return@mapNotNull null
             val at = o["at"].arr(); val size = o["size"].arr()
             Client(o["address"].str() ?: return@mapNotNull null, o["pid"].int()?.toLong() ?: -1, o["title"].str().orEmpty(),
                 at?.getOrNull(0).int() ?: 0, at?.getOrNull(1).int() ?: 0, size?.getOrNull(0).int() ?: 0, size?.getOrNull(1).int() ?: 0,
                 o["monitor"].int() ?: -1, o["floating"].str() == "true", o["pinned"].str() == "true",
-                (o["workspace"] as? kotlinx.serialization.json.JsonObject)?.get("name").str().orEmpty())
+                (o["workspace"] as? JsonObject)?.get("name").str().orEmpty())
         }
 
         fun monitors(text: String): List<Monitor> = json(text).orEmpty().mapNotNull { e ->
-            val o = e as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+            val o = e as? JsonObject ?: return@mapNotNull null
             Monitor(o["id"].int() ?: return@mapNotNull null, o["x"].int() ?: 0, o["y"].int() ?: 0, o["width"].int() ?: 0, o["height"].int() ?: 0,
                 (o["scale"].str()?.toDoubleOrNull() ?: 1.0).takeIf { it > 0 } ?: 1.0, o["focused"].str() == "true",
                 o["reserved"].arr()?.map { it.int() ?: 0 }?.takeIf { it.size == 4 } ?: listOf(0, 0, 0, 0), o["name"].str().orEmpty(),
-                (o["activeWorkspace"] as? kotlinx.serialization.json.JsonObject)?.get("name").str().orEmpty())
+                (o["activeWorkspace"] as? JsonObject)?.get("name").str().orEmpty())
         }
 
         /** Our window of that title (the installed app's widgets, in another process, have the same titles). */

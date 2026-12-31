@@ -2,6 +2,7 @@ package org.omarchy.music
 
 import android.content.ContentProvider
 import android.content.ContentValues
+import android.content.Context
 import android.database.Cursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -34,13 +35,13 @@ class ArtProvider : ContentProvider() {
         // "img": a cover from the web as the app keeps it (CoverCache). Without it, a streamed song's cover was handed
         // to the car as a file address, which the car can't open: streamed songs had no cover in Android Auto.
         private val PICTURES = setOf("jpg", "jpeg", "png", "webp", "img")
-        private fun roots(ctx: android.content.Context) = listOfNotNull(ctx.filesDir, ctx.cacheDir, ctx.externalCacheDir, ctx.getExternalFilesDir(null))
+        private fun roots(ctx: Context) = listOfNotNull(ctx.filesDir, ctx.cacheDir, ctx.externalCacheDir, ctx.getExternalFilesDir(null))
             .map { it.canonicalFile }
-        private fun allowed(ctx: android.content.Context, f: File) =
+        private fun allowed(ctx: Context, f: File) =
             f.extension.lowercase() in PICTURES && roots(ctx).any { r -> f.path.startsWith(r.path + File.separator) }
 
         /** A cover's address for outside the app: content:// for a picture in the app's folders, else as it was. */
-        fun uri(ctx: android.content.Context, art: String?): Uri? {
+        fun uri(ctx: Context, art: String?): Uri? {
             if (art.isNullOrEmpty()) return null
             if (!art.startsWith("/")) return Uri.parse(art)
             val f = runCatching { File(art).canonicalFile }.getOrNull() ?: return Uri.fromFile(File(art))

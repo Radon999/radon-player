@@ -9,11 +9,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
-import org.omarchy.music.WindRules
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import org.omarchy.music.WindRules
 
 /** 8.0: places. Each is a whole view along the bottom of the window (a beach with the waves coming up it, a city at
  *  night, a waterfall, a harbour…), made for the presets and scenes of 8.0. They take their colours from the look

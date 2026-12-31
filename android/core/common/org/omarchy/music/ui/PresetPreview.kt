@@ -7,8 +7,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import org.omarchy.music.Music
+import org.omarchy.music.Track
 
 /** What a Personalization preset looks like, in live screens to swipe through ([PreviewPager]): Now playing (its look, effects and
  *  visualizer, both of Dual's), My music and Albums in its look, theme and layout, three slides of Wrapped in its
@@ -44,25 +46,24 @@ fun PresetPreview(key: String) {
 /** A preset's lyrics card, with sample words (and the playing song's name and cover, when one plays). */
 @Composable
 internal fun PresetCard(card: String) {
-    val song = Music.current() ?: org.omarchy.music.Track("sample", title = "Song title", artist = "Artist")
+    val song = Music.current() ?: Track("sample", title = "Song title", artist = "Artist")
     val style = LyricsCards.of(card)
     LaterPicture("preset-card|$card|${song.id}|${Music.look}|${style.hashCode()}|${Music.coverRgb}|${CoverColour.rgb}|${Vibrancy.amount}|${C.fx}|${CardVis.stamp()}", Modifier.size(169.dp, 300.dp).clip(RoundedCornerShape(12.dp)), "Lyrics card") {
         lyricsCard(listOf("Your words go here", "on the card you share", "in this preset's style"), song, style, card == LyricsCards.NOW) }
 }
 
-
 // ---- (8.2.1) a card's picture in a menu, made off the screen's own thread ----
 // A card is painted whole (1080×1920, its cover read from the file, its effects drawn): done while the menu was being
 // drawn, every card the pointer came to held the screen for a moment (the stutter in the lyrics card's Style menu).
-private val laterPictures = object : LinkedHashMap<String, androidx.compose.ui.graphics.ImageBitmap>(8, 0.75f, true) {
-    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, androidx.compose.ui.graphics.ImageBitmap>?) = size > 4 }
+private val laterPictures = object : LinkedHashMap<String, ImageBitmap>(8, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?) = size > 4 }
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 private val onePainter = kotlinx.coroutines.Dispatchers.Default.limitedParallelism(1)
 
 /** A picture that takes a moment to make: its place is kept (the last few made are kept ready), and it appears when
  *  it is done. id: everything it is made from (another id: another picture). */
 @Composable
-internal fun LaterPicture(id: String, modifier: Modifier, desc: String? = null, make: () -> androidx.compose.ui.graphics.ImageBitmap) {
+internal fun LaterPicture(id: String, modifier: Modifier, desc: String? = null, make: () -> ImageBitmap) {
     val shown = androidx.compose.runtime.produceState(synchronized(laterPictures) { laterPictures[id] }, id) {
         val had = synchronized(laterPictures) { laterPictures[id] }
         value = had ?: kotlinx.coroutines.withContext(onePainter) { runCatching { make() }.getOrNull() }

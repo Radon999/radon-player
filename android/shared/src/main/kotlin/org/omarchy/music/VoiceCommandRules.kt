@@ -322,8 +322,6 @@ object VoiceCommandRules {
         r("${MORE}more (.+)", "ask_more") { m -> more(g(m, 1), by = false) },
     )
 
-    /** What was said, as a command; "ask" (a: what was asked for) when it's a request for music the DJ looks for (an
-     *  artist, a genre, a decade, a vibe), "unknown" otherwise. */
     /** Which of names (playlists) what was said means: the same words first, then a name holding every word said (the
      *  shortest), then the one sharing most of them (at least half); null if none. "road trip" finds "Road Trip 2024". */
     fun bestName(said: String, names: List<String>): Int? {
@@ -355,6 +353,8 @@ object VoiceCommandRules {
         return bestName(t, artists)
     }
 
+    /** What was said, as a command; "ask" (a: what was asked for) when it's a request for music the DJ looks for (an
+     *  artist, a genre, a decade, a vibe), "unknown" otherwise. */
     fun parse(said: String): Cmd {
         // "Add <song> by <artist> next" (as the DJ's question already takes it)
         val t = clean(said)

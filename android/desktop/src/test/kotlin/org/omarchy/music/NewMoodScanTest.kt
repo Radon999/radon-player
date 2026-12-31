@@ -1,11 +1,12 @@
 package org.omarchy.music
 
+import java.io.File
+import kotlinx.serialization.builtins.ListSerializer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume
 import org.junit.Test
-import java.io.File
 
 /** (The owner's, 30 Dec 2026) The new mood scan on real files: a song heard before it is heard once more by Scan moods, with
  *  nothing reset and its words' reading kept; one with an example is left alone; and what the main device isn't sure of is
@@ -21,8 +22,8 @@ class NewMoodScanTest {
     private val reading = LyricsReading(mood = "Sad", confidence = 0.9, by = "ai", valence = -0.7, energy = 0.2, scores = mapOf("Sad" to 0.9)).tag()
     private fun sent(t: Track, unsure: String = "") = MoodBackupSong(t.title, t.artist, t.album, t.duration, listOf("Happy", "Energetic"), 0.4, full = true,
         sound = SoundFeatures(loud = -12.0, range = 6.0, bpm = 100.0, beat = 0.3, bright = 1500.0, onsets = 2.0), lyrics = reading, unsure = unsure)
-    private fun text(l: List<MoodBackupSong>) = JSON.encodeToString(kotlinx.serialization.builtins.ListSerializer(MoodBackupSong.serializer()), l)
-    private fun kept(t: Track) = JSON.decodeFromString(kotlinx.serialization.builtins.ListSerializer(MoodBackupSong.serializer()), Moods.backup(true)).first { it.title == t.title }
+    private fun text(l: List<MoodBackupSong>) = JSON.encodeToString(ListSerializer(MoodBackupSong.serializer()), l)
+    private fun kept(t: Track) = JSON.decodeFromString(ListSerializer(MoodBackupSong.serializer()), Moods.backup(true)).first { it.title == t.title }
 
     @Test fun songsHeardBeforeAreHeardOnceMoreAndNothingElse() {
         Assume.assumeTrue(ffmpeg("-version"))

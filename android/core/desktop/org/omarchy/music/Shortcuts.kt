@@ -1,8 +1,10 @@
 package org.omarchy.music
 
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.io.File
+import org.omarchy.music.ui.DesktopWidgets
+import org.omarchy.music.ui.ShortcutIcons
 
 /** Make desktop shortcuts… (Settings › General, the PC): one-click shortcuts that start the app with a command, so one
  *  click plays a playlist, starts the DJ or opens Wrapped. The app hands the command to the one already running
@@ -55,14 +57,14 @@ object Shortcuts {
                 else "Couldn't: only the installed app can make shortcuts"
             val dirs = listOfNotNull(if (menu) linuxMenu() else null, if (onDesktop) linuxDesktop() else null)
             val fallback = linuxIcon(exe)
-            val icons = list.associate { it.key to (org.omarchy.music.ui.ShortcutIcons.png(it, fresh = true)?.path ?: fallback) }
+            val icons = list.associate { it.key to (ShortcutIcons.png(it, fresh = true)?.path ?: fallback) }
             return if (writeLinux(exe, list, dirs) { icons[it.key] } == list.size * dirs.size) "Made $what on $where"
                 else "Couldn't make them all: check the folders can be written to"
         }
         if (windows) {
             val exe = Startup.exe() ?: return "Couldn't: only the installed app can make shortcuts"
             val folders = listOfNotNull(if (menu) WIN_MENU else null, if (onDesktop) WIN_DESKTOP else null)
-            val icons = list.mapNotNull { s -> org.omarchy.music.ui.ShortcutIcons.ico(s, fresh = true)?.let { s.key to it.path } }.toMap()
+            val icons = list.mapNotNull { s -> ShortcutIcons.ico(s, fresh = true)?.let { s.key to it.path } }.toMap()
             return if (Startup.ps(DesktopWidgetRules.windowsScript(exe, list, folders, icons))) "Made $what on $where" else "Windows didn't make them"
         }
         return "Shortcuts are made on Windows and Linux"
@@ -72,7 +74,7 @@ object Shortcuts {
     private fun keep(list: List<DesktopWidgetRules.Shortcut>, open: Boolean) {
         Music.scope.launch(Dispatchers.Main) {
             Prefs.setText(LIST, DesktopWidgetRules.encodeList(DesktopWidgetRules.merged(made(), list)))
-            if (open) org.omarchy.music.ui.DesktopWidgets.open("shortcuts", true)
+            if (open) DesktopWidgets.open("shortcuts", true)
         }
     }
 
@@ -142,7 +144,7 @@ object Shortcuts {
             val missing = toPin.filter { !File(linuxMenu(), DesktopWidgetRules.linuxFile(it)).isFile }
             if (missing.isNotEmpty()) {
                 val exe = Startup.linuxExe() ?: return "Couldn't: only the installed app can put shortcuts on the taskbar"
-                writeLinux(exe, missing, listOf(linuxMenu())) { org.omarchy.music.ui.ShortcutIcons.png(it, fresh = true)?.path ?: linuxIcon(exe) }
+                writeLinux(exe, missing, listOf(linuxMenu())) { ShortcutIcons.png(it, fresh = true)?.path ?: linuxIcon(exe) }
                 keep(missing, open = false)
             }
             toPin.forEach { if (Taskbar.pin(taskbarId(it), true)) added++ else failed++ }
@@ -179,7 +181,7 @@ object Shortcuts {
         }
         if (again.isEmpty()) return 0
         val made = again.groupBy({ it.first }, { it.second }).entries.sumOf { (exe, list) ->
-            writeLinux(exe, list, listOf(dir)) { org.omarchy.music.ui.ShortcutIcons.png(it, fresh = true)?.path ?: linuxIcon(exe) }
+            writeLinux(exe, list, listOf(dir)) { ShortcutIcons.png(it, fresh = true)?.path ?: linuxIcon(exe) }
         }
         keep(again.map { it.second }, open = false)
         return made

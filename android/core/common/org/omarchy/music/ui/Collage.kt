@@ -1,6 +1,5 @@
 package org.omarchy.music.ui
 
-import org.omarchy.music.MostPlayed as MP
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -22,8 +21,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
+import org.omarchy.music.MostPlayed as MP
 import org.omarchy.music.Music
-import org.omarchy.music.Stats
+import org.omarchy.music.RepeatLoopRules
+import org.omarchy.music.RepeatLoops
+import org.omarchy.music.ShareLink
 
 /** Collage…: your top songs, albums or artists as covers in a square grid (5×5 up to 25×25), each with
  *  its name and plays, to save to your pictures or share. The desktop's collage_png, drawn the same way. */
@@ -39,7 +41,7 @@ object Collage {
     /** The Repeats tab's collage: your most repeated songs of the time the tab shows, each with its repeats. */
     private fun repeats(): List<Item> {
         val days = mapOf("year" to 365, "month" to 30, "week" to 7)[Music.repeatsPeriod] ?: 0
-        return org.omarchy.music.RepeatLoopRules.top(org.omarchy.music.RepeatLoops.all(), org.omarchy.music.RepeatLoops.since(days)).map { (l, n) ->
+        return RepeatLoopRules.top(RepeatLoops.all(), RepeatLoops.since(days)).map { (l, n) ->
             val t = Music.mineOf(l.track)   // your copy of it as it is today (see repeatsView)
             Item(l.track.title, l.track.artist, n, artModel(t, 600), "repeat") }
     }
@@ -189,7 +191,7 @@ object Card {
             text("TOTAL", 24f, false, 170, 60f, h - 120f, 300f)
             text(lead, 44f, true, 255, 60f, h - 90f, 600f)
         }
-        text(org.omarchy.music.ShareLink.BRAND, 26f, true, 128, w - 860f, h - 60f, 800f, right = true)
+        text(ShareLink.BRAND, 26f, true, 128, w - 860f, h - 60f, 800f, right = true)
         return pt.img
     }
 }

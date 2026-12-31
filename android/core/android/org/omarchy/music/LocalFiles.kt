@@ -2,11 +2,13 @@ package org.omarchy.music
 
 import android.content.ContentUris
 import android.content.Context
+import android.database.Cursor
+import android.os.Build
 import android.provider.MediaStore
+import java.io.File
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import java.io.File
 
 /** The songs in your own folders on the phone (Music/ to start; more in the accounts
  *  menu), from Android's media library. Songs in the app's own downloads folder are left
@@ -73,10 +75,10 @@ class LocalFiles(private val ctx: Context) {
         val genre = HashMap<String, String>()
         val everyPath = HashMap<String, String>()
         val extra = HashMap<String, SongExtra>()
-        val gCol = if (android.os.Build.VERSION.SDK_INT >= 30) "genre" else null
+        val gCol = if (Build.VERSION.SDK_INT >= 30) "genre" else null
         val listed = HashSet<String>()
         var leftOut = false
-        val each = fun(c: android.database.Cursor, uri: String, path: String, modified: Long) {
+        val each = fun(c: Cursor, uri: String, path: String, modified: Long) {
             mediaId(uri)?.let { listed += it }
             if (gCol != null) c.getColumnIndex(gCol).takeIf { it >= 0 }?.let { i -> c.getString(i)?.trim()?.takeIf { it.isNotEmpty() }
                 ?.let { g -> mediaId(uri)?.let { id -> genre[id] = g } } }
@@ -128,7 +130,7 @@ class LocalFiles(private val ctx: Context) {
     }
 
     /** A file's title, artist and album as its own tags have them (any kind of song file); null if it can't be read. */
-    private fun ownTags(c: android.database.Cursor): List<String>? = runCatching {
+    private fun ownTags(c: Cursor): List<String>? = runCatching {
         @Suppress("DEPRECATION") val i = c.getColumnIndex(MediaStore.MediaColumns.DATA)
         val path = c.getString(i)?.takeIf { it.isNotBlank() } ?: return@runCatching null
         if (path.endsWith(".wav", true)) return@runCatching wavTags(c)
@@ -138,8 +140,8 @@ class LocalFiles(private val ctx: Context) {
 
     /** Every song file the phone knows of that its list of music ([query]) didn't give (listed: the ones it did, by
      *  their numbers): by the file's kind, whatever the phone takes it for. what: its name and how the phone has it. */
-    private fun others(listed: Set<String>, each: (android.database.Cursor, String, String, Long, String) -> Unit) {
-        if (android.os.Build.VERSION.SDK_INT < 30) return   // (before Android 11 the list of all files has no artist or album to read)
+    private fun others(listed: Set<String>, each: (Cursor, String, String, Long, String) -> Unit) {
+        if (Build.VERSION.SDK_INT < 30) return   // (before Android 11 the list of all files has no artist or album to read)
         val kinds = listOf("flac", "mp3", "m4a", "m4b", "aac", "ogg", "oga", "opus", "wma", "aiff", "aif", "aifc", "wav", "dsf")
         val cols = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.RELATIVE_PATH,
@@ -166,7 +168,7 @@ class LocalFiles(private val ctx: Context) {
 
     /** A WAV's title, artist and album as its own tags have them ("" for one it doesn't name); null if the file
      *  can't be read here (then asked again at the next scan). */
-    private fun wavTags(c: android.database.Cursor): List<String>? = runCatching {
+    private fun wavTags(c: Cursor): List<String>? = runCatching {
         @Suppress("DEPRECATION") val i = c.getColumnIndex(MediaStore.MediaColumns.DATA)
         val f = File(c.getString(i)?.takeIf { it.isNotBlank() } ?: return@runCatching null)
         if (!f.canRead()) return@runCatching null
@@ -174,7 +176,7 @@ class LocalFiles(private val ctx: Context) {
         listOf(tags["title"].orEmpty().trim(), tags["artist"].orEmpty().trim(), tags["album"].orEmpty().trim())
     }.getOrNull()
 
-    private fun track(c: android.database.Cursor, uri: String, added: Double): Track {
+    private fun track(c: Cursor, uri: String, added: Double): Track {
         val title = c.getString(c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)) ?: "Unknown"
         val artist = c.getString(c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST))
             ?.takeIf { it != MediaStore.UNKNOWN_STRING } ?: "Unknown artist"
@@ -198,12 +200,12 @@ class LocalFiles(private val ctx: Context) {
         return out
     }
 
-    private fun query(each: (android.database.Cursor, String, String, Long) -> Unit) {
+    private fun query(each: (Cursor, String, String, Long) -> Unit) {
         val cols = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.RELATIVE_PATH,
             MediaStore.Audio.Media.DATE_MODIFIED, MediaStore.Audio.Media.DISPLAY_NAME, @Suppress("DEPRECATION") MediaStore.MediaColumns.DATA,
             MediaStore.Audio.Media.TRACK) +
-            (if (android.os.Build.VERSION.SDK_INT >= 30) arrayOf("genre", "album_artist") else emptyArray())
+            (if (Build.VERSION.SDK_INT >= 30) arrayOf("genre", "album_artist") else emptyArray())
         ctx.contentResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cols,
             "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE")?.use { c ->
             val idCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)

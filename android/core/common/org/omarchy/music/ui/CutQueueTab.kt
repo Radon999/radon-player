@@ -10,10 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,11 +23,12 @@ import androidx.compose.ui.unit.dp
 import org.omarchy.music.CutQueue
 import org.omarchy.music.CutQueueRules
 import org.omarchy.music.Music
+import org.omarchy.music.Prefs
 
 /** Utilities › Queued song cuts: the songs you put aside to cut (Queue a cut), each with Listen and Cut…, which opens
  *  the same Cut… as one song's options; a song that has been cut comes off the list. As Queued lyrics edits. */
 fun androidx.compose.foundation.lazy.LazyListScope.cutQueueView(ui: Ui) {
-    val queued = org.omarchy.music.Prefs.text(CutQueue.PREF) + "\n\n" + org.omarchy.music.Prefs.text(CutQueue.SEPARATE)
+    val queued = Prefs.text(CutQueue.PREF) + "\n\n" + Prefs.text(CutQueue.SEPARATE)
     val all = CutQueue.shownNow(queued to Music.musicVersion)
     val view = CutQueueView.now
     val rows = all?.filter { CutQueueRules.shows(view, it.separate) }
@@ -70,11 +72,11 @@ internal fun CutQueueAsk() {
         text = { Text(CutQueueRules.ask(songs.size), style = T.body) },
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                androidx.compose.material3.TextButton({ close(); CutQueue.add(songs, separate = false) }) { Text("Cut", color = C.accent) }
-                androidx.compose.material3.TextButton({ close(); CutQueue.add(songs, separate = true) }) { Text("Separate", color = C.accent) }
+                TextButton({ close(); CutQueue.add(songs, separate = false) }) { Text("Cut", color = C.accent) }
+                TextButton({ close(); CutQueue.add(songs, separate = true) }) { Text("Separate", color = C.accent) }
             }
         },
-        dismissButton = { androidx.compose.material3.TextButton(close) { Text("Cancel", color = C.muted) } })
+        dismissButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
 }
 
 @Composable

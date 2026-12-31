@@ -1,8 +1,11 @@
 package org.omarchy.music
 
+import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
-import java.io.File
+import kotlinx.serialization.json.JsonObject
 
 /** Artists' pictures and album covers from Google's image search (with a key of yours, in
  *  Settings), else Genius, else Wikipedia; artists' bios from Wikipedia, else Genius. Each is
@@ -81,8 +84,8 @@ object Pictures {
         fun ask(): JsonElement { deezerPace(); return fetch(url, emptyMap()) }
         var res = ask()
         if (res["error"]["code"].long == 4L) { Thread.sleep(5000); res = ask() }
-        if (res["error"] is kotlinx.serialization.json.JsonObject && res["data"] == null)
-            throw java.io.IOException("Deezer: ${res["error"]["message"].str ?: "busy"}")
+        if (res["error"] is JsonObject && res["data"] == null)
+            throw IOException("Deezer: ${res["error"]["message"].str ?: "busy"}")
         val data = res["data"].list
             .sortedByDescending { similar(norm(it["name"].str), norm(name)) }
         val best = data.firstOrNull() ?: return null
@@ -232,7 +235,7 @@ object Pictures {
         val a = known(name) ?: return null
         if (a.saved.isNotEmpty() && File(a.saved).exists()) return File(a.saved)
         val url = a.image.takeIf { it.startsWith("http") } ?: return null
-        val f = File(dir.apply { mkdirs() }, "${java.security.MessageDigest.getInstance("SHA-1")
+        val f = File(dir.apply { mkdirs() }, "${MessageDigest.getInstance("SHA-1")
             .digest("${norm(name)}|$url".toByteArray()).joinToString("") { "%02x".format(it) }.take(24)}.jpg")
         val bytes = runCatching { httpBytes(url) }.getOrNull()?.takeIf { it.size > 100 } ?: return null
         f.writeBytes(bytes)
@@ -341,7 +344,7 @@ object Pictures {
     /** What a picture from a file is sent under: made of the picture itself. One that came from the other device keeps
      *  the mark it came with (it is its file's name), so it is never sent back and forth. */
     private fun markOf(f: File): String = f.name.takeIf { it.startsWith("s-") }?.removePrefix("s-")?.substringBeforeLast('.')
-        ?: java.security.MessageDigest.getInstance("SHA-1").digest(f.readBytes()).joinToString("") { "%02x".format(it) }.take(20)
+        ?: MessageDigest.getInstance("SHA-1").digest(f.readBytes()).joinToString("") { "%02x".format(it) }.take(20)
     private fun asSent(a: Artist): Pair<ArtistPic, File?>? {
         if (a.image.isEmpty()) return null
         if (a.image.startsWith("http")) return ArtistPic(a.image, a.imageFrom, "", a.chosen, a.at) to null
@@ -594,8 +597,8 @@ object SongCovers {
         for (q in listOf("artist:\"$who\" album:\"$name\"", "$who $name")) {
             Pictures.deezerPace()
             val res = fetch("https://api.deezer.com/search/album?q=${enc(q)}&limit=15", emptyMap())
-            if (res["error"] is kotlinx.serialization.json.JsonObject && res["data"] == null)
-                throw java.io.IOException("Deezer: ${res["error"]["message"].str ?: "busy"}")
+            if (res["error"] is JsonObject && res["data"] == null)
+                throw IOException("Deezer: ${res["error"]["message"].str ?: "busy"}")
             AlbumCoverRules.pick(who, album, res["data"].list.map { d ->
                 AlbumCoverRules.Found(d["title"].str ?: "", d.path("artist", "name").str ?: "", d["cover_xl"].str ?: d["cover_big"].str ?: "") })?.let { return it }
         }
@@ -619,8 +622,8 @@ object SongCovers {
         for (q in listOf("$who ${bareTitle(t.title)}", "artist:\"$who\" track:\"${t.title}\"")) {
             Pictures.deezerPace()
             val res = fetch("https://api.deezer.com/search/track?q=${enc(q)}&limit=10", emptyMap())
-            if (res["error"] is kotlinx.serialization.json.JsonObject && res["data"] == null)
-                throw java.io.IOException("Deezer: ${res["error"]["message"].str ?: "busy"}")
+            if (res["error"] is JsonObject && res["data"] == null)
+                throw IOException("Deezer: ${res["error"]["message"].str ?: "busy"}")
             val hit = bestCover(t.title, t.artist, t.album, res["data"].list.map { d ->
                 listOf(d["title"].str, d.path("artist", "name").str, d.path("album", "title").str,
                     d.path("album", "cover_xl").str ?: d.path("album", "cover_big").str)
@@ -686,7 +689,7 @@ object CoverCache {
     }
 
     private fun fileFor(url: String): File? = dir?.let { d ->
-        File(d, java.security.MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) } + ".img")
+        File(d, MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) } + ".img")
     }
 
     /** The kept copy of url, or null (not loaded yet). */

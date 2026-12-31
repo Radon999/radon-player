@@ -1,6 +1,5 @@
 package org.omarchy.music
 
-import org.xmlpull.v1.XmlPullParser
 import java.io.File
 import java.io.InputStream
 import java.time.LocalDate
@@ -8,6 +7,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.zip.ZipInputStream
+import org.xmlpull.v1.XmlPullParser
 
 /** What you played on Deezer, for Most played, Artists and Wrapped, as the Spotify and Apple Music imports: from the
  *  file Deezer's privacy settings give you (My account › Privacy settings › My personal data), an .xlsx whose

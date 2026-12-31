@@ -179,7 +179,6 @@ fun localMatches(songs: List<Track>, q: String): Found {
         shown.associate { it.first.id to it.second }, best = SearchRank.best(hits, q))
 }
 
-
 // An album's edition at the end of its name: "(Deluxe)", "[Deluxe Edition]", "(Extended)", "(10th Anniversary
 // Edition)", " - Deluxe". Only deluxe, extended and anniversary ones: "(Sessions)", "(Bonus Track Version)",
 // "(Expanded)"… are albums of their own. The desktop's album_edition.
@@ -198,7 +197,6 @@ fun soloName(names: Map<String, Int>, solo: Set<String> = emptySet()): String {
     val head = best.split(Regex(",| & | x ")).first().trim()
     return if (head.isNotEmpty() && soloKey(head) in solo) head else best
 }
-
 
 /** The artists in a credit, for lists of artists: a credit of one ("Tyler, The Creator") whole; "A & B feat. C" as
  *  A, B and C. The desktop's own_artists. */
@@ -369,11 +367,9 @@ fun similarArtists(library: Set<String>, played: Map<String, Int>, titles: Map<S
     return out.sortedWith(compareBy({ it.second.second.isEmpty() }, { -it.second.first }, { norm(it.first.first) }))
 }
 
-
 /** A song on one of its releases, as Music.albumPicks keeps which album its plays count for. */
 fun albumPlayKey(title: String, artist: String, album: String): String =
     statsKey(title, artist).let { "${it.first}|${it.second}|${norm(cleanTitle(album))}" }
-
 
 val SONG_VERSION = Regex("\\b(acoustic|remix|rmx|live|demo|stripped|orchestra|session|sessions|alternate|commentary|instrumental|" +
     "sped|slowed|mix|edit|rework|piano|reprise|cover|karaoke|cappella|unplugged|extended|voice memo|home recording|recorded at|version|vip|bootleg|flip)\\b",

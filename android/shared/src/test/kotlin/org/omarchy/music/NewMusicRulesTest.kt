@@ -1,9 +1,9 @@
 package org.omarchy.music
 
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.random.Random
 
 /** How new music is chosen to fit you: the seeds, a set's order, whose new releases first. */
 class NewMusicRulesTest {

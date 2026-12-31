@@ -34,11 +34,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.zIndex
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import org.omarchy.music.BundledFonts
+import org.omarchy.music.DragOrderRules
 import org.omarchy.music.Music
 import org.omarchy.music.Prefs
+import org.omarchy.music.ThemeSpec
+import org.omarchy.music.ThemeSpecRules
 
 // Make your own layout and theme, and the themes you made.
 
@@ -51,7 +56,7 @@ import org.omarchy.music.Prefs
 @Composable
 fun LayoutMaker(ui: Ui, editing: String?) {
     val from = UiLayouts.all().firstOrNull { it.key == editing } ?: UiLayouts.current
-    val before = remember { org.omarchy.music.Prefs.text(UiLayouts.PREF, UiLayouts.CLASSIC) }
+    val before = remember { Prefs.text(UiLayouts.PREF, UiLayouts.CLASSIC) }
     var l by remember { mutableStateOf(from.copy(name = if (editing != null && editing.startsWith("mine-")) from.name else "",
         key = if (editing != null && editing.startsWith("mine-")) editing else "draft")) }
     val slots = remember { mutableStateListOf<String>().also { it.addAll(from.slots.ifEmpty { listOf("player", "search", "music", "playlists", "menu") }) } }
@@ -137,7 +142,7 @@ fun LayoutMaker(ui: Ui, editing: String?) {
                                     onDrag = { change, d -> change.consume(); dragOff += d.x
                                         val at = slots.indexOf(k)
                                         if (at >= 0) {
-                                            val (to, off) = org.omarchy.music.DragOrderRules.step(at, dragOff, slots.map { widths[it] ?: 0f }, gapPx)
+                                            val (to, off) = DragOrderRules.step(at, dragOff, slots.map { widths[it] ?: 0f }, gapPx)
                                             if (to != at) { slots.removeAt(at); slots.add(to, k) }
                                             dragOff = off
                                         } })
@@ -199,12 +204,12 @@ fun LayoutMaker(ui: Ui, editing: String?) {
         }
         }
     }
-    androidx.compose.runtime.LaunchedEffect(Unit) { tryIt() }
+    LaunchedEffect(Unit) { tryIt() }
 }
 
 // ───────────────────────────── Your own theme ─────────────────────────────
 
-/** Themes you made (6.0): kept one a line ([org.omarchy.music.ThemeSpecRules]), so backups, Sync (MadeSync) and share
+/** Themes you made (6.0): kept one a line ([ThemeSpecRules]), so backups, Sync (MadeSync) and share
  *  codes carry them; drawn as an [AppStyle] like the ready-made ones (Themes.mine). */
 object MyThemes {
     const val PREF = "ui_themes_mine"
@@ -212,34 +217,34 @@ object MyThemes {
     private var cacheText: String? = null
     private var cache: Map<String, AppStyle> = emptyMap()
 
-    fun specs(): List<org.omarchy.music.ThemeSpec> = org.omarchy.music.Prefs.text(PREF).lines().mapNotNull { org.omarchy.music.ThemeSpecRules.decode(it) }
-    fun spec(key: String): org.omarchy.music.ThemeSpec? = specs().firstOrNull { it.key == key }
+    fun specs(): List<ThemeSpec> = Prefs.text(PREF).lines().mapNotNull { ThemeSpecRules.decode(it) }
+    fun spec(key: String): ThemeSpec? = specs().firstOrNull { it.key == key }
 
     /** Every theme of yours, ready to draw with (worked out again only when the kept lines change). */
     fun styles(): Map<String, AppStyle> {
-        val text = org.omarchy.music.Prefs.text(PREF)
+        val text = Prefs.text(PREF)
         if (text != cacheText) { cache = specs().associate { it.key to style(it) }; cacheText = text }
         return cache
     }
 
     // The fonts the app brings (BundledFonts), each made once from its files; one that can't be read is the plain sans
-    private val brought = java.util.concurrent.ConcurrentHashMap<String, androidx.compose.ui.text.font.FontFamily>()
+    private val brought = java.util.concurrent.ConcurrentHashMap<String, FontFamily>()
     private fun deviceFont(f: String) = when (f) {
-        "serif" -> androidx.compose.ui.text.font.FontFamily.Serif; "mono" -> androidx.compose.ui.text.font.FontFamily.Monospace
-        "cursive" -> androidx.compose.ui.text.font.FontFamily.Cursive; else -> androidx.compose.ui.text.font.FontFamily.SansSerif }
-    private fun family(f: String): androidx.compose.ui.text.font.FontFamily =
-        org.omarchy.music.BundledFonts.of(f)?.let { b ->
-            brought.getOrPut(f) { runCatching { broughtFont(org.omarchy.music.BundledFonts.files(b)) }.getOrNull() ?: deviceFont(f) }
-        } ?: androidx.compose.ui.text.font.FontFamily.SansSerif
-    private fun fontKey(f: androidx.compose.ui.text.font.FontFamily) = when (f) {
-        androidx.compose.ui.text.font.FontFamily.Serif -> "serif"; androidx.compose.ui.text.font.FontFamily.Monospace -> "mono"
-        androidx.compose.ui.text.font.FontFamily.Cursive -> "cursive"
+        "serif" -> FontFamily.Serif; "mono" -> FontFamily.Monospace
+        "cursive" -> FontFamily.Cursive; else -> FontFamily.SansSerif }
+    private fun family(f: String): FontFamily =
+        BundledFonts.of(f)?.let { b ->
+            brought.getOrPut(f) { runCatching { broughtFont(BundledFonts.files(b)) }.getOrNull() ?: deviceFont(f) }
+        } ?: FontFamily.SansSerif
+    private fun fontKey(f: FontFamily) = when (f) {
+        FontFamily.Serif -> "serif"; FontFamily.Monospace -> "mono"
+        FontFamily.Cursive -> "cursive"
         else -> brought.entries.firstOrNull { it.value === f }?.key ?: "sans" }
     private val CARD_KEYS = mapOf("none" to CardStyle.NONE, "soft" to CardStyle.SOFT, "glass" to CardStyle.GLASS, "outline" to CardStyle.OUTLINE, "raised" to CardStyle.RAISED)
 
     /** What a theme of yours is like, in a few words (its line in the Theme menu). */
-    fun describe(s: org.omarchy.music.ThemeSpec): String {
-        val R = org.omarchy.music.ThemeSpecRules
+    fun describe(s: ThemeSpec): String {
+        val R = ThemeSpecRules
         val type = R.FONTS.first { it.first == s.font }.second.lowercase() + " type" +
             (if (s.titleFont != s.font) ", " + R.FONTS.first { it.first == s.titleFont }.second.lowercase() + " titles" else "") +
             (if (s.titleItalic) " in italics" else "")
@@ -249,17 +254,17 @@ object MyThemes {
         return "Yours: $type, $corners, $cards$room"
     }
 
-    fun style(s: org.omarchy.music.ThemeSpec): AppStyle = AppStyle(s.name.ifBlank { "My theme" }, describe(s),
+    fun style(s: ThemeSpec): AppStyle = AppStyle(s.name.ifBlank { "My theme" }, describe(s),
         small = s.small.dp, card = s.card.dp, big = s.big.dp, pill = if (s.pill < 0f) null else s.pill.dp,
         font = family(s.font), titleFont = family(s.titleFont), weightShift = s.weight, textScale = s.text, titleScale = s.title,
         space = s.space, art = s.art, icon = s.icon, cards = CARD_KEYS[s.cards] ?: CardStyle.NONE, border = s.border, line = s.line,
         lineWidth = s.lineWidth.dp, dashed = s.dashed, quiet = s.quiet, titleItalic = s.titleItalic, tracking = s.tracking, titleTracking = s.titleTracking)
 
     /** Any theme as one of yours to start from: yours as it is, a ready-made one with all its choices. */
-    fun specOf(key: String, newKey: String, name: String): org.omarchy.music.ThemeSpec {
+    fun specOf(key: String, newKey: String, name: String): ThemeSpec {
         spec(key)?.let { return it.copy(key = newKey, name = name) }
         val a = Themes.of(key) ?: Themes.ALL.getValue(Themes.STANDARD)
-        return org.omarchy.music.ThemeSpecRules.tidy(org.omarchy.music.ThemeSpec(newKey, name,
+        return ThemeSpecRules.tidy(ThemeSpec(newKey, name,
             small = a.small.value, card = a.card.value, big = a.big.value, pill = a.pill?.value ?: -1f,
             font = fontKey(a.font), titleFont = fontKey(a.titleFont), titleItalic = a.titleItalic, weight = a.weightShift,
             text = a.textScale, title = a.titleScale, tracking = a.tracking, titleTracking = a.titleTracking,
@@ -268,17 +273,17 @@ object MyThemes {
     }
 
     /** Keeps one of yours (a new one gets its own key). */
-    fun save(s: org.omarchy.music.ThemeSpec): org.omarchy.music.ThemeSpec {
+    fun save(s: ThemeSpec): ThemeSpec {
         val keyed = if (s.key.startsWith(Themes.MINE_PREFIX) && s.key != "${Themes.MINE_PREFIX}new") s
             else s.copy(key = Themes.MINE_PREFIX + System.currentTimeMillis().toString(36))
         val rest = specs().filter { it.key != keyed.key }
-        org.omarchy.music.Prefs.setText(PREF, (rest + keyed).joinToString("\n") { org.omarchy.music.ThemeSpecRules.encode(it) })
+        Prefs.setText(PREF, (rest + keyed).joinToString("\n") { ThemeSpecRules.encode(it) })
         return keyed
     }
     fun delete(key: String) {
         MadeSync.forget(key)
-        org.omarchy.music.Prefs.setText(PREF, specs().filter { it.key != key }.joinToString("\n") { org.omarchy.music.ThemeSpecRules.encode(it) })
-        if (org.omarchy.music.Prefs.text(Themes.PREF) == key) org.omarchy.music.Prefs.setText(Themes.PREF, Themes.STANDARD)
+        Prefs.setText(PREF, specs().filter { it.key != key }.joinToString("\n") { ThemeSpecRules.encode(it) })
+        if (Prefs.text(Themes.PREF) == key) Prefs.setText(Themes.PREF, Themes.STANDARD)
     }
 }
 
@@ -287,28 +292,28 @@ object MyThemes {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ThemeMaker(ui: Ui, editing: String?) {
-    val R = org.omarchy.music.ThemeSpecRules
+    val R = ThemeSpecRules
     val mine = editing?.let { MyThemes.spec(it) }
-    val before = remember { org.omarchy.music.Prefs.text(Themes.PREF, Themes.STANDARD) }
+    val before = remember { Prefs.text(Themes.PREF, Themes.STANDARD) }
     val fromKey = editing ?: before
     val fromName = Themes.of(fromKey)?.name ?: "Standard"
     var s by remember { mutableStateOf(MyThemes.specOf(fromKey, MyThemes.DRAFT, mine?.name ?: "")) }
     // Tried out live, a moment after each change: the draft is the theme in use while you work on it
-    androidx.compose.runtime.LaunchedEffect(s) {
+    LaunchedEffect(s) {
         kotlinx.coroutines.delay(120)
         MyThemes.save(s.copy(key = MyThemes.DRAFT, name = s.name.ifBlank { "My theme" }))
-        org.omarchy.music.Prefs.setText(Themes.PREF, MyThemes.DRAFT)
+        Prefs.setText(Themes.PREF, MyThemes.DRAFT)
     }
     val close = {
         MyThemes.delete(MyThemes.DRAFT)
-        org.omarchy.music.Prefs.setText(Themes.PREF, before.takeIf { Themes.known(it) && it != MyThemes.DRAFT } ?: Themes.STANDARD)
+        Prefs.setText(Themes.PREF, before.takeIf { Themes.known(it) && it != MyThemes.DRAFT } ?: Themes.STANDARD)
         ui.sheet = null
     }
     FullScreen(if (mine != null) "Change your theme" else "Make your own theme", close, actions = {
         Pill("Save") {
             val saved = MyThemes.save(s.copy(key = editing ?: "${Themes.MINE_PREFIX}new", name = s.name.ifBlank { "My theme" }))
             MyThemes.delete(MyThemes.DRAFT)
-            org.omarchy.music.Prefs.setText(Themes.PREF, saved.key)
+            Prefs.setText(Themes.PREF, saved.key)
             Replaced.done(Favs.THEMES, saved.key)
             Music.toast("Saved “${saved.name}”: it's in the Theme menu, under Yours")
             ui.sheet = null

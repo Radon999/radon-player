@@ -1,9 +1,9 @@
 package org.omarchy.music
 
+import java.util.concurrent.TimeUnit
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import okhttp3.Request
-import java.util.concurrent.TimeUnit
 
 /** Looking for a newer release: the parts that need no app. GitHub is asked in two ways: its list of the release's
  *  files (which it only answers so many times an hour), and, when that fails, the address its "latest release" page

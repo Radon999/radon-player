@@ -1,14 +1,21 @@
 package org.omarchy.music
 
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.PowerManager
+
 /** (8.4.17, the owner's: "if I start a sync and then go to a different app, say my GPS or map, the sync can still go
  *  on in the background") Android pauses an app that's out of sight, and its sync with it (unless music was playing,
  *  which keeps the app awake already). While a sync runs, this "data sync" service keeps the app going, with a quiet
  *  notification saying what the sync is doing; it goes the moment the sync is done, cancelled or failed. A partial
  *  wake lock (at most half an hour) keeps the phone working on it with the screen off. */
 class SyncService : android.app.Service() {
-    override fun onBind(intent: android.content.Intent?): android.os.IBinder? = null
+    override fun onBind(intent: Intent?): android.os.IBinder? = null
 
-    override fun onStartCommand(intent: android.content.Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val ok = runCatching {
             val n = note(this, text)
             if (android.os.Build.VERSION.SDK_INT >= 29)
@@ -31,18 +38,18 @@ class SyncService : android.app.Service() {
         private const val ID = 7032
         @Volatile var running = false
         @Volatile private var text: String? = null
-        private var wake: android.os.PowerManager.WakeLock? = null
+        private var wake: PowerManager.WakeLock? = null
 
-        private fun note(c: android.content.Context, what: String?): android.app.Notification {
-            val nm = c.getSystemService(android.app.NotificationManager::class.java)
+        private fun note(c: Context, what: String?): Notification {
+            val nm = c.getSystemService(NotificationManager::class.java)
             if (nm != null && nm.getNotificationChannel(CHANNEL) == null)
-                nm.createNotificationChannel(android.app.NotificationChannel(CHANNEL, "Syncing with your PC", android.app.NotificationManager.IMPORTANCE_LOW))
+                nm.createNotificationChannel(android.app.NotificationChannel(CHANNEL, "Syncing with your PC", NotificationManager.IMPORTANCE_LOW))
             val open = c.packageManager.getLaunchIntentForPackage(c.packageName)
-            val pi = open?.let { android.app.PendingIntent.getActivity(c, ID, it, android.app.PendingIntent.FLAG_IMMUTABLE) }
-            return android.app.Notification.Builder(c, CHANNEL).setSmallIcon(android.R.drawable.stat_notify_sync)
+            val pi = open?.let { PendingIntent.getActivity(c, ID, it, PendingIntent.FLAG_IMMUTABLE) }
+            return Notification.Builder(c, CHANNEL).setSmallIcon(android.R.drawable.stat_notify_sync)
                 .setContentTitle("Syncing with your PC")
                 .setContentText(what ?: "Syncing…")
-                .setStyle(android.app.Notification.BigTextStyle().bigText(what ?: "Syncing…"))
+                .setStyle(Notification.BigTextStyle().bigText(what ?: "Syncing…"))
                 .setOnlyAlertOnce(true).setOngoing(true).apply { if (pi != null) setContentIntent(pi) }.build()
         }
 
@@ -55,19 +62,19 @@ class SyncService : android.app.Service() {
             text = what
             if (what == null) {
                 release()
-                if (running) runCatching { c.stopService(android.content.Intent(c, SyncService::class.java)) }
+                if (running) runCatching { c.stopService(Intent(c, SyncService::class.java)) }
                 return
             }
             if (wake == null) runCatching {
-                wake = (c.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager)
-                    .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "RadonPlayer:sync").apply { setReferenceCounted(false); acquire(30 * 60_000L) }
+                wake = (c.getSystemService(Context.POWER_SERVICE) as PowerManager)
+                    .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "RadonPlayer:sync").apply { setReferenceCounted(false); acquire(30 * 60_000L) }
             }
             if (running) {
-                if (what != was) runCatching { c.getSystemService(android.app.NotificationManager::class.java)?.notify(ID, note(c, what)) }
+                if (what != was) runCatching { c.getSystemService(NotificationManager::class.java)?.notify(ID, note(c, what)) }
                 return
             }
             // (Android won't start it from the background: an automatic sync then goes on only while it can, as before)
-            runCatching { c.startForegroundService(android.content.Intent(c, SyncService::class.java)) }
+            runCatching { c.startForegroundService(Intent(c, SyncService::class.java)) }
         }
     }
 }

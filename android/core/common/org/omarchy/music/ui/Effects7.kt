@@ -1,5 +1,6 @@
 package org.omarchy.music.ui
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -9,11 +10,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
-import org.omarchy.music.WindRules
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import org.omarchy.music.WindRules
 
 /** 8.0: nights out and things to see. A fairground wheel, a mirror ball, a laser show, a crowd at a concert,
  *  fireworks, a dance floor, and quieter ones (sailing boats, a rainbow, light on a pool's floor, a castle…). Made for
@@ -131,7 +132,7 @@ private fun DrawScope.drawFx7Part1(k: String, t: Float, s: List<FloatArray>, acc
                 // one sign flickers like a tired tube; the rest burn steadily with a slow breath
                 val on = if (i == 3) (if (sin(t * 13f) * sin(t * 3.1f) > -0.25f) 1f else 0.15f) else 0.8f + 0.2f * sin(t * 0.9f + i)
                 drawRoundRect(Brush.radialGradient(listOf(col.copy(alpha = 0.3f * on), Color.Transparent), Offset(x + w / 2f, y + h / 2f), w), Offset(x - w * 0.4f, y - h * 0.8f), Size(w * 1.8f, h * 2.6f))
-                drawRoundRect(col.copy(alpha = 0.9f * on), Offset(x, y), Size(w, h), androidx.compose.ui.geometry.CornerRadius(h * 0.3f), style = Stroke(2.2f * u))
+                drawRoundRect(col.copy(alpha = 0.9f * on), Offset(x, y), Size(w, h), CornerRadius(h * 0.3f), style = Stroke(2.2f * u))
                 // the writing on it: bars standing for letters, or a shape
                 when (i % 4) {
                     0 -> for (j in 0 until 4) drawLine(lerp(col, Color.White, 0.5f).copy(alpha = on), Offset(x + w * (0.18f + j * 0.21f), y + h * 0.3f), Offset(x + w * (0.18f + j * 0.21f), y + h * 0.7f), 2.4f * u, cap = StrokeCap.Round)
@@ -152,7 +153,7 @@ private fun DrawScope.drawFx7Part1(k: String, t: Float, s: List<FloatArray>, acc
                     val bob = sin(t * 3.1f + q[3] * 1.2f + row) * 3.5f * u; val x = (i + 0.5f + (q[0] - 0.5f) * 0.4f) / n * W + sin(t * 1.5f + row) * 4f * u
                     val y = base - hr * 1.3f - q[1] * 8f * u + bob
                     drawCircle(body, hr, Offset(x, y))
-                    drawRoundRect(body, Offset(x - hr * 1.25f, y + hr * 0.7f), Size(hr * 2.5f, hr * 4f), androidx.compose.ui.geometry.CornerRadius(hr * 0.8f))
+                    drawRoundRect(body, Offset(x - hr * 1.25f, y + hr * 0.7f), Size(hr * 2.5f, hr * 4f), CornerRadius(hr * 0.8f))
                     // some with an arm up, waving in time; now and then a phone's light held high
                     if (q[2] > 0.55f) { val wave = sin(t * 3.1f + q[3] * tau) * 0.3f; val hand = Offset(x + sin(wave + (q[0] - 0.5f)) * hr * 2.4f, y - hr * 2.6f + bob)
                         drawLine(body, Offset(x + (q[0] - 0.5f) * hr, y + hr * 0.9f), hand, hr * 0.5f, cap = StrokeCap.Round)

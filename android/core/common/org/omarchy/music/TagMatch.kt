@@ -1,9 +1,10 @@
 package org.omarchy.music
 
+import java.io.File
+import java.util.Base64
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import java.io.File
 
 /** Tags match (Settings › Remote & sync): your songs that are on both devices end up the same. You pick the main device
  *  (the PC or the phone): at each sync it sends what every song of its says (title, artist, album, album artist, genre,
@@ -254,7 +255,7 @@ object TagMatch {
             val jpeg = runCatching { Covers.jpeg(b) }.getOrNull() ?: continue
             if (size > 0 && size + jpeg.size > ART_BUDGET) { more = true; break }
             size += jpeg.size
-            art[r.art] = java.util.Base64.getEncoder().encodeToString(jpeg)
+            art[r.art] = Base64.getEncoder().encodeToString(jpeg)
             synchronized(sentThisRun) { sentThisRun += "$songKey|${r.art}" }
         }
         more = more || pictures.more
@@ -414,7 +415,7 @@ object TagMatch {
                 }
                 // The cover: the main device's picture when this copy's isn't it (Prevent album cover changes stops it)
                 if (coversNow && e.art.isNotEmpty() && e.art != now.art && synchronized(lock) { applied()[f] } != e.art && CoverGuard.allowed()) {
-                    val jpeg = got.art[e.art]?.let { runCatching { java.util.Base64.getDecoder().decode(it) }.getOrNull() }
+                    val jpeg = got.art[e.art]?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() }
                     if (jpeg != null) {
                         val wrote = runCatching {
                             if (Music.lib.items.values.any { it.file == f && it.format == "flac" }) { Covers.write(Music.ctx, f, jpeg); true }

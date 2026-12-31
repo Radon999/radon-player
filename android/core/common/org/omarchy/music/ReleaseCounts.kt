@@ -3,11 +3,11 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
+import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import kotlinx.coroutines.launch
-import java.io.File
 
 /** How much of an artist's songs, or of an album's, you have on this device and how much you still only stream, for
  *  the Artists and Albums tabs. An artist's: from their page's Every song (each song once, however many releases it is

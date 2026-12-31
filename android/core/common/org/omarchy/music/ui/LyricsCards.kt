@@ -4,8 +4,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import org.omarchy.music.CoverSceneRules
+import org.omarchy.music.CoverScenes8
 import org.omarchy.music.Music
 import org.omarchy.music.Prefs
+import org.omarchy.music.PresetEditRules
+import org.omarchy.music.SceneBookRules
+import org.omarchy.music.SceneFix
+import org.omarchy.music.ShareLabelRules
+import org.omarchy.music.SimplisticRules
+import org.omarchy.music.Track
 
 /** A lyrics card's style: its background (a fade from top to bottom), the card behind the words (its colour, how see-through,
  *  its corners), the words', the song name's, the soft text's and the "Radon Player" mark's colours, the stars and effects
@@ -116,8 +125,8 @@ object LyricsCards {
     fun all(): List<MyCard> = PRESETS + CLIPS + mine()
     /** (9.1) Simplistic: the card as the app looks in Simplistic mode (the cover blurred behind a frosted panel, white
      *  words, no effects), whichever mode is on. Its background is drawn from the song's cover ([Simplistic.backdropOf]). */
-    const val SIMPLE = org.omarchy.music.SimplisticRules.STYLE
-    val simple = MyCard(SIMPLE, org.omarchy.music.SimplisticRules.STYLE_NAME, 0xFF3A3C44, 0xFF1B1C21, 0xFFFFFFFF, 0.13f, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFD2D4DA, 0xFFFFFFFF)
+    const val SIMPLE = SimplisticRules.STYLE
+    val simple = MyCard(SIMPLE, SimplisticRules.STYLE_NAME, 0xFF3A3C44, 0xFF1B1C21, 0xFFFFFFFF, 0.13f, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFD2D4DA, 0xFFFFFFFF)
     /** The style a card is drawn in: Your look and Now playing are Simplistic too while the mode is on (as the app is).
      *  With the Simple look, Your look is, with your stars and effects over it. now: the Now playing style was asked for. */
     fun drawn(style: MyCard?, now: Boolean = false): MyCard? = style ?: if (Simplistic.on) simple
@@ -129,29 +138,29 @@ object LyricsCards {
     private fun presetLook(style: MyCard): String? = if (style.key.startsWith(FROM_PRESET)) { lentMenu(); lentPresets[style.key]?.look } else null
     /** The colour of the effects that follow the look, on a card in this style: the cover's for Your look (as [lookColour] has
      *  it) and for a preset on a look in the cover's colours, else the style's own bright colour. */
-    fun followColour(style: MyCard?, own: Boolean, plain: Color, t: org.omarchy.music.Track, art: androidx.compose.ui.graphics.ImageBitmap?): Color = when {
+    fun followColour(style: MyCard?, own: Boolean, plain: Color, t: Track, art: ImageBitmap?): Color = when {
         style?.let { presetLook(it) } in setOf(Looks.SIMPLISTIC, Looks.NOW_PLAYING) -> coverRgbOf(t, art)?.let { Vibrancy.of(coverBars(it)) } ?: plain
         own -> lookColour(t, art)
         else -> plain
     }
     /** What a card's other effects are drawn in: with the Simple look (own), nearly white with a breath of the cover's
      *  colour, as the app draws them there; else the style's own bright colour. */
-    fun fxAccent(own: Boolean, plain: Color, t: org.omarchy.music.Track, art: androidx.compose.ui.graphics.ImageBitmap?): Color =
+    fun fxAccent(own: Boolean, plain: Color, t: Track, art: ImageBitmap?): Color =
         if (!own) plain else coverRgbOf(t, art)?.let { Vibrancy.of(Looks.glassColors(it).accent) } ?: plain
     /** The colour of a card's effects that follow the look, on Your look: with a look in the cover's colours (Simple, Now
      *  playing) this song's cover's, as Now playing's visualizers have it, else the look's. */
-    fun lookColour(t: org.omarchy.music.Track, art: androidx.compose.ui.graphics.ImageBitmap?): Color {
+    fun lookColour(t: Track, art: ImageBitmap?): Color {
         if (Music.lookNow != Looks.NOW_PLAYING) return C.accent
         val rgb = coverRgbOf(t, art) ?: return LookFx.lookColour()
         return Vibrancy.of(coverBars(rgb))
     }
     /** A song's cover's main colour, as the app reads it (null: no cover). */
-    fun coverRgbOf(t: org.omarchy.music.Track, art: androidx.compose.ui.graphics.ImageBitmap?): Int? =
-        org.omarchy.music.SceneFix.rgbOf(t) ?: Music.coverRgb?.takeIf { Music.current()?.id == t.id } ?: art?.let { Tint.artColor(small(it)) }
+    fun coverRgbOf(t: Track, art: ImageBitmap?): Int? =
+        SceneFix.rgbOf(t) ?: Music.coverRgb?.takeIf { Music.current()?.id == t.id } ?: art?.let { Tint.artColor(small(it)) }
     /** A cover small, as its colour is read from (64 across). */
-    private fun small(art: androidx.compose.ui.graphics.ImageBitmap): androidx.compose.ui.graphics.ImageBitmap {
+    private fun small(art: ImageBitmap): ImageBitmap {
         if (art.width <= 64 && art.height <= 64) return art
-        val out = androidx.compose.ui.graphics.ImageBitmap(64, 64)
+        val out = ImageBitmap(64, 64)
         androidx.compose.ui.graphics.Canvas(out).drawImageRect(art, dstSize = androidx.compose.ui.unit.IntSize(64, 64),
             paint = androidx.compose.ui.graphics.Paint().apply { filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium })
         return out
@@ -166,7 +175,7 @@ object LyricsCards {
     const val FROM_PRESET = "from-preset:"; const val FROM_SCENE = "from-scene:"
     fun borrowed(key: String) = key.startsWith(FROM_PRESET) || key.startsWith(FROM_SCENE)
     /** What those were last worked out from (your presets, your edits of the ready-made ones, your scenes). */
-    private fun stamp() = listOf(Prefs.text(MyPresets.PREF), Prefs.text(org.omarchy.music.PresetEditRules.PREF), Prefs.text(SceneBook.MINE), Prefs.text(MyLooks.PREF))
+    private fun stamp() = listOf(Prefs.text(MyPresets.PREF), Prefs.text(PresetEditRules.PREF), Prefs.text(SceneBook.MINE), Prefs.text(MyLooks.PREF))
     private var lentFor: List<String> = emptyList(); private val lentCards = HashMap<String, MyCard?>()
     private fun lent(key: String): MyCard? {
         val now = stamp()
@@ -183,7 +192,7 @@ object LyricsCards {
     private fun lentMenu(): Pair<List<Pair<String, String>>, Map<String, Int>> {
         val now = stamp()
         menuCache?.let { if (it.third == now) return it.first to it.second }
-        val R = org.omarchy.music.SceneBookRules
+        val R = SceneBookRules
         val slots = LinkedHashMap<String, Int>()
         val list = ArrayList<Pair<String, String>>()
         runCatching {
@@ -191,7 +200,7 @@ object LyricsCards {
             for (p in MyPresets.all()) if (p.key != CoverScene.PRESET && p.key != CoverScene.GLASS_PRESET) { list += (FROM_PRESET + p.key) to p.name; lentPresets[FROM_PRESET + p.key] = p }
             val mine = SceneBook.mine()
             for (slot in R.slots(false) + R.slots(true)) {
-                val ready = if (R.isEnergy(slot)) org.omarchy.music.CoverScenes8.ENERGY[slot - R.ENERGY_BASE] else org.omarchy.music.CoverSceneRules.GROUPS[slot]
+                val ready = if (R.isEnergy(slot)) CoverScenes8.ENERGY[slot - R.ENERGY_BASE] else CoverSceneRules.GROUPS[slot]
                 for (d in ready) { val k = FROM_SCENE + R.defaultKey(d.name); if (k !in slots) { slots[k] = slot; list += k to d.name } }
                 for (m in mine) if (m.slot == slot) { val k = FROM_SCENE + m.key; slots[k] = slot; list += k to m.name + if (m.edited) " (edited)" else " (yours)" }
             }
@@ -208,9 +217,9 @@ object LyricsCards {
     fun shareLabel(c: MyCard, own: Boolean = false): String? = (if (own && c.key == SIMPLE) MyPresets.shareLabel() else null) ?: runCatching {
         // (8.4.53) a scene of yours that is still a ready-made preset's copy is named as a Default one
         val copy = c.key.takeIf { it.startsWith(FROM_SCENE + "c:") }?.let { k -> SceneBook.mine().firstOrNull { FROM_SCENE + it.key == k } }
-            ?.takeIf { !org.omarchy.music.ShareLabelRules.sceneIsYours(it.from) }
-        org.omarchy.music.ShareLabelRules.style(if (copy != null) FROM_SCENE + copy.name else c.key, c.name,
-            sceneSlot(c.key)?.let { org.omarchy.music.SceneBookRules.isEnergy(it) } == true) }.getOrNull()
+            ?.takeIf { !ShareLabelRules.sceneIsYours(it.from) }
+        ShareLabelRules.style(if (copy != null) FROM_SCENE + copy.name else c.key, c.name,
+            sceneSlot(c.key)?.let { SceneBookRules.isEnergy(it) } == true) }.getOrNull()
 
     /** The Style menu: Your look, the ready-made ones, yours, then (8.2) every preset and scene as a card. */
     fun menu(): List<Pair<String, String>> = listOf(LOOK to "Your look", NOW to "Now playing", SIMPLE to simple.name) + PRESETS.map { it.key to it.name } + CLIPS.map { it.key to it.name } +

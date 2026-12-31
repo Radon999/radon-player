@@ -10,6 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.sun.net.httpserver.HttpServer
+import java.io.File
+import java.net.InetSocketAddress
+import java.util.concurrent.Semaphore
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -19,9 +22,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.omarchy.music.ui.C
 import org.omarchy.music.ui.UpdateRow
-import java.io.File
-import java.net.InetSocketAddress
-import java.util.concurrent.Semaphore
 
 /** (The owner's: an update has a bar and goes on in the background) The PC's Update, from a server of the test's own that sends the
  *  file as it is let to: how far it is in Settings and by the tray icon, done with no window of the app's in front, stopped, and failed.

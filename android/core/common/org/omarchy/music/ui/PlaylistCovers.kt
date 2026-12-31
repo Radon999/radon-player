@@ -3,10 +3,10 @@ package org.omarchy.music.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
 import org.omarchy.music.Music
 import org.omarchy.music.Prefs
 import org.omarchy.music.openIn
-import java.io.File
 
 /** A cover of your own for a playlist (its menu › Set a cover…): a picture you pick, shown for the playlist in place
  *  of its first song's cover. A copy of the picture is kept with the app, so the one you picked can be moved or

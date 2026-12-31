@@ -8,9 +8,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import org.omarchy.music.ArtistSongs
+import org.omarchy.music.EditedSongs
 import org.omarchy.music.FavShownRules
+import org.omarchy.music.FlacDepths
+import org.omarchy.music.LyricsScan
+import org.omarchy.music.MoodExamples
+import org.omarchy.music.Moods
 import org.omarchy.music.Music
+import org.omarchy.music.SongYears
 import org.omarchy.music.Track
+import org.omarchy.music.norm
 
 /** (9.0.5, the owner's: "add the show drop down to every area where it could be applicable") Show on the lists that aren't
  *  songs: artists, albums, EPs, singles, soundtracks, genres, folders, moods and playlists, by the songs each holds; and on
@@ -27,8 +35,8 @@ object ShownGroups {
 
     // What the facts are worked out from: any of it changed, the list is looked through again
     private fun stamp(): List<Any?> = listOf(Music.musicVersion, Music.savedVersion, Music.artistPicks, ShownPlays.stamp, FavShown.stamp,
-        org.omarchy.music.LyricsScan.version, org.omarchy.music.FlacDepths.version, org.omarchy.music.SongYears.version, org.omarchy.music.EditedSongs.version,
-        org.omarchy.music.Moods.version, org.omarchy.music.MoodExamples.version)
+        LyricsScan.version, FlacDepths.version, SongYears.version, EditedSongs.version,
+        Moods.version, MoodExamples.version)
 
     /** Whether tab's list is being looked through for what Show was just set to (it shows nothing till then). */
     fun looking(key: String): Boolean { version; return busy[key]?.let { it.mode != made[key]?.mode } ?: false }
@@ -68,8 +76,8 @@ object ShownGroups {
     /** The artists of items that tab's Show leaves. */
     fun <T> artists(tab: String, items: List<T>, name: (T) -> String): List<T> = of(tab, items, name = name) { mode ->
         // (Several artists: the songs whose tags can be put right, yours; everything else counts the ones you stream too)
-        val by = org.omarchy.music.ArtistSongs.byArtist(streams = mode != FavShownRules.SEVERAL);
-        { a -> by[org.omarchy.music.norm(name(a))].orEmpty() }
+        val by = ArtistSongs.byArtist(streams = mode != FavShownRules.SEVERAL);
+        { a -> by[norm(name(a))].orEmpty() }
     }
 
     /** The songs of a long list that tab's Show leaves. */

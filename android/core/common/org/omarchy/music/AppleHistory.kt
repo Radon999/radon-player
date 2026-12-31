@@ -3,15 +3,19 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import kotlinx.serialization.Serializable
 import java.io.BufferedInputStream
+import java.io.BufferedReader
 import java.io.File
 import java.io.InputStream
+import java.io.InputStreamReader
+import java.io.Reader
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.zip.ZipInputStream
+import kotlinx.serialization.Serializable
+import org.xmlpull.v1.XmlPullParser
 
 /** What you played on Apple Music, as the desktop reads it: the zip from Apple's privacy page
  *  (Apple Media Services information), one of its .csv files, or a library exported from the
@@ -124,7 +128,7 @@ object AppleHistory {
             // A day's count ("Daily Tracks": the day only, kept as its midnight in UTC): on that day where you are, and
             // spread over it. They had all been at UTC midnight: the evening before west of London (the wrong day for the
             // busiest day, a streak, New Year's), and every one in a single hour (making you a Night owl)
-            val day = java.time.Instant.ofEpochSecond(r.t).atZone(ZoneOffset.UTC).toLocalDate()
+            val day = Instant.ofEpochSecond(r.t).atZone(ZoneOffset.UTC).toLocalDate()
             val from = day.atStartOfDay(java.time.ZoneId.systemDefault()).toEpochSecond()
             List(r.count) { i -> SpotifyHistory.Play(from + ((i + 0.5) * 86_400 / r.count).toLong(), r.artist, r.title, r.album, ms) }
         } else List(r.count) { SpotifyHistory.Play(r.t, r.artist, r.title, r.album, ms) }
@@ -162,8 +166,8 @@ object AppleHistory {
 
     /** Each row of a CSV read from r, one at a time, so a file of hundreds of megabytes (Apple's Play Activity) is never
      *  held in memory whole: the whole file read at once ran the phone out of memory. */
-    internal fun csvRows(r: java.io.Reader, each: (List<String>) -> Unit) {
-        val inp = if (r is java.io.BufferedReader) r else java.io.BufferedReader(r, 1 shl 16)
+    internal fun csvRows(r: Reader, each: (List<String>) -> Unit) {
+        val inp = if (r is BufferedReader) r else BufferedReader(r, 1 shl 16)
         var row = ArrayList<String>()
         val cell = StringBuilder()
         var quoted = false
@@ -213,7 +217,7 @@ object AppleHistory {
     internal fun parseCsv(name: String, text: String): List<Row> = parseCsv(name, java.io.StringReader(text))
 
     /** The same, read a row at a time from input (it isn't closed). */
-    internal fun parseCsv(name: String, input: java.io.Reader): List<Row> {
+    internal fun parseCsv(name: String, input: Reader): List<Row> {
         var head: List<String>? = null
         fun List<String>.col(vararg keys: String): String {
             val h = head ?: return ""
@@ -263,9 +267,9 @@ object AppleHistory {
         p.setInput(input, null)
         val out = ArrayList<Row>()
         var depth = 0; var key = ""; var song = HashMap<String, String>(); var inSong = false
-        while (p.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+        while (p.next() != XmlPullParser.END_DOCUMENT) {
             when (p.eventType) {
-                org.xmlpull.v1.XmlPullParser.START_TAG -> {
+                XmlPullParser.START_TAG -> {
                     if (p.name == "dict") { depth++; if (depth == 3) { inSong = true; song = HashMap() } }
                     else if (inSong && depth == 3) {
                         val tag = p.name
@@ -273,7 +277,7 @@ object AppleHistory {
                         if (tag == "key") key = text else song[key] = text
                     }
                 }
-                org.xmlpull.v1.XmlPullParser.END_TAG -> if (p.name == "dict") {
+                XmlPullParser.END_TAG -> if (p.name == "dict") {
                     if (depth == 3 && inSong) {
                         val n = song["Play Count"]?.toIntOrNull() ?: 0
                         val title = song["Name"].orEmpty(); val artist = song["Artist"].orEmpty()
@@ -299,7 +303,7 @@ object AppleHistory {
             if (e.isDirectory) continue
             val name = e.name.substringAfterLast('/')
             // Read straight from the zip, a row at a time (never the whole file in memory)
-            if (interesting(name)) { busy = "Reading $name…"; found[name] = parseCsv(name, java.io.InputStreamReader(z, Charsets.UTF_8)) }
+            if (interesting(name)) { busy = "Reading $name…"; found[name] = parseCsv(name, InputStreamReader(z, Charsets.UTF_8)) }
             else if (name.lowercase().endsWith(".zip")) readZip(z, found)   // Apple's zips hold zips: read the inner one in place
         }
     }
@@ -317,7 +321,7 @@ object AppleHistory {
                 when {
                     head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte() -> readZip(s, found)
                     name.lowercase().endsWith(".xml") || head[0] == '<'.code.toByte() -> found[name] = parseLibrary(s)
-                    else -> found[name] = parseCsv(name, java.io.InputStreamReader(s, Charsets.UTF_8))
+                    else -> found[name] = parseCsv(name, InputStreamReader(s, Charsets.UTF_8))
                 }
             }
             // The most detailed file wins: each play over each day's over the list. (A play that came without its artist

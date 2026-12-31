@@ -1,9 +1,9 @@
 package org.omarchy.music
 
+import java.io.File
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import java.io.File
 
 /** (9.1.9, the owner's) What Last.fm says of an artist (their tags: genres and moods), kept on the device: used for a month
  *  without asking again, and for as long as it takes while Last.fm can't be reached. (Your scrobbles are kept by

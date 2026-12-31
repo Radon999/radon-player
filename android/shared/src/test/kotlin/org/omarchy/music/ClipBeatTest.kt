@@ -1,13 +1,13 @@
 package org.omarchy.music
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.sign
 import kotlin.math.sin
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 /** (The owner's, 30 Dec 2026: a lyrics card's visualizer "extremely choppy and seemingly not timed correctly") What the bars
  *  of a clip do: a kick twice a second over a held chord with a hiss between, eased as the visualizers ease (VisState.step). */

@@ -1,13 +1,13 @@
 package org.omarchy.music
 
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneOffset
 
 /** What a listening history adds up to (the counts the DJ's sets and facts are made from). */
 class TasteRulesTest {

@@ -1,11 +1,11 @@
 package org.omarchy.music
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
 
 /** A file's own MOOD tag read from each kind of file, and what its words mean. */
 class MoodTagTest {

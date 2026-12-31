@@ -1,7 +1,7 @@
 package org.omarchy.music
 
-import org.junit.Test
 import org.junit.Assert.assertEquals
+import org.junit.Test
 
 class WordsAfterLookTest {
     private val ai = LyricsReading(mood = "Sad", confidence = 0.9, by = "ai", version = LyricsMood.AI_VERSION).tag()

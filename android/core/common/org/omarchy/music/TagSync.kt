@@ -1,9 +1,10 @@
 package org.omarchy.music
 
+import java.io.File
+import java.util.Base64
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.builtins.serializer
-import java.io.File
 
 /** Tag changes across Sync: every change you make to a song's tags here (Edit tags, the Tagger, Fix titles, album
  *  merges…) is noted and kept until the other device has it; at a sync the other device makes the same change to its
@@ -24,8 +25,6 @@ object TagSync {
     private fun applied(): MutableSet<String> =
         readText(appliedFile)?.let { runCatching { JSON.decodeFromString(setSer, it) }.getOrNull() }?.toMutableSet() ?: mutableSetOf()
 
-    /** (blocking) A change to the song file at uri was written: noted for the next sync. before: its title and artist
-     *  before the change. */
     /** A scan's tag write (Fix albums and artists, Live, Soundtrack notes, songs alone in an album, Fix genre names,
      *  Identify by sound…): written, and noted for your other device as Edit tags' changes are, so it gets the same
      *  change at the next sync (with Tags match off too). */
@@ -37,6 +36,8 @@ object TagSync {
         return ok
     }
 
+    /** (blocking) A change to the song file at uri was written: noted for the next sync. before: its title and artist
+     *  before the change. */
     fun note(title: String, artist: String, changes: Map<String, String>) {
         if (taking.get() == true || title.isBlank()) return
         val kept = TagChanges.kept(changes).takeIf { it.isNotEmpty() } ?: return
@@ -92,7 +93,7 @@ object TagSync {
         // (noted as gone: from the next sync on they no longer hold the main device's tags off the songs here)
         runCatching { all.map { it.id }.toSet().let { ids -> if (ids != sent()) writeAtomic(sentFile, JSON.encodeToString(setSer, ids)) } }
         val art = all.map { it.cover }.filter { it.isNotEmpty() }.distinct().mapNotNull { m ->
-            runCatching { m to java.util.Base64.getEncoder().encodeToString(coverFile(m).readBytes()) }.getOrNull() }.toMap()
+            runCatching { m to Base64.getEncoder().encodeToString(coverFile(m).readBytes()) }.getOrNull() }.toMap()
         JSON.encodeToString(TagChangesSent.serializer(), TagChangesSent(all, applied().toList().takeLast(2000), art))
     }
 
@@ -130,7 +131,7 @@ object TagSync {
             var ok = true
             // A cover picked on the other device: the same picture into your copies here (your own choice, made there,
             // so it goes in as one picked by hand does). A picture that didn't come across: at the next sync.
-            val jpeg = if (c.cover.isEmpty()) null else runCatching { java.util.Base64.getDecoder().decode(got.art[c.cover]!!) }.getOrNull()
+            val jpeg = if (c.cover.isEmpty()) null else runCatching { Base64.getDecoder().decode(got.art[c.cover]!!) }.getOrNull()
             if (c.cover.isNotEmpty() && jpeg == null) ok = false
             for (f in files) {
                 if (f == playing) { ok = false; continue }   // its file is being read: next sync

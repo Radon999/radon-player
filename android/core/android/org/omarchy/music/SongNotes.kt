@@ -1,5 +1,9 @@
 package org.omarchy.music
 
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
+
 /** (9.0.5, the owner's) A notification that a song that waited to be deleted is really gone, as a saved lyrics card's:
  *  no bar, gone with a swipe or a tap (the app opens). (9.1.6) And the one that many songs have no mood example yet, a
  *  kind of its own, so either can be turned off in Android's settings. */
@@ -16,16 +20,16 @@ object SongNotes {
     @Synchronized fun say(title: String, text: String, kind: String = DELETED) {
         runCatching {
             val c = Music.ctx
-            val nm = c.getSystemService(android.app.NotificationManager::class.java) ?: return
+            val nm = c.getSystemService(NotificationManager::class.java) ?: return
             val examples = kind == EXAMPLES
             val channel = if (examples) EXAMPLES_CHANNEL else CHANNEL
             if (nm.getNotificationChannel(channel) == null)
-                nm.createNotificationChannel(android.app.NotificationChannel(channel, if (examples) "Songs without a mood example" else "Songs deleted", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+                nm.createNotificationChannel(android.app.NotificationChannel(channel, if (examples) "Songs without a mood example" else "Songs deleted", NotificationManager.IMPORTANCE_DEFAULT))
             val id = if (examples) EXAMPLES_ID else FIRST + n++ % 10   // (the last few each keep their own)
-            nm.notify(id, android.app.Notification.Builder(c, channel).setSmallIcon(if (examples) android.R.drawable.ic_dialog_info else android.R.drawable.ic_menu_delete)
-                .setContentTitle(title).setContentText(text).setStyle(android.app.Notification.BigTextStyle().bigText(text)).setAutoCancel(true)
+            nm.notify(id, Notification.Builder(c, channel).setSmallIcon(if (examples) android.R.drawable.ic_dialog_info else android.R.drawable.ic_menu_delete)
+                .setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setAutoCancel(true)
                 .apply { c.packageManager.getLaunchIntentForPackage(c.packageName)?.let {
-                    setContentIntent(android.app.PendingIntent.getActivity(c, FIRST, it, android.app.PendingIntent.FLAG_IMMUTABLE)) } }.build())
+                    setContentIntent(PendingIntent.getActivity(c, FIRST, it, PendingIntent.FLAG_IMMUTABLE)) } }.build())
         }.onFailure { logWarn("a note ($kind)", it) }
     }
 }

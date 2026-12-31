@@ -4,14 +4,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import java.io.File
 
 /** Playing on the desktop app instead of the phone: the phone becomes its remote. The
  *  desktop's "Phone remote" (Settings) serves a small HTTP API on your network;
@@ -129,14 +131,14 @@ object Remote {
     /** (blocking, 8.4.18, the owner's: away from home, the PC's Problems couldn't be copied) The PC's Settings ›
      *  Problems, as it has them ("": none). Throws when the PC can't be reached, or is too old to say. */
     fun pcProblems(): String {
-        val r = httpJson("http://$host/problems", headers()) as? kotlinx.serialization.json.JsonObject ?: error("the PC didn't say")
+        val r = httpJson("http://$host/problems", headers()) as? JsonObject ?: error("the PC didn't say")
         return r["text"].str ?: error("the PC didn't say")
     }
 
     /** (blocking) The PC's visualizer levels now (its sound's bands, 0..1), for the visualizer here; null if it
      *  can't be asked (a PC app too old to have them). */
     fun levels(): FloatArray? = runCatching {
-        (httpJson("http://$host/levels", headers()) as? kotlinx.serialization.json.JsonArray)
+        (httpJson("http://$host/levels", headers()) as? JsonArray)
             ?.map { it.dbl?.toFloat() ?: 0f }?.toFloatArray()
     }.getOrNull()
 
@@ -158,7 +160,7 @@ object Remote {
             statusAt = System.nanoTime()
             val d = s["dj"]
             val dj = Dj.Shown(d["on"].bool ?: false, d["busy"].str ?: "", d["kind"].str ?: "", d["line"].str ?: "",
-                (d["kinds"] as? kotlinx.serialization.json.JsonObject)?.mapValues { it.value.str ?: "" } ?: emptyMap(), d["from"].str ?: "")
+                (d["kinds"] as? JsonObject)?.mapValues { it.value.str ?: "" } ?: emptyMap(), d["from"].str ?: "")
             // A volume just set here wins over an answer that may predate it.
             val fresh = System.nanoTime() - volumeAt > 2_000_000_000L
             status = Status(q.getOrNull(i), s["paused"].bool ?: true, s["position"].dbl ?: 0.0, s["duration"].dbl ?: 0.0,
@@ -248,7 +250,7 @@ object Remote {
                 is String -> put(k, JsonPrimitive(v))
                 is JsonElement -> put(k, v)
                 is List<*> -> put(k, if (v.firstOrNull() is Track) JSON.encodeToJsonElement(ListSerializer(Track.serializer()), v.filterIsInstance<Track>())
-                    else kotlinx.serialization.json.JsonArray(v.map { JsonPrimitive(it as? Number) }))
+                    else JsonArray(v.map { JsonPrimitive(it as? Number) }))
                 null -> Unit
             }
         }

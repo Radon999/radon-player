@@ -12,18 +12,23 @@ import coil.fetch.DrawableResult
 import coil.fetch.FetchResult
 import coil.fetch.Fetcher
 import coil.request.Options
+import coil.size.Dimension
+import java.lang.ref.WeakReference
+import org.omarchy.music.CoverStamp
+import org.omarchy.music.FolderCover
+import org.omarchy.music.embeddedPicture
 
 /** Coil's loader for a song's own cover (FileArt): the picture inside the file, or Android's thumbnail of it. */
 class FileArtFetcher(private val art: FileArt, private val options: Options) : Fetcher {
     override suspend fun fetch(): FetchResult? {
         val ctx = options.context
-        val px = (options.size.width as? coil.size.Dimension.Pixels)?.px ?: 0
-        org.omarchy.music.CoverStamp.reading(art.uri)
-        val key = "${art.uri}|${org.omarchy.music.CoverStamp.of(art.uri)}|${art.fallback}"
+        val px = (options.size.width as? Dimension.Pixels)?.px ?: 0
+        CoverStamp.reading(art.uri)
+        val key = "${art.uri}|${CoverStamp.of(art.uri)}|${art.fallback}"
         // A bigger one of it is still about (Now playing's, read ahead): this one is made from that, not out of the file again
         big[key]?.get()?.takeIf { px in 1..it.width }?.let { return result(ctx, smaller(it, px)) }
         val bmp = read(ctx, px)?.let { smaller(it, px) } ?: return null
-        if (px >= KEEP_FROM) { if (big.size > 60) big.entries.removeAll { it.value.get() == null }; big[key] = java.lang.ref.WeakReference(bmp) }
+        if (px >= KEEP_FROM) { if (big.size > 60) big.entries.removeAll { it.value.get() == null }; big[key] = WeakReference(bmp) }
         return result(ctx, bmp)
     }
 
@@ -34,7 +39,7 @@ class FileArtFetcher(private val art: FileArt, private val options: Options) : F
             ctx.contentResolver.loadThumbnail(Uri.parse(art.uri), Size(512, 512), null)
         }.getOrNull()
             // No picture inside the file: the cover beside it in its folder (cover.jpg…), as the PC shows
-            ?: runCatching { org.omarchy.music.FolderCover.bytes(art.uri)?.let { decode(it, px) } }.getOrNull()
+            ?: runCatching { FolderCover.bytes(art.uri)?.let { decode(it, px) } }.getOrNull()
             ?: art.fallback.takeIf { it.isNotEmpty() }?.let { f ->   // a cover picked before 3.0.0
             runCatching {
                 val b = if (f.startsWith("http")) java.net.URL(f).openStream().use { it.readBytes() }
@@ -43,11 +48,11 @@ class FileArtFetcher(private val art: FileArt, private val options: Options) : F
             }.getOrNull()
         }
 
-    /** (9.2.2) A cover read once is kept in the app's memory, by its file, the file's edition ([org.omarchy.music.CoverStamp]) and
+    /** (9.2.2) A cover read once is kept in the app's memory, by its file, the file's edition ([CoverStamp]) and
      *  the size it was read at: without a name to keep it under, it was taken out of the file again each time it was drawn. */
     class Key : coil.key.Keyer<FileArt> {
         override fun key(data: FileArt, options: Options): String =
-            "own|${data.uri}|${org.omarchy.music.CoverStamp.of(data.uri)}|${data.fallback}|${(options.size.width as? coil.size.Dimension.Pixels)?.px ?: 0}"
+            "own|${data.uri}|${CoverStamp.of(data.uri)}|${data.fallback}|${(options.size.width as? Dimension.Pixels)?.px ?: 0}"
     }
 
     class Factory : Fetcher.Factory<FileArt> {
@@ -56,7 +61,7 @@ class FileArtFetcher(private val art: FileArt, private val options: Options) : F
 
     companion object {
         private const val KEEP_FROM = 300
-        private val big = java.util.concurrent.ConcurrentHashMap<String, java.lang.ref.WeakReference<Bitmap>>()
+        private val big = java.util.concurrent.ConcurrentHashMap<String, WeakReference<Bitmap>>()
 
         /** The picture at about px across when it is much bigger: a file's 2,400-pixel cover was handed to the screen whole, 23 MB of
          *  it, and the screen stood still while it was taken in. Halved step by step, so it stays smooth. */
@@ -75,7 +80,7 @@ class FileArtFetcher(private val art: FileArt, private val options: Options) : F
         }.getOrDefault(b)
 
         fun embedded(ctx: Context, uri: String, px: Int = 0): Bitmap? = runCatching {
-            org.omarchy.music.embeddedPicture(ctx, uri)?.let { decode(it, px) }
+            embeddedPicture(ctx, uri)?.let { decode(it, px) }
         }.getOrNull()
 
         /** A picture decoded at about px across (0: full size): a big cover (a re-saved 3000-pixel one) is read halved

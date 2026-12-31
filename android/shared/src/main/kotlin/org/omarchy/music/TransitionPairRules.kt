@@ -11,10 +11,10 @@ object TransitionPairRules {
     data class Song(val title: String, val artist: String, val album: String = "") {
         val key: String get() = songPickKey(title, artist)
     }
-    /** fade: the two are crossfaded like any other songs (you only want them together); else they run on, never faded. */
-    /** id, source, thumb, seconds: the second song as a stream (a song you haven't got as a file), so it can be put in
-     *  the queue where no copy of it is found; empty for a song of your own, which each device finds among its files. */
-    /** both (6.2.1, Vice versa): the first is also put next when the second plays (unless it has just played).
+    /** fade: the two are crossfaded like any other songs (you only want them together); else they run on, never faded.
+     *  id, source, thumb, seconds: the second song as a stream (a song you haven't got as a file), so it can be put in
+     *  the queue where no copy of it is found; empty for a song of your own, which each device finds among its files.
+     *  both (6.2.1, Vice versa): the first is also put next when the second plays (unless it has just played).
      *  firstId…: the first song as a stream, as id… is for the second, so Vice versa can queue it too. */
     data class Pair(val first: Song, val second: Song, val fade: Boolean = false,
                     val id: String = "", val source: String = "", val thumb: String = "", val seconds: Double = 0.0,

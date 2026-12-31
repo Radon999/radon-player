@@ -9,24 +9,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import java.awt.image.BufferedImage
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.omarchy.music.ui.AroundTheCover
 import org.omarchy.music.ui.LookEffects
 import org.omarchy.music.ui.LookFx
-import org.omarchy.music.ui.lyricsCard
-import org.omarchy.music.ui.movingCard
 import org.omarchy.music.ui.QHead
 import org.omarchy.music.ui.Themes
+import org.omarchy.music.ui.VisState
+import org.omarchy.music.ui.lyricsCard
+import org.omarchy.music.ui.movingCard
 
 /** (The owner's, 30 Dec 2026) Neon frame follows the screen's round corners and is thick enough to be seen; Your queues'
  *  heading isn't cut by a theme of round corners. */
 class EdgeAndHeadingTest {
-    private fun shot(w: Int, h: Int, d: Float, name: String?, content: @androidx.compose.runtime.Composable () -> Unit): java.awt.image.BufferedImage = Harness.ui {
+    private fun shot(w: Int, h: Int, d: Float, name: String?, content: @androidx.compose.runtime.Composable () -> Unit): BufferedImage = Harness.ui {
         val s = ImageComposeScene(w, h, Density(d), content = content)
         try { s.render(0); s.render(100_000_000).toComposeImageBitmap().toAwtImage() } finally { s.close() }
-    }.also { if (name != null) javax.imageio.ImageIO.write(it, "png", java.io.File(System.getProperty("user.dir"), "build").apply { mkdirs() }.let { d2 -> java.io.File(d2, "card-yourlook-$name.png") }) }
-    private fun light(i: java.awt.image.BufferedImage, x: Int, y: Int) = i.getRGB(x, y).let { ((it shr 16 and 255) + (it shr 8 and 255) + (it and 255)) / 3 }
+    }.also { if (name != null) javax.imageio.ImageIO.write(it, "png", File(System.getProperty("user.dir"), "build").apply { mkdirs() }.let { d2 -> File(d2, "card-yourlook-$name.png") }) }
+    private fun light(i: BufferedImage, x: Int, y: Int) = i.getRGB(x, y).let { ((it shr 16 and 255) + (it shr 8 and 255) + (it and 255)) / 3 }
 
     private fun frame(edge: FloatArray?, name: String?, w: Int = 1080, h: Int = 2340, d: Float = 3f, fx: String = "frame") = shot(w, h, d, name) {
         Box(Modifier.fillMaxSize().background(Color.Black)) { LookEffects(setOf(fx), accent = Color(0xFFE0E0E0), fg = Color.White, bg = Color.Black, look = Color(0xFFE0E0E0), edge = edge) } }
@@ -61,16 +66,16 @@ class EdgeAndHeadingTest {
      *  loud song, its bass at the top all the time: the bright line stays on the cover, and its glow swells out with each beat. */
     @Test fun theNeonFrameRoundTheCoverBumpsWithTheMusic() {
         Harness.ctx
-        val s = org.omarchy.music.ui.VisState(); val n = s.levels.size
+        val s = VisState(); val n = s.levels.size
         fun at(t: Float) = Math.exp(-((t % 0.5f) / 0.12f).toDouble()).toFloat().let { b -> FloatArray(n) { i -> if (i < n / 3) 1f else (0.75f - 0.55f * i / n) * (0.55f + 0.45f * b * (0.6f + 0.4f * kotlin.math.sin(i * 0.9f + (t * 2).toInt() * 2.1f))) } }
-        fun far(i: java.awt.image.BufferedImage, from: Int): List<Int> = (0 until 360 step 5).map { a -> val r = Math.toRadians(a.toDouble())   // how far from the cover's edge it is that light, all round
+        fun far(i: BufferedImage, from: Int): List<Int> = (0 until 360 step 5).map { a -> val r = Math.toRadians(a.toDouble())   // how far from the cover's edge it is that light, all round
             (170 downTo 96).firstOrNull { d -> light(i, (200 + d * Math.cos(r)).toInt(), (200 + d * Math.sin(r)).toInt()) > from }?.minus(100) ?: -1 }
         val lines = ArrayList<Int>()
         val outs = ArrayList<Int>(); var t = 0f; var f = 0
         while (t < 4f) { s.step(at(t), false, 1f / 60f); t += 1f / 60f; f++
             if (t > 3f && f % 3 == 0) { val name = "neonring-$f".takeIf { outs.size in listOf(0, 1, 3, 6, 9) }
                 val pic = shot(400, 400, 1f, name) { Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                    org.omarchy.music.ui.AroundTheCover("ar-neon", s, Color.White, 1f, androidx.compose.ui.unit.Dp(200f), androidx.compose.ui.unit.Dp(100f)) } }
+                    AroundTheCover("ar-neon", s, Color.White, 1f, Dp(200f), Dp(100f)) } }
                 lines += far(pic, 170); val glow = far(pic, 20); outs += glow.max()
                 glow.forEachIndexed { k, d -> val a = Math.toRadians(k * 5.0)   // (joined to the line all the way out: no gap)
                     for (x in 104..100 + d) assertTrue("a gap at $x, ${k * 5} degrees", light(pic, (200 + x * Math.cos(a)).toInt(), (200 + x * Math.sin(a)).toInt()) > 14) } } }

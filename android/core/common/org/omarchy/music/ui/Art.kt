@@ -1,11 +1,16 @@
 package org.omarchy.music.ui
 
 import androidx.compose.ui.graphics.ImageBitmap
-import org.omarchy.music.Music
-import org.omarchy.music.Track
-import org.omarchy.music.sizedThumb
 import java.io.File
 import kotlin.math.roundToInt
+import org.omarchy.music.CoverReadRules
+import org.omarchy.music.CoverStamp
+import org.omarchy.music.FilesHere
+import org.omarchy.music.Music
+import org.omarchy.music.Pictures
+import org.omarchy.music.SongCovers
+import org.omarchy.music.Track
+import org.omarchy.music.sizedThumb
 
 /** The cover inside a song file (on the phone, or Android's thumbnail of it; on the PC, the file's own picture, else its
  *  folder's cover.jpg); fallback (a picture's path or address) when it has none. */
@@ -26,23 +31,23 @@ fun artModel(t: Track, px: Int = 226): Any? {
     Music.lib.items[t.id]?.art?.takeIf { it.isNotEmpty() && thereLately(it) }?.let { return File(it) }
     fun pic(it: String): Any = if (it.startsWith("/") || (it.length > 2 && it[1] == ':')) File(it) else it
     val name = t.album.ifEmpty { t.title }
-    org.omarchy.music.Pictures.cover(t.artist, name).takeIf { it.isNotEmpty() }?.let { return pic(it) }   // one you picked
+    Pictures.cover(t.artist, name).takeIf { it.isNotEmpty() }?.let { return pic(it) }   // one you picked
     // One picked before 3.0.0 (its album's name may only look like this one's): after the song's own cover.
-    val old = org.omarchy.music.Pictures.oldCover(t.artist, name)
+    val old = Pictures.oldCover(t.artist, name)
     if (old.isNotEmpty() && t.file == null) return pic(old)
     if (t.thumb.isNotEmpty()) return pic(sizedThumb(t.thumb, px))
     // A song that isn't yours with no picture of its own (Last.fm's, a demo's): the cover looked up for it, else
     // its artist's picture (SongCovers), not the blank note.
     // (9.0.5) …and the other device's file, in a playlist synced from it: its cover can't be read here.
-    val theirs = t.isFile && !org.omarchy.music.FilesHere.here(t)
+    val theirs = t.isFile && !FilesHere.here(t)
     if (theirs) TopArt.tick   // (drawn again once it's found)
-    if (t.file == null || theirs) org.omarchy.music.SongCovers.shown(t.title, t.artist).takeIf { it.isNotEmpty() }?.let { return pic(sizedThumb(it, px)) }
+    if (t.file == null || theirs) SongCovers.shown(t.title, t.artist).takeIf { it.isNotEmpty() }?.let { return pic(sizedThumb(it, px)) }
     return t.file?.let { FileArt(it, old) }
 }
 
 /** What a cover is kept under: the picture and its edition, so one changed since is read again. */
 fun coverKey(model: Any?): Any? = when (model) {
-    is FileArt -> model to org.omarchy.music.CoverStamp.of(model.uri)
+    is FileArt -> model to CoverStamp.of(model.uri)
     is File -> model to model.lastModified()
     else -> model
 }
@@ -107,20 +112,20 @@ object Rgb {
 }
 
 object Tint {
-    /** The colour a cover mostly is: its colours ranked by how much of it each fills ([org.omarchy.music.CoverReadRules]),
+    /** The colour a cover mostly is: its colours ranked by how much of it each fills ([CoverReadRules]),
      *  the main one's. */
     fun artColor(img: ImageBitmap): Int = reading(img)?.rgb?.let { it or (0xFF shl 24) } ?: Rgb.rgb(24, 24, 24)
     /** A cover's main colour and sub-colours, as you see them. */
-    fun reading(img: ImageBitmap): org.omarchy.music.CoverReadRules.Reading? {
+    fun reading(img: ImageBitmap): CoverReadRules.Reading? {
         val (px, w, h) = pixelsOf(img)
-        return org.omarchy.music.CoverReadRules.read(px, w, h)
+        return CoverReadRules.read(px, w, h)
     }
     /** A cover's main colour and sub-colours (null: no picture). */
-    suspend fun readingOf(model: Any?): org.omarchy.music.CoverReadRules.Reading? = seen(model)?.reading
+    suspend fun readingOf(model: Any?): CoverReadRules.Reading? = seen(model)?.reading
 
     // (9.2.2) Each cover's colours worked out once, in the background: three places asked at every song, each on the screen's own
     // thread, and the effects stood still while they were
-    private class Seen(val reading: org.omarchy.music.CoverReadRules.Reading?)
+    private class Seen(val reading: CoverReadRules.Reading?)
     private val known = object : LinkedHashMap<Any, Seen>(64, 0.75f, true) {
         override fun removeEldestEntry(e: MutableMap.MutableEntry<Any, Seen>?) = size > 400
     }

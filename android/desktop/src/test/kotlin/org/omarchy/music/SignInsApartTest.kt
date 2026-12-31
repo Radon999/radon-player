@@ -1,10 +1,10 @@
 package org.omarchy.music
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /** (9.1.11) The AI key is moved out of the switches' file into one of its own, which no backup takes. (made-up keys) */
 class SignInsApartTest {

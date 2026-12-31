@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import org.junit.Assert
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -88,33 +89,33 @@ class NamesTest {
     }
 
     /** (9.1.3, the owner's) An album whose every song is named "Meteora - …". */
-    @org.junit.Test fun aNameAfterTheDashIsAnotherSong() {
+    @Test fun aNameAfterTheDashIsAnotherSong() {
         val a = "Meteora - Don't Stay"
         for (b in listOf("Meteora - Numb", "Meteora - From the Inside", "Meteora – Session", "Meteora - Numb (Live)")) {
-            org.junit.Assert.assertTrue(b, apartByDash(a, b) && apartByDash(b, a)) }
-        for (b in listOf(a, "Meteora - Dont Stay", "Meteora - Don’t Stay (Live)", "Meteora", "Don't Stay")) org.junit.Assert.assertFalse(b, apartByDash(a, b))
-        org.junit.Assert.assertFalse(apartByDash("Song - 2011 Remaster", "Song - Radio Edit"))
-        org.junit.Assert.assertFalse(apartByDash("Song", "Song - From the Film"))
+            Assert.assertTrue(b, apartByDash(a, b) && apartByDash(b, a)) }
+        for (b in listOf(a, "Meteora - Dont Stay", "Meteora - Don’t Stay (Live)", "Meteora", "Don't Stay")) Assert.assertFalse(b, apartByDash(a, b))
+        Assert.assertFalse(apartByDash("Song - 2011 Remaster", "Song - Radio Edit"))
+        Assert.assertFalse(apartByDash("Song", "Song - From the Film"))
         val ix = StrayPlayRules.Index(listOf(a to "Linkin Park"))
-        org.junit.Assert.assertTrue(StrayPlayRules.find(ix, "Meteora - Numb", "Linkin Park").isEmpty())
+        Assert.assertTrue(StrayPlayRules.find(ix, "Meteora - Numb", "Linkin Park").isEmpty())
     }
 
     /** (9.1.3, the owner's) …and one of those songs is yours under its own name, "Don't Stay". */
-    @org.junit.Test fun theAlbumsNameInFrontOfATitleIsLeftOut() {
+    @Test fun theAlbumsNameInFrontOfATitleIsLeftOut() {
         val ed = "Meteora 20th Anniversary Edition"
-        fun same(want: String, title: String, album: String) = org.junit.Assert.assertEquals("$title on $album", want, plainSongName(title, album))
+        fun same(want: String, title: String, album: String) = Assert.assertEquals("$title on $album", want, plainSongName(title, album))
         same("Don't Stay", "Meteora - Don't Stay", ed); same("Numb", "Meteora – Numb", "Meteora"); same("Session", "Meteora - Session", "Meteora (Deluxe)")
         for ((t, a) in listOf("Numb - Live" to "Meteora", "Meteora - Numb" to "", "Meteora - Numb" to "Hybrid Theory", "Meteora" to "Meteora", "Met - Numb" to "Meteora", "Numb" to ed)) same(t, t, a)
         fun song(title: String, album: String) = Track("x", "tidal", title, "Linkin Park", album)
-        org.junit.Assert.assertTrue(CopyRules.sameSong(song("Meteora - Don't Stay", ed), song("Don't Stay", "Meteora")))
-        org.junit.Assert.assertFalse(CopyRules.sameSong(song("Meteora - Numb", ed), song("Don't Stay", "Meteora")))
-        org.junit.Assert.assertFalse(CopyRules.sameSong(song("Don't Stay (Live in Texas)", ed), song("Don't Stay", "Meteora")))
+        Assert.assertTrue(CopyRules.sameSong(song("Meteora - Don't Stay", ed), song("Don't Stay", "Meteora")))
+        Assert.assertFalse(CopyRules.sameSong(song("Meteora - Numb", ed), song("Don't Stay", "Meteora")))
+        Assert.assertFalse(CopyRules.sameSong(song("Don't Stay (Live in Texas)", ed), song("Don't Stay", "Meteora")))
         // …and the artist's
-        org.junit.Assert.assertEquals("Meet You on Our Cloud", plainSongName("Jon Bellion - Meet You on Our Cloud", "", "Jon Bellion"))
-        org.junit.Assert.assertEquals("Somebody - Meet You", plainSongName("Somebody - Meet You", "", "Jon Bellion"))
-        org.junit.Assert.assertTrue(FormerNameRules.wasThis(Track("f1", "file", "Jon Bellion - Meet You on Our Cloud", "Jon Bellion"), Track("f2", "file", "Meet You On Our Cloud", "Jon Bellion")))
+        Assert.assertEquals("Meet You on Our Cloud", plainSongName("Jon Bellion - Meet You on Our Cloud", "", "Jon Bellion"))
+        Assert.assertEquals("Somebody - Meet You", plainSongName("Somebody - Meet You", "", "Jon Bellion"))
+        Assert.assertTrue(FormerNameRules.wasThis(Track("f1", "file", "Jon Bellion - Meet You on Our Cloud", "Jon Bellion"), Track("f2", "file", "Meet You On Our Cloud", "Jon Bellion")))
         val all = listOf("Foreword", "Don't Stay", "Numb").mapIndexed { i, n -> MissingSong(i + 1, "Meteora - $n", "Meteora - $n", 100 + i * 40) }
         val mine = listOf(song("Don't Stay", ed))
-        org.junit.Assert.assertEquals(listOf(1, 3), MissingSongs.from(all, mine, mine).map { it.n })
+        Assert.assertEquals(listOf(1, 3), MissingSongs.from(all, mine, mine).map { it.n })
     }
 }

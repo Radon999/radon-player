@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,12 +23,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.omarchy.music.ui.ApplePlayer
 import org.omarchy.music.ui.C
-import org.omarchy.music.ui.QHead
 import org.omarchy.music.ui.DjSetSong
+import org.omarchy.music.ui.QHead
 import org.omarchy.music.ui.Ui
 import org.omarchy.music.ui.djSetRows
 import org.omarchy.music.ui.djSetsPlayed
-import java.io.File
 
 /** (9.2.5) DJ History and DJ Coming Up in the DJ's queue: what they show is what played, what plays next, and what Switch it
  *  up plays. Now playing is drawn with them open: build/shown-dj-history.png and build/shown-dj-coming.png. */

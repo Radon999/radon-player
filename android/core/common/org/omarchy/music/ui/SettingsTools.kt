@@ -2,38 +2,68 @@ package org.omarchy.music.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.draw.clip
-import org.omarchy.music.Music
-import androidx.compose.runtime.LaunchedEffect
-import org.omarchy.music.Services
 import kotlinx.coroutines.launch
+import org.omarchy.music.AiModelRules
+import org.omarchy.music.Backup
+import org.omarchy.music.BackupScheduleRules
+import org.omarchy.music.BatterySaverRules
+import org.omarchy.music.CoverGuard
+import org.omarchy.music.FileCheck
+import org.omarchy.music.FileTags
+import org.omarchy.music.FrameLogRules
+import org.omarchy.music.KeyShortcuts
+import org.omarchy.music.LookListRules
+import org.omarchy.music.LyricsAutoSync
+import org.omarchy.music.LyricsScan
+import org.omarchy.music.Moods
+import org.omarchy.music.Music
+import org.omarchy.music.MusicTools
+import org.omarchy.music.OneArtist
+import org.omarchy.music.OneArtistRules
+import org.omarchy.music.Power
+import org.omarchy.music.Prefs
+import org.omarchy.music.PresetShuffleRules
+import org.omarchy.music.Services
+import org.omarchy.music.Startup
+import org.omarchy.music.Stats
+import org.omarchy.music.StreamLibraryRules
+import org.omarchy.music.SupportRules
+import org.omarchy.music.SyncPlaylists
+import org.omarchy.music.TimeOfDayRules
+import org.omarchy.music.WholeArtists
+import org.omarchy.music.WordsReviewRules
+import org.omarchy.music.appVersion
+import org.omarchy.music.sdkAtLeast
 
 // Settings: the library's tools, lyrics and moods, backups, notifications, permissions and the app itself.
 
@@ -41,10 +71,10 @@ import kotlinx.coroutines.launch
  *  no mood scan ever starts by itself, and Scan moods only does new songs.) */
 @Composable
 internal fun ProtectLines() {
-    val P = org.omarchy.music.Prefs
-    var covers by remember { mutableStateOf(P.on(org.omarchy.music.CoverGuard.PREVENT)) }
+    val P = Prefs
+    var covers by remember { mutableStateOf(P.on(CoverGuard.PREVENT)) }
     Line("Prevent album cover changes", "", covers) {
-        Switch(covers, { covers = it; P.set(org.omarchy.music.CoverGuard.PREVENT, it) }, colors = swColors())
+        Switch(covers, { covers = it; P.set(CoverGuard.PREVENT, it) }, colors = swColors())
     }
 }
 
@@ -52,7 +82,7 @@ internal fun ProtectLines() {
 @Composable
 internal fun ToolLines(ui: Ui) {
     // Storage and damaged files: what takes the space, and the files that are empty, cut short or not music at all
-    val fc = org.omarchy.music.FileCheck
+    val fc = FileCheck
     val res = fc.result
     Line("Storage and damaged files", "", false, note = fc.busy ?: res?.said ?: "") {
         if (fc.busy == null) Pill(if (res == null) "Check…" else "Check again", quiet = true) { fc.run() }
@@ -74,7 +104,7 @@ internal fun ToolLines(ui: Ui) {
                     Text(what, style = T.sub.copy(color = C.fg), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Box(Modifier.padding(horizontal = 8.dp).width(70.dp).height(5.dp).clip(R.small).background(C.fg.copy(alpha = 0.08f))) {
                         Box(Modifier.fillMaxWidth((bytes.toFloat() / most).coerceIn(0.02f, 1f)).height(5.dp).background(C.accent)) }
-                    Text(org.omarchy.music.SupportRules.size(bytes), style = T.sub)
+                    Text(SupportRules.size(bytes), style = T.sub)
                 }
             }
         }
@@ -94,14 +124,14 @@ internal fun ToolLines(ui: Ui) {
         part("Albums taking the most", res.summary.albums); part("Biggest songs", res.summary.biggest)
     }
     // New playlists sync: on from the start (most people want every playlist on both devices)
-    val auto = org.omarchy.music.Prefs.on(org.omarchy.music.SyncPlaylists.AUTO, true)
+    val auto = Prefs.on(SyncPlaylists.AUTO, true)
     Line("New playlists sync", "", auto) {
-        Switch(auto, { org.omarchy.music.Prefs.set(org.omarchy.music.SyncPlaylists.AUTO, it); Music.musicVersion++ }, colors = swColors())
+        Switch(auto, { Prefs.set(SyncPlaylists.AUTO, it); Music.musicVersion++ }, colors = swColors())
     }
     // (9.1, the owner's) a download by several artists: asked which one it goes under
-    val one = org.omarchy.music.OneArtist.on
+    val one = OneArtist.on
     Line("One main artist for downloads", "", one) {
-        Switch(one, { org.omarchy.music.Prefs.set(org.omarchy.music.OneArtistRules.PREF, it); Music.musicVersion++ }, colors = swColors())
+        Switch(one, { Prefs.set(OneArtistRules.PREF, it); Music.musicVersion++ }, colors = swColors())
     }
     // The file scans are on both: on the phone your own files are changed with All files access (Settings › Tagger),
     // through the same safe writes as everywhere (a copy, checked, one at a time). Files are only moved on the PC, and
@@ -110,11 +140,11 @@ internal fun ToolLines(ui: Ui) {
     Line("Fix albums and artists", ownNote, false) {
         Pill("Scan…", quiet = true) { ui.tool = "fixup" }
     }
-    val n = org.omarchy.music.MusicTools.skip.size
+    val n = MusicTools.skip.size
     Line("Folders to leave alone", if (n > 0) "$n folder${if (n != 1) "s" else ""} left alone now" else "None chosen yet", false) {
         Pill("Choose…", quiet = true) { ui.tool = "skip" }
     }
-    if (org.omarchy.music.FileTags.canListFolders) Line("Empty folders", if (onPhone) "On the phone there's no Recycle Bin: a folder you pick is deleted for good, with what's left in it" else "", false) {
+    if (FileTags.canListFolders) Line("Empty folders", if (onPhone) "On the phone there's no Recycle Bin: a folder you pick is deleted for good, with what's left in it" else "", false) {
         Pill("Clean up…", quiet = true) { ui.tool = "empty" }
     }
     Line("Live in song names", ownNote, false) {
@@ -141,13 +171,13 @@ internal fun ToolLines(ui: Ui) {
  *  moods from songs' words, and the optional AI reading with your own Anthropic key. */
 @Composable
 internal fun LyricsMoodsLines(ui: Ui) {
-    val ls = org.omarchy.music.LyricsScan
-    val moods = org.omarchy.music.Moods
+    val ls = LyricsScan
+    val moods = Moods
     LaunchedEffect(ls.version) { ls.recount() }
     val c = ls.counts
     Line("Lyrics scanner", c?.let { "Lyrics in files: %,d · kept in the app: %,d · still to find: %,d".format(it.inFiles, it.inApp, it.toFind) } ?: "",
-        ls.progress != null || org.omarchy.music.LyricsAutoSync.progress != null) {
-        Pill(if (ls.progress != null) "Finding…" else if (org.omarchy.music.LyricsAutoSync.progress != null) "Timing…" else "Show…", quiet = true) { ui.tool = "lyrics" }
+        ls.progress != null || LyricsAutoSync.progress != null) {
+        Pill(if (ls.progress != null) "Finding…" else if (LyricsAutoSync.progress != null) "Timing…" else "Show…", quiet = true) { ui.tool = "lyrics" }
     }
     Line("Lyrics files (.lrc)", if (onPhone) "On the phone it needs All files access (Settings › Tagger)" else "", false) {
         Pill("Scan…", quiet = true) { ui.tool = "lrc" }
@@ -158,9 +188,9 @@ internal fun LyricsMoodsLines(ui: Ui) {
     // (8.4.27, the owner's) streamed songs in your library are heard from their stream: on the phone, on Wi-Fi only
     // unless this is on (the PC is never on mobile data, so it has no such switch)
     if (onPhone) {
-        var mobile by remember { mutableStateOf(org.omarchy.music.Prefs.on(org.omarchy.music.StreamLibraryRules.MOBILE_DATA)) }
+        var mobile by remember { mutableStateOf(Prefs.on(StreamLibraryRules.MOBILE_DATA)) }
         Line("Scan streamed songs on mobile data", "", mobile) {
-            Switch(mobile, { mobile = it; org.omarchy.music.Prefs.set(org.omarchy.music.StreamLibraryRules.MOBILE_DATA, it) }, colors = swColors())
+            Switch(mobile, { mobile = it; Prefs.set(StreamLibraryRules.MOBILE_DATA, it) }, colors = swColors())
         }
     }
     // Starting again: the moods worked out afresh from what was heard (quick), or everything forgotten to scan again
@@ -179,7 +209,7 @@ internal fun LyricsMoodsLines(ui: Ui) {
                 Ui.current?.confirm = ("Are you sure? This forgets what the sound scans heard for all your songs, so every song " +
                     "is heard again: run Scan moods on the Moods tab afterwards (it takes as long as the first time). The lyrics " +
                     "readings and moods you picked yourself stay. Continue?") to {
-                    moods.reset(org.omarchy.music.Moods.RESET_SOUND) { n -> Music.toast("Sound scan reset for %,d songs: run Scan moods on the Moods tab".format(n)) } }
+                    moods.reset(Moods.RESET_SOUND) { n -> Music.toast("Sound scan reset for %,d songs: run Scan moods on the Moods tab".format(n)) } }
             }
             Pill("Clear my moods", quiet = true) {
                 Ui.current?.confirm = ("Are you sure? This clears every mood you picked yourself in the Tagger, and what your " +
@@ -190,7 +220,7 @@ internal fun LyricsMoodsLines(ui: Ui) {
             Pill("Remove all moods", quiet = true) {
                 // (8.4.27, the owner's) which moods go: only what the scans found, that and the moods you chose, or every
                 // mood, your mood examples too. Each asks once more before anything changes.
-                val M = org.omarchy.music.Moods
+                val M = Moods
                 fun go(mode: Int, what: String) {
                     Ui.current?.confirm = ("Are you sure? $what The MOOD tag and the words' reading (MOOD_LYRICS) are taken out of " +
                         "those songs' files (only those two: the artist, album, title and every other tag stay exactly as they are). " +
@@ -215,11 +245,11 @@ internal fun LyricsMoodsLines(ui: Ui) {
         }
     }
     RestoreRemovedExamples()   // (8.4.27) the mood examples Remove all moods › Every mood took away, kept to put back
-    var on by remember { mutableStateOf(org.omarchy.music.Moods.aiSwitch()) }
-    var key by remember { mutableStateOf(org.omarchy.music.Prefs.text(org.omarchy.music.Moods.AI_KEY)) }
+    var on by remember { mutableStateOf(Moods.aiSwitch()) }
+    var key by remember { mutableStateOf(Prefs.text(Moods.AI_KEY)) }
     Line("AI reading of lyrics (optional)", if (on && key.isNotBlank()) "Lyrics are read by Claude, with your key" else if (on) "No key saved yet: lyrics are read on this $DEVICE" else "",
         on && key.isNotBlank(), alert = true) {
-        Switch(on, { on = it; org.omarchy.music.Prefs.set(org.omarchy.music.Moods.AI_ON, it) }, colors = swColors())
+        Switch(on, { on = it; Prefs.set(Moods.AI_ON, it) }, colors = swColors())
     }
     if (on) {
         var testing by remember { mutableStateOf(false) }
@@ -228,18 +258,18 @@ internal fun LyricsMoodsLines(ui: Ui) {
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
             Pill("Get a key", quiet = true) { Services.open("https://platform.claude.com/settings/keys") }
             Pill("Save") {
-                org.omarchy.music.Prefs.setText(org.omarchy.music.Moods.AI_KEY, org.omarchy.music.Moods.cleanKey(key))
+                Prefs.setText(Moods.AI_KEY, Moods.cleanKey(key))
                 // A key saved: the AI reading is on (the switch shows it); you can still turn it off.
-                if (key.isNotBlank()) { org.omarchy.music.Prefs.set(org.omarchy.music.Moods.AI_ON, true); on = true }
+                if (key.isNotBlank()) { Prefs.set(Moods.AI_ON, true); on = true }
                 Music.toast(if (key.isBlank()) "Key taken off" else "Key saved: lyrics are read by the AI from now on")
             }
             // One tiny request (a fraction of a cent): says whether the key and the account's credits work
             Pill(if (testing) "Testing…" else "Test the key", quiet = true) {
                 if (!testing) {
-                    if (org.omarchy.music.Moods.cleanKey(key) != org.omarchy.music.Moods.cleanKey(org.omarchy.music.Prefs.text(org.omarchy.music.Moods.AI_KEY)))
-                        org.omarchy.music.Prefs.setText(org.omarchy.music.Moods.AI_KEY, org.omarchy.music.Moods.cleanKey(key))  // tests the key in the box
+                    if (Moods.cleanKey(key) != Moods.cleanKey(Prefs.text(Moods.AI_KEY)))
+                        Prefs.setText(Moods.AI_KEY, Moods.cleanKey(key))  // tests the key in the box
                     testing = true; tested = ""
-                    org.omarchy.music.Moods.testAi { why ->
+                    Moods.testAi { why ->
                         testing = false
                         tested = if (why.isEmpty()) "✓ The key works: the AI reads the lyrics" else "✗ The key didn't work: $why"
                         Music.toast(tested)
@@ -248,46 +278,46 @@ internal fun LyricsMoodsLines(ui: Ui) {
             }
         }
         // (8.4.28, the owner's) Which Claude reads the lyrics, with about what each costs, per song and for 4,000 songs
-        var model by remember { mutableStateOf(org.omarchy.music.Moods.aiChoice()) }
+        var model by remember { mutableStateOf(Moods.aiChoice()) }
         Line("AI model", model.label + ": " + model.name, true) {
             Pill("Change…", quiet = true) {
                 Ui.current?.choices = "Which Claude reads your lyrics? (about what it costs your Anthropic account)" to
-                    org.omarchy.music.AiModelRules.ALL.map { c ->
-                        ((if (c.id == model.id) "✓ " else "") + org.omarchy.music.AiModelRules.line(c) + ": " + c.about) to {
-                            org.omarchy.music.Prefs.setText(org.omarchy.music.AiModelRules.PREF, c.id); model = c
+                    AiModelRules.ALL.map { c ->
+                        ((if (c.id == model.id) "✓ " else "") + AiModelRules.line(c) + ": " + c.about) to {
+                            Prefs.setText(AiModelRules.PREF, c.id); model = c
                             Music.toast("Lyrics are read by ${c.name} from now on")
                         }
                     }
             }
         }
-        for (c in org.omarchy.music.AiModelRules.ALL)
-            Text((if (c.id == model.id) "● " else "○ ") + org.omarchy.music.AiModelRules.line(c),
+        for (c in AiModelRules.ALL)
+            Text((if (c.id == model.id) "● " else "○ ") + AiModelRules.line(c),
                 style = if (c.id == model.id) T.sub.copy(color = C.accent) else T.sub)
-        Text(org.omarchy.music.AiModelRules.NOTE, style = T.sub, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp))
+        Text(AiModelRules.NOTE, style = T.sub, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp))
         // (8.4.31, the owner's) the songs the AI read before, read again with the examples as they are now: you choose
         var counting by remember { mutableStateOf(false) }
         Line("Read the words again (review)", "Songs the AI read before: read again, nothing changes until you choose", true) {
             Pill(if (counting) "Counting…" else "Start…", quiet = true) {
-                if (!counting && !org.omarchy.music.Moods.wordsBusy) { counting = true
-                    Music.bg({ org.omarchy.music.Moods.rereadSongs().size }) { n, _ -> counting = false
+                if (!counting && !Moods.wordsBusy) { counting = true
+                    Music.bg({ Moods.rereadSongs().size }) { n, _ -> counting = false
                         val songs = n ?: 0
                         if (songs == 0) Music.toast("No songs to read again: none the AI read that aren't mood examples or set by you")
-                        else Ui.current?.confirm = org.omarchy.music.WordsReviewRules.ask(songs, model.name,
-                            org.omarchy.music.AiModelRules.cost(model, songs)) to { org.omarchy.music.Moods.rereadForReview() }
+                        else Ui.current?.confirm = WordsReviewRules.ask(songs, model.name,
+                            AiModelRules.cost(model, songs)) to { Moods.rereadForReview() }
                     }
                 }
             }
         }
         // The answer right here (a toast can hide behind this sheet)
         if (testing) Text("Testing the key with Anthropic…", style = T.sub)
-        else if (tested.isNotEmpty()) Text(org.omarchy.music.Moods.hideKey(tested),
+        else if (tested.isNotEmpty()) Text(Moods.hideKey(tested),
             style = T.sub.copy(color = if (tested.startsWith("✓")) C.accent else C.red))
-        val status = org.omarchy.music.Moods.aiStatus
-        if (status.isNotEmpty()) Text("Last AI problem: ${org.omarchy.music.Moods.hideKey(status)}", style = T.sub.copy(color = C.red))
+        val status = Moods.aiStatus
+        if (status.isNotEmpty()) Text("Last AI problem: ${Moods.hideKey(status)}", style = T.sub.copy(color = C.red))
     }
 }
 
-/** (8.4.48, the owner's) The PC's keyboard shortcuts, every one, in a list ([org.omarchy.music.KeyShortcuts]). */
+/** (8.4.48, the owner's) The PC's keyboard shortcuts, every one, in a list ([KeyShortcuts]). */
 @Composable
 internal fun KeyShortcutsLine() {
     var open by remember { mutableStateOf(false) }
@@ -297,11 +327,11 @@ internal fun KeyShortcutsLine() {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("The single keys work whenever you aren't typing in a box.", style = T.sub.copy(color = C.muted))
-                for (g in org.omarchy.music.KeyShortcuts.groups) {
-                    Text(g.name, style = T.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = C.accent),
+                for (g in KeyShortcuts.groups) {
+                    Text(g.name, style = T.body.copy(fontWeight = FontWeight.Bold, color = C.accent),
                         modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
                     for (k in g.keys) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
-                        Text(k.keys, style = T.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), modifier = Modifier.width(150.dp))
+                        Text(k.keys, style = T.body.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.width(150.dp))
                         Text(k.does, style = T.body, modifier = Modifier.weight(1f))
                     }
                 }
@@ -313,10 +343,10 @@ internal fun KeyShortcutsLine() {
 /** Start with Windows (the PC): in the tray when you sign in, ready for the media keys and the phone. */
 @Composable
 internal fun StartupLine() {
-    var on by remember { mutableStateOf(org.omarchy.music.Startup.isOn()) }
-    val sys = org.omarchy.music.Startup.system   // "Windows" or "Linux"
+    var on by remember { mutableStateOf(Startup.isOn()) }
+    val sys = Startup.system   // "Windows" or "Linux"
     Line("Start with $sys", "", on, infoKey = "Start with Windows or Linux") {
-        Switch(on, { want -> if (org.omarchy.music.Startup.set(want)) on = org.omarchy.music.Startup.isOn()
+        Switch(on, { want -> if (Startup.set(want)) on = Startup.isOn()
             else Music.toast("Couldn't: only the installed app can start with $sys") }, colors = swColors())
     }
 }
@@ -324,8 +354,8 @@ internal fun StartupLine() {
 /** Names that stay whole: artists with a comma or "&" in their own name, never taken for two artists. */
 @Composable
 internal fun WholeArtistsLine() {
-    val W = org.omarchy.music.WholeArtists
-    var yours by remember { mutableStateOf(org.omarchy.music.Prefs.text(W.PREF)) }
+    val W = WholeArtists
+    var yours by remember { mutableStateOf(Prefs.text(W.PREF)) }
     var edit by remember { mutableStateOf<String?>(null) }
     val n = W.parse(yours).size
     Line("Names that stay whole", "${W.BUILT_IN.size} known already" + (if (n > 0) " · $n added by you" else " · none added by you"), true) {
@@ -340,8 +370,8 @@ internal fun WholeArtistsLine() {
             } },
             confirmButton = { TextButton({
                 val now = W.parse(text).joinToString("\n")
-                org.omarchy.music.Prefs.setText(W.PREF, now); yours = now; W.set(W.parse(now)); edit = null
-                org.omarchy.music.Stats.refresh(force = true); Music.musicVersion++
+                Prefs.setText(W.PREF, now); yours = now; W.set(W.parse(now)); edit = null
+                Stats.refresh(force = true); Music.musicVersion++
                 Music.toast("Saved: your artists and stats are counted again")
             }) { Text("Save", color = C.accent) } },
             dismissButton = { TextButton({ edit = null }) { Text("Cancel", color = C.muted) } })
@@ -351,13 +381,13 @@ internal fun WholeArtistsLine() {
 /** Record slow frames: for lag you can feel but not show. Turn it on, do what stutters, turn it off, Copy. */
 @Composable
 internal fun SlowFramesLine() {
-    val R = org.omarchy.music.FrameLogRules
+    val R = FrameLogRules
     val log = FrameWatch.log
     Line("Record slow frames", if (FrameWatch.on) "Recording: ${R.line(log)}. Do what feels laggy, then turn this off and Copy"
         else if (log.frames > 0) "Recorded: ${R.line(log)}"
         else "", FrameWatch.on) {
         if (!FrameWatch.on && log.frames > 0) {
-            Pill("Copy", quiet = true) { copyText("Radon Player slow frames", R.report(log, org.omarchy.music.appVersion, DEVICE)); Music.toast("Copied the slow frames") }
+            Pill("Copy", quiet = true) { copyText("Radon Player slow frames", R.report(log, appVersion, DEVICE)); Music.toast("Copied the slow frames") }
             Pill("Clear", quiet = true) { FrameWatch.clear() }
         }
         Switch(FrameWatch.on, { FrameWatch.on = it }, colors = swColors())
@@ -367,10 +397,10 @@ internal fun SlowFramesLine() {
 /** Battery saver: the scans that listen to or look up every song wait until the device is plugged in. Each device's own. */
 @Composable
 internal fun BatterySaverLine() {
-    var on by remember { mutableStateOf(org.omarchy.music.Prefs.on(org.omarchy.music.BatterySaverRules.PREF)) }
-    val sys = remember { runCatching { org.omarchy.music.Power.systemSaver() }.getOrDefault(false) }
+    var on by remember { mutableStateOf(Prefs.on(BatterySaverRules.PREF)) }
+    val sys = remember { runCatching { Power.systemSaver() }.getOrDefault(false) }
     Line("Battery saver", if (sys) "On now, by itself: the phone's own battery saver is on" else "", on || sys) {
-        Switch(on, { on = it; org.omarchy.music.Prefs.set(org.omarchy.music.BatterySaverRules.PREF, it) }, colors = swColors())
+        Switch(on, { on = it; Prefs.set(BatterySaverRules.PREF, it) }, colors = swColors())
     }
 }
 
@@ -400,7 +430,7 @@ internal fun BackupLines(activity: Any?) {
     var asking by remember { mutableStateOf<String?>(null) }
     var telling by remember { mutableStateOf(false) }
     val save = rememberSaveFile("application/zip") { uri ->
-        if (uri != null) Music.bg({ org.omarchy.music.Backup.make(ctx, uri) }) { n, err ->
+        if (uri != null) Music.bg({ Backup.make(ctx, uri) }) { n, err ->
             Music.toast(if (err != null) "Couldn't back up: ${err.message?.take(100)}" else "Backed up ($n files)")
         }
     }
@@ -422,7 +452,7 @@ internal fun BackupLines(activity: Any?) {
         confirmButton = { TextButton({ telling = false; save.launch("Radon Player backup ${java.time.LocalDate.now()}.zip") }) { Text("Back up", color = C.accent) } },
         dismissButton = { TextButton({ telling = false }) { Text("Cancel", color = C.muted) } })
     // Back up by itself: every day or week, into the app's own folder, the newest five kept
-    val B = org.omarchy.music.Backup
+    val B = Backup
     var every by remember { mutableStateOf(B.autoEvery()) }
     val newest = remember(every, B.autoAt) { B.newestAuto(ctx) }
     val copy = rememberSaveFile("application/zip") { uri ->
@@ -431,7 +461,7 @@ internal fun BackupLines(activity: Any?) {
     Line("Back up by itself", "", every != "off",
         note = if (newest != null) "Newest: ${newest.name.removePrefix("Radon Player backup ").removeSuffix(".zip")}" else if (every != "off") "The first one is made within a minute" else "") {
         if (newest != null) Pill("Save a copy…", quiet = true) { copy.launch(newest.name) }
-        ChoicePill(org.omarchy.music.BackupScheduleRules.CHOICES, every) { every = it; B.setAuto(it) }
+        ChoicePill(BackupScheduleRules.CHOICES, every) { every = it; B.setAuto(it) }
     }
     asking?.let { uri ->
         AlertDialog(onDismissRequest = { asking = null }, containerColor = C.light,
@@ -441,10 +471,10 @@ internal fun BackupLines(activity: Any?) {
             confirmButton = { TextButton({
                 asking = null
                 Music.restoring = true
-                Music.bg({ org.omarchy.music.Backup.restore(ctx, uri) }) { names, err ->
+                Music.bg({ Backup.restore(ctx, uri) }) { names, err ->
                     if (err != null) { Music.restoring = false; Music.toast("Couldn't restore: ${err.message?.take(120)}") }
                     else { Music.toast("Restored ${names?.size ?: 0} files: open the app again"); Music.scope.launch {
-                        kotlinx.coroutines.delay(1500); org.omarchy.music.Backup.close(activity) } }
+                        kotlinx.coroutines.delay(1500); Backup.close(activity) } }
                 }
             }) { Text("Restore", color = C.red) } },
             dismissButton = { TextButton({ asking = null }) { Text("Cancel", color = C.muted) } })
@@ -463,9 +493,9 @@ internal fun NotificationsLine(activity: Any?) {
     }
     Line("Notifications", if (on) "" else "The player isn't in your notifications or on the lock screen", on) {
         Switch(on, { want ->
-            if (want && org.omarchy.music.sdkAtLeast(33) && activity != null &&
-                (shouldExplain(activity, Perm.NOTIFY) || !org.omarchy.music.Prefs.on("notif_asked"))) {
-                org.omarchy.music.Prefs.set("notif_asked", true)
+            if (want && sdkAtLeast(33) && activity != null &&
+                (shouldExplain(activity, Perm.NOTIFY) || !Prefs.on("notif_asked"))) {
+                Prefs.set("notif_asked", true)
                 ask.launch(Perm.NOTIFY)
             } else openSystemSettings("notifications")
         }, colors = swColors())
@@ -494,12 +524,12 @@ internal fun FolderPicker() {
  *  playlists of presets and scenes. */
 @Composable
 internal fun ShufflePlaylistLines(ui: Ui) {
-    val L = org.omarchy.music.LookListRules
+    val L = LookListRules
     LookLists.version
     // By time of day: a preset, a scene or a playlist for the morning, the day, the evening and the night
     var byTime by remember(MyPresets.applied) { mutableStateOf(MyPresets.todOn()) }   // (turned off by the shuffle: shown so)
     val applied = MyPresets.applied
-    val TD = org.omarchy.music.TimeOfDayRules
+    val TD = TimeOfDayRules
     val partNow = TD.part(java.time.LocalDateTime.now().hour)
     val listNow = MyPresets.todList()
     Line("Presets, scenes and playlists by time of day", "", byTime,
@@ -551,10 +581,10 @@ internal fun ShufflePlaylistLines(ui: Ui) {
     if (on) {
         var skip by remember { mutableStateOf(MyPresets.shuffleSkip()) }
         Line("Leave out of the shuffle", "",
-            skip.isNotEmpty(), note = org.omarchy.music.PresetShuffleRules.note(skip)) {}
+            skip.isNotEmpty(), note = PresetShuffleRules.note(skip)) {}
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            org.omarchy.music.PresetShuffleRules.PARTS.forEach { (k, label) ->
+            PresetShuffleRules.PARTS.forEach { (k, label) ->
                 Chip(if (k in skip) "✕ $label" else label, k in skip) { MyPresets.toggleShuffleSkip(k); skip = MyPresets.shuffleSkip() }
             }
         }

@@ -1,7 +1,7 @@
 package org.omarchy.music
 
-import org.junit.Test
 import org.junit.Assert.assertEquals
+import org.junit.Test
 
 class TempoRulesTest {
     @Test fun doubledIsHalved() = assertEquals(78.0, TempoRules.fix(157.0, 78.0), 0.001)

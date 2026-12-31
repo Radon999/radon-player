@@ -1,5 +1,7 @@
 package org.omarchy.music
 
+import java.io.File
+
 /** Start with Windows or Linux (Settings › General, the PC): Radon Player starts in the tray when you sign in. On
  *  Windows it's the Run key; on Linux a file in your autostart folder (~/.config/autostart), which the desktops read. */
 object Startup {
@@ -18,7 +20,7 @@ object Startup {
     internal fun exe(): String? {
         fun ok(c: String?) = c?.lowercase()?.let { it.endsWith(".exe") && !it.endsWith("java.exe") && !it.endsWith("javaw.exe") } == true
         ProcessHandle.current().info().command().orElse(null)?.takeIf { ok(it) }?.let { return it }
-        val home = System.getProperty("java.home")?.let { java.io.File(it) } ?: return null   // <install>\runtime
+        val home = System.getProperty("java.home")?.let { File(it) } ?: return null   // <install>\runtime
         val dir = home.parentFile ?: return null
         return dir.listFiles()?.filter { ok(it.path) && "uninstall" !in it.name.lowercase() }?.maxByOrNull { if ("radon" in it.name.lowercase()) 1 else 0 }?.path
     }
@@ -26,13 +28,13 @@ object Startup {
     /** On Linux: the installed launcher (/opt/radon-player/bin/radon-player), not the Java inside it: the program this
      *  is running as, else the one in the bin folder beside the app's own Java (<install>/lib/runtime). */
     internal fun linuxExe(): String? {
-        ProcessHandle.current().info().command().orElse(null)?.takeIf { StartupRules.launcher(it) && java.io.File(it).canExecute() }?.let { return it }
-        val install = System.getProperty("java.home")?.let { java.io.File(it) }?.parentFile?.parentFile ?: return null
-        return java.io.File(install, "bin").listFiles()?.filter { it.isFile && it.canExecute() }?.maxByOrNull { if ("radon" in it.name.lowercase()) 1 else 0 }?.path
+        ProcessHandle.current().info().command().orElse(null)?.takeIf { StartupRules.launcher(it) && File(it).canExecute() }?.let { return it }
+        val install = System.getProperty("java.home")?.let { File(it) }?.parentFile?.parentFile ?: return null
+        return File(install, "bin").listFiles()?.filter { it.isFile && it.canExecute() }?.maxByOrNull { if ("radon" in it.name.lowercase()) 1 else 0 }?.path
     }
 
-    private val autostart: java.io.File get() =
-        java.io.File(StartupRules.autostartDir(System.getenv("XDG_CONFIG_HOME"), System.getProperty("user.home") ?: ""), "radon-player.desktop")
+    private val autostart: File get() =
+        File(StartupRules.autostartDir(System.getenv("XDG_CONFIG_HOME"), System.getProperty("user.home") ?: ""), "radon-player.desktop")
 
     /** A PowerShell command run (sent encoded, so paths with spaces and quotes reach it as they are). */
     internal fun ps(cmd: String): Boolean = runCatching {

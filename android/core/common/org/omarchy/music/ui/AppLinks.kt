@@ -4,11 +4,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
+import org.omarchy.music.Album
 import org.omarchy.music.Lyrics
 import org.omarchy.music.Music
-import org.omarchy.music.Pin
+import org.omarchy.music.NewReleases
 import org.omarchy.music.PhoneWidgetRules
+import org.omarchy.music.Pin
 import org.omarchy.music.Wrapped
+import org.omarchy.music.splitArtists
 
 /** A place in the app asked for from outside it (the phone's home screen widgets): the window opens straight on it.
  *  What is asked is written as [PhoneWidgetRules] says: "player" (Now playing), "top" (Most played), "pinned", "playlists",
@@ -27,7 +30,7 @@ object AppLinks {
             "player" -> { goTo(ui, "player"); ui.pane = "art" }
             // (8.1, the phone's player widget: a tap on the artist or the album of the song playing)
             "nowartist" -> { val t = Music.shownTrack() ?: run { goTo(ui, "player"); return }
-                val a = org.omarchy.music.splitArtists(t.artist).firstOrNull { it.isNotBlank() } ?: t.artist
+                val a = splitArtists(t.artist).firstOrNull { it.isNotBlank() } ?: t.artist
                 ui.pages += Ui.Page.Artist(a, t.source.ifEmpty { null }) }
             "nowalbum" -> { val t = Music.shownTrack() ?: run { goTo(ui, "player"); return }; goToAlbum(ui, t) }
             "top" -> goTo(ui, "music", "top")
@@ -37,20 +40,20 @@ object AppLinks {
             // (the phone's New releases widget, a row's ✦: a discovery playlist of that release, its songs picked first)
             "releasedisc" -> {
                 goTo(ui, "music", "newreleases")
-                val nr = org.omarchy.music.NewReleases
+                val nr = NewReleases
                 val r = (nr.told + nr.found).firstOrNull { nr.key(it) == rest }
                 if (r == null) Music.toast("That release isn't in New releases any more") else ui.releasePick = listOf(r)
             }
             "release" -> {
                 goTo(ui, "music", "newreleases")
-                val nr = org.omarchy.music.NewReleases
+                val nr = NewReleases
                 val r = (nr.told + nr.found).firstOrNull { nr.key(it) == rest } ?: run { Music.toast("That release isn't in New releases any more"); return }
                 Music.toast("Opening “${r.title}”…")
                 Music.bg({ Music.releaseFind(r) }) { found, err ->
                     if (found == null) { Music.toast("Couldn't find “${r.title}” on your services" + (err?.message?.let { ": ${it.take(80)}" } ?: "")); return@bg }
                     val (key, al, songs) = found
                     ui.pages += if (al != null) Ui.Page.AlbumPage(al, key)
-                        else Ui.Page.AlbumPage(org.omarchy.music.Album("single-${songs[0].id}", r.title, "${r.artist} · Single", songs[0].thumb.ifEmpty { r.cover }), key, songs)
+                        else Ui.Page.AlbumPage(Album("single-${songs[0].id}", r.title, "${r.artist} · Single", songs[0].thumb.ifEmpty { r.cover }), key, songs)
                 }
             }
             "wrapped" -> {

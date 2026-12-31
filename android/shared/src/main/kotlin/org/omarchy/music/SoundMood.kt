@@ -1,6 +1,5 @@
 package org.omarchy.music
 
-import kotlinx.serialization.Serializable
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
@@ -10,6 +9,7 @@ import kotlin.math.log2
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.serialization.Serializable
 
 /** A stretch of a song's sound, in one channel: samples (-1..1), [rate] of them a second. */
 class Pcm(val samples: FloatArray, val rate: Int)

@@ -8,14 +8,14 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.omarchy.music.MoodExampleFileRules as F
 import org.omarchy.music.ui.MoodExamplesBackupDialog
 import org.omarchy.music.ui.MoodExamplesInfoDialog
 import org.omarchy.music.ui.MoodExamplesRow
-import java.io.File
-import org.omarchy.music.MoodExampleFileRules as F
 
 /** (9.1.8, the owner's) In the app itself: mood examples backed up to a file, and restored from it. */
 class MoodExampleFileAppTest {

@@ -1,19 +1,20 @@
 package org.omarchy.music.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -26,15 +27,52 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.sp
-import org.omarchy.music.LastFm
-import org.omarchy.music.Music
-import org.omarchy.music.Remote
-import org.omarchy.music.Services
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.omarchy.music.AppleHistory
+import org.omarchy.music.Concerts
+import org.omarchy.music.CoverSyncRules
+import org.omarchy.music.DeezerHistory
+import org.omarchy.music.Discord
+import org.omarchy.music.DiscordWeb
+import org.omarchy.music.DownloadSync
+import org.omarchy.music.DownloadSyncRules
+import org.omarchy.music.ImportNotes
+import org.omarchy.music.LastFm
+import org.omarchy.music.LibraryMatch
+import org.omarchy.music.LibraryMatchRules
+import org.omarchy.music.ListenLater
+import org.omarchy.music.MoodMatch
+import org.omarchy.music.MoodMatchRules
+import org.omarchy.music.Moods
+import org.omarchy.music.Music
+import org.omarchy.music.PairAddressRules
+import org.omarchy.music.PlayExport
+import org.omarchy.music.PlaylistSend
+import org.omarchy.music.PlaysImport
+import org.omarchy.music.Prefs
+import org.omarchy.music.Remote
+import org.omarchy.music.RemoteHost
+import org.omarchy.music.Services
+import org.omarchy.music.Setlists
+import org.omarchy.music.SongCopy
+import org.omarchy.music.SoundCloud
+import org.omarchy.music.Spotify
+import org.omarchy.music.SpotifyHistory
+import org.omarchy.music.SpotifyLogin
+import org.omarchy.music.Stats
+import org.omarchy.music.Sync
+import org.omarchy.music.SyncIgnore
+import org.omarchy.music.SyncPlaylists
+import org.omarchy.music.SyncPreviewRules
+import org.omarchy.music.TagMatch
+import org.omarchy.music.Track
+import org.omarchy.music.Wrapped
+import org.omarchy.music.YourPlaylists
 
 // Settings: signing in to services, imported plays, Discord, the other device (remote, sync, matching).
 
@@ -60,45 +98,45 @@ internal fun PairDesktop() {
 
 @Composable
 internal fun SpotifyLine(ui: Ui) {
-    val sp = Music.sources["spotify"] as? org.omarchy.music.Spotify
+    val sp = Music.sources["spotify"] as? Spotify
     if (sp?.signedIn == true) {
         Line("Spotify", if (sp.user.isNotEmpty()) "Connected as ${sp.user}" else "Connected", true) {
-            SyncSwitch("spotify"); Spacer(Modifier.width(6.dp)); Pill("Disconnect", quiet = true) { org.omarchy.music.SpotifyLogin.disconnect() }
+            SyncSwitch("spotify"); Spacer(Modifier.width(6.dp)); Pill("Disconnect", quiet = true) { SpotifyLogin.disconnect() }
         }
         return
     }
     var cid by remember { mutableStateOf(sp?.clientId ?: "") }
     Line("Spotify", "Not connected: it needs a free Spotify developer app of your own (the steps are behind ⓘ). Redirect URI:", false) {}
-    Text("Redirect URI: " + org.omarchy.music.Spotify.REDIRECT, style = T.sub.copy(color = C.fg), modifier = Modifier.padding(bottom = 4.dp))
+    Text("Redirect URI: " + Spotify.REDIRECT, style = T.sub.copy(color = C.fg), modifier = Modifier.padding(bottom = 4.dp))
     Field(cid, "Client ID") { cid = it }
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
         Pill("Make an app", quiet = true) { Services.open("https://developer.spotify.com/dashboard/create") }
-        Pill("Connect") { if (org.omarchy.music.SpotifyLogin.setClient(cid)) ui.sheet = "spotify-login" }
+        Pill("Connect") { if (SpotifyLogin.setClient(cid)) ui.sheet = "spotify-login" }
     }
 }
 
 /** SoundCloud: its own service here. Its songs stream from SoundCloud (AAC, about 160 kbps) and never mix with the others. */
 @Composable
 internal fun SoundCloudLine(ui: Ui) {
-    val sc = Music.sources[org.omarchy.music.SoundCloud.KEY] as? org.omarchy.music.SoundCloud
+    val sc = Music.sources[SoundCloud.KEY] as? SoundCloud
     when {
         sc == null -> Line("SoundCloud", "Starting…", false) {}
         sc.signedIn -> Line("SoundCloud", "Connected" + (if (sc.user.isNotEmpty()) " as ${sc.user}" else ""), true) {
-            Pill("Disconnect", quiet = true) { org.omarchy.music.SoundCloud.signOut() }
+            Pill("Disconnect", quiet = true) { SoundCloud.signOut() }
         }
         else -> {
             var cid by remember { mutableStateOf(sc.clientId) }
             var secret by remember { mutableStateOf("") }
             Line("SoundCloud", if (sc.ready) "Your SoundCloud app is set up: search works. Sign in to see your likes and playlists" else
                 "Not set up: it needs a SoundCloud app of your own, made with this redirect URI:", sc.ready, infoKey = "SoundCloud: setting it up") {}
-            Text("Redirect URI: " + org.omarchy.music.SoundCloud.REDIRECT, style = T.sub.copy(color = C.fg), modifier = Modifier.padding(bottom = 4.dp))
+            Text("Redirect URI: " + SoundCloud.REDIRECT, style = T.sub.copy(color = C.fg), modifier = Modifier.padding(bottom = 4.dp))
             Field(cid, "Client ID") { cid = it }
             Field(secret, if (sc.ready) "Client secret (kept: type it only to change it)" else "Client secret", password = true) { secret = it }
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                Pill("Make an app", quiet = true) { org.omarchy.music.Services.open("https://soundcloud.com/you/apps") }
+                Pill("Make an app", quiet = true) { Services.open("https://soundcloud.com/you/apps") }
                 Pill(if (sc.ready) "Sign in" else "Connect") {
                     if (secret.isBlank() && sc.ready && cid.trim() == sc.clientId) ui.sheet = "soundcloud-login"
-                    else if (sc.setClient(cid, secret)) { Music.sourceReady(org.omarchy.music.SoundCloud.KEY, sc, null); ui.sheet = "soundcloud-login" }
+                    else if (sc.setClient(cid, secret)) { Music.sourceReady(SoundCloud.KEY, sc, null); ui.sheet = "soundcloud-login" }
                     else Music.toast("Paste both your app's Client ID and its Client secret")
                 }
             }
@@ -110,7 +148,7 @@ internal fun SoundCloudLine(ui: Ui) {
 internal fun LastFmLine(ui: Ui) {
     if (LastFm.connected) {
         Line("Last.fm", "Connected as ${LastFm.user}", true) { Pill("Disconnect", quiet = true) { LastFm.disconnect() } }
-        ActionRow("✦  Your ${org.omarchy.music.Wrapped.year()} Wrapped  ›") { ui.sheet = "wrapped" }
+        ActionRow("✦  Your ${Wrapped.year()} Wrapped  ›") { ui.sheet = "wrapped" }
         return
     }
     var key by remember { mutableStateOf(LastFm.key) }
@@ -128,16 +166,16 @@ internal fun LastFmLine(ui: Ui) {
  *  through the connection, picked up when the app starts. */
 @Composable
 internal fun SpotifyHistoryLine(ui: Ui) {
-    val h = org.omarchy.music.SpotifyHistory
-    val sp = Music.sources["spotify"] as? org.omarchy.music.Spotify
+    val h = SpotifyHistory
+    val sp = Music.sources["spotify"] as? Spotify
     var asking by remember { mutableStateOf(false) }
     val pick = rememberOpenFile { uri ->
         if (uri != null) Music.bg({ h.importFile(Music.ctx, uri) }) { n, err ->
-            if (err != null) { org.omarchy.music.ImportNotes.failed("spotify", err)
-                Music.toast("Import failed: ${org.omarchy.music.ImportNotes.why(err).take(300)}") }
+            if (err != null) { ImportNotes.failed("spotify", err)
+                Music.toast("Import failed: ${ImportNotes.why(err).take(300)}") }
             else ("Added ${"%,d".format(n ?: 0)} Spotify plays to your Wrapped" + (if (n == 0) " (you had them all)" else "") +
                 (h.lastLearnt.takeIf { it > 0 }?.let { ", and how %,d plays ended (skipped, or heard out) to your skips".format(it) } ?: ""))
-                .let { org.omarchy.music.ImportNotes.ok("spotify", it); Music.toast("Import worked: $it") }
+                .let { ImportNotes.ok("spotify", it); Music.toast("Import worked: $it") }
         }
     }
     val state = h.busy ?: if (h.count > 0) "${"%,d".format(h.count)} Spotify plays imported" else "Nothing imported yet"
@@ -154,7 +192,7 @@ internal fun SpotifyHistoryLine(ui: Ui) {
         if (h.count > 0) Pill("Clear", quiet = true) { asking = true }
         Pill("Import zip") { if (h.busy == null) pick.launch(arrayOf("*/*")) }
     }
-    if (h.count > 0 && !LastFm.connected) ActionRow("✦  Your ${org.omarchy.music.Wrapped.year()} Wrapped  ›") { ui.sheet = "wrapped" }
+    if (h.count > 0 && !LastFm.connected) ActionRow("✦  Your ${Wrapped.year()} Wrapped  ›") { ui.sheet = "wrapped" }
     if (asking) AlertDialog(onDismissRequest = { asking = false }, containerColor = C.light,
         title = { Text("Clear your Spotify history?", style = T.title) },
         text = { Text("Wrapped goes back to your Last.fm scrobbles. Plays from the zip come back if you import it again; " +
@@ -167,14 +205,14 @@ internal fun SpotifyHistoryLine(ui: Ui) {
  *  or a library exported from the Music app on a computer. */
 @Composable
 internal fun AppleHistoryLine() {
-    val h = org.omarchy.music.AppleHistory
+    val h = AppleHistory
     var asking by remember { mutableStateOf(false) }
     val pick = rememberOpenFile { uri ->
         if (uri != null) Music.bg({ h.importFile(Music.ctx, uri) }) { n, err ->
-            if (err != null) { org.omarchy.music.ImportNotes.failed("apple", err)
-                Music.toast("Import failed: ${org.omarchy.music.ImportNotes.why(err).take(300)}") }
-            else ("Added ${"%,d".format(n ?: 0)} Apple Music plays" + if (n == 0) " (you had them all)" else "").let { org.omarchy.music.ImportNotes.ok("apple", it); Music.toast("Import worked: $it") }
-            if (err == null) org.omarchy.music.Stats.refresh(force = true)
+            if (err != null) { ImportNotes.failed("apple", err)
+                Music.toast("Import failed: ${ImportNotes.why(err).take(300)}") }
+            else ("Added ${"%,d".format(n ?: 0)} Apple Music plays" + if (n == 0) " (you had them all)" else "").let { ImportNotes.ok("apple", it); Music.toast("Import worked: $it") }
+            if (err == null) Stats.refresh(force = true)
         }
     }
     val state = h.busy ?: if (h.count > 0) "${"%,d".format(h.count)} Apple Music plays imported" else "Nothing imported yet"
@@ -196,20 +234,20 @@ private fun ClearHistory(label: String, close: () -> Unit, clear: () -> Unit) {
     AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text("Clear your $label history?", style = T.title) },
         text = { Text("Its plays leave Most played, Artists and Wrapped. They come back if you import it again.", style = T.sub) },
-        confirmButton = { TextButton({ close(); Music.bg({ clear(); org.omarchy.music.Stats.refresh(force = true) }) }) { Text("Clear", color = C.accent) } },
+        confirmButton = { TextButton({ close(); Music.bg({ clear(); Stats.refresh(force = true) }) }) { Text("Clear", color = C.accent) } },
         dismissButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
 }
 
 /** An import of plays from a service's own data file (YouTube Music's, Tidal's): how to get it, Import, Clear. */
 @Composable
-internal fun ImportLine(h: org.omarchy.music.PlaysImport, getAt: String, howTo: String, types: Array<String>) {
+internal fun ImportLine(h: PlaysImport, getAt: String, howTo: String, types: Array<String>) {
     var asking by remember { mutableStateOf(false) }
     val pick = rememberOpenFile { uri ->
         if (uri != null) Music.bg({ h.importFile(Music.ctx, uri) }) { n, err ->
-            if (err != null) { org.omarchy.music.ImportNotes.failed(h.label, err)
-                Music.toast("Import failed: ${org.omarchy.music.ImportNotes.why(err).take(300)}") }
-            else ("Added ${"%,d".format(n ?: 0)} ${h.label} plays" + if (n == 0) " (you had them all)" else "").let { org.omarchy.music.ImportNotes.ok(h.label, it); Music.toast("Import worked: $it") }
-            if (err == null) org.omarchy.music.Stats.refresh(force = true)
+            if (err != null) { ImportNotes.failed(h.label, err)
+                Music.toast("Import failed: ${ImportNotes.why(err).take(300)}") }
+            else ("Added ${"%,d".format(n ?: 0)} ${h.label} plays" + if (n == 0) " (you had them all)" else "").let { ImportNotes.ok(h.label, it); Music.toast("Import worked: $it") }
+            if (err == null) Stats.refresh(force = true)
         }
     }
     // (howTo, the steps to get the file, is in the setting's ⓘ now: SettingInfo)
@@ -226,14 +264,14 @@ internal fun ImportLine(h: org.omarchy.music.PlaysImport, getAt: String, howTo: 
 /** Your Deezer plays for Most played, Artists and Wrapped: the .xlsx from Deezer's privacy settings (My personal data). */
 @Composable
 internal fun DeezerHistoryLine() {
-    val h = org.omarchy.music.DeezerHistory
+    val h = DeezerHistory
     var asking by remember { mutableStateOf(false) }
     val pick = rememberOpenFile { uri ->
         if (uri != null) Music.bg({ h.importFile(Music.ctx, uri) }) { n, err ->
-            if (err != null) { org.omarchy.music.ImportNotes.failed("deezer", err)
-                Music.toast("Import failed: ${org.omarchy.music.ImportNotes.why(err).take(300)}") }
-            else ("Added ${"%,d".format(n ?: 0)} Deezer plays" + if (n == 0) " (you had them all)" else "").let { org.omarchy.music.ImportNotes.ok("deezer", it); Music.toast("Import worked: $it") }
-            if (err == null) org.omarchy.music.Stats.refresh(force = true)
+            if (err != null) { ImportNotes.failed("deezer", err)
+                Music.toast("Import failed: ${ImportNotes.why(err).take(300)}") }
+            else ("Added ${"%,d".format(n ?: 0)} Deezer plays" + if (n == 0) " (you had them all)" else "").let { ImportNotes.ok("deezer", it); Music.toast("Import worked: $it") }
+            if (err == null) Stats.refresh(force = true)
         }
     }
     val state = h.busy ?: if (h.count > 0) "${"%,d".format(h.count)} Deezer plays imported" else "Nothing imported yet"
@@ -252,16 +290,16 @@ internal fun DeezerHistoryLine() {
 @Composable
 internal fun OwnHistoryLine() {
     val save = rememberSaveFile("application/json") { uri ->
-        if (uri != null) Music.bg({ org.omarchy.music.PlayExport.export(Music.ctx, uri) }) { n, err ->
+        if (uri != null) Music.bg({ PlayExport.export(Music.ctx, uri) }) { n, err ->
             Music.toast(if (err != null) "Couldn't export: ${err.message?.take(120)}" else "Exported the plays of %,d songs, your skips and your listening diary".format(n ?: 0))
         }
     }
     val pick = rememberOpenFile { uri ->
-        if (uri != null) Music.bg({ org.omarchy.music.PlayExport.import(Music.ctx, uri) }) { said, err ->
-            if (err != null) { org.omarchy.music.ImportNotes.failed("own", err)
-                Music.toast("Import failed: ${org.omarchy.music.ImportNotes.why(err).take(300)}") }
-            else { org.omarchy.music.ImportNotes.ok("own", said ?: ""); Music.toast("Import worked: $said")
-                org.omarchy.music.Stats.refresh(force = true); Music.musicVersion++ }
+        if (uri != null) Music.bg({ PlayExport.import(Music.ctx, uri) }) { said, err ->
+            if (err != null) { ImportNotes.failed("own", err)
+                Music.toast("Import failed: ${ImportNotes.why(err).take(300)}") }
+            else { ImportNotes.ok("own", said ?: ""); Music.toast("Import worked: $said")
+                Stats.refresh(force = true); Music.musicVersion++ }
         }
     }
     Line("This app's own play history", "", true, more = importSaid("own"), seen = importSeen("own")) {}
@@ -274,9 +312,9 @@ internal fun OwnHistoryLine() {
 /** Discord (the PC): what you play on your Discord profile. */
 @Composable
 internal fun DiscordLine() {
-    val d = org.omarchy.music.Discord
-    org.omarchy.music.DiscordWeb.version
-    val straight = org.omarchy.music.DiscordWeb.ready
+    val d = Discord
+    DiscordWeb.version
+    val straight = DiscordWeb.ready
     val shownAs = if (!d.on) "" else (when (d.kind) {
         d.TOP -> "Shown as Always on top: \"Competing in Radon Player\", the song and its plays under it: nothing shows over it on Discord, not a game, not Go Live"
         d.GAME -> "Shown as Like a game: \"Playing Radon Player\": Discord shows one Playing at a time, the latest, so a game started after it takes its place"
@@ -296,7 +334,7 @@ internal fun DiscordLine() {
         Switch(d.on, { d.setOn(it) }, colors = swColors())
     }
     // (8.4.46, the owner's) Refresh: the song sent to Discord again, when it isn't showing what you play
-    val links = androidx.compose.ui.platform.LocalUriHandler.current
+    val links = LocalUriHandler.current
     val getIt = onPhone && !straight && (!d.on || d.status.let { it.isNotEmpty() && it != "on" })
     if (d.on || getIt) Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.End) {
         if (getIt) Pill("Get or update Discord", quiet = true) { runCatching { links.openUri("https://play.google.com/store/apps/details?id=com.discord") } }
@@ -326,7 +364,7 @@ internal fun DiscordLine() {
 /** The PC's Phone remote: the phone app plays music here, pairs with the code shown, finds the PC by itself. */
 @Composable
 internal fun PhoneRemoteLines() {
-    val h = org.omarchy.music.RemoteHost
+    val h = RemoteHost
     Line("Phone remote", if (h.running) "On: the pairing code is ${h.code}" else "", h.running,
         more = if (!h.running) "" else "If the phone doesn't list this PC, type one of the addresses shown under this setting into Desktop address on the phone. " +
             "No address there means this PC isn't on a network the phone can reach right now.") {
@@ -339,7 +377,7 @@ internal fun PhoneRemoteLines() {
         if (addrs.isNotEmpty()) {
             for (a in addrs) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(a.ip, style = T.title.copy(color = C.accent), modifier = Modifier.width(170.dp))
-                Text(org.omarchy.music.PairAddressRules.label(a), style = T.sub)
+                Text(PairAddressRules.label(a), style = T.sub)
             }
             Spacer(Modifier.height(6.dp))
         }
@@ -353,21 +391,21 @@ internal fun PhoneRemoteLines() {
 /** Sync with phone/PC (Sync.kt): once paired, the two apps swap their data and merge it, both ways, in one tap. */
 @Composable
 internal fun SyncLines(ui: Ui) {
-    val s = org.omarchy.music.Sync
-    val host = org.omarchy.music.RemoteHost
+    val s = Sync
+    val host = RemoteHost
     val pc = host.supported
     val other = if (pc) "phone" else "PC"
     if (if (pc) !(host.running && host.phones.isNotEmpty()) else !Remote.paired) return
     val last = if (s.lastAt > 0) "Last synced ${s.ago(s.lastAt)}" + (if (s.lastWith.isNotEmpty()) " with ${s.lastWith}" else "") +
         ": " + s.lastText.removePrefix("Synced: ") + (if (s.lastFail.isNotEmpty()) "\n" + s.lastFail else "") +
-        org.omarchy.music.Moods.lastOutcome.let { if (it.isEmpty()) "" else "\n" + it }   // (8.4.21) what became of the moods
+        Moods.lastOutcome.let { if (it.isEmpty()) "" else "\n" + it }   // (8.4.21) what became of the moods
         else if (s.lastFail.isNotEmpty()) "Not synced yet\n" + s.lastFail else "Not synced yet"
     val note = s.busy ?: if (pc && s.waiting) "Waiting for the phone: open Radon Player on it (on the same network) and it syncs " +
         "within 20 seconds" else last
     // Sync album covers: off, a sync skips the covers (quick once they already match); on for the sync you need them in
-    var covers by remember { mutableStateOf(org.omarchy.music.TagMatch.covers) }
+    var covers by remember { mutableStateOf(TagMatch.covers) }
     Line("Sync album covers", "", covers) {
-        Switch(covers, { covers = it; org.omarchy.music.Prefs.set(org.omarchy.music.CoverSyncRules.PREF_OFF, !it) }, colors = swColors())
+        Switch(covers, { covers = it; Prefs.set(CoverSyncRules.PREF_OFF, !it) }, colors = swColors())
     }
     Line("Sync with $other", "", false, note = note, infoKey = "Sync with phone or PC") {
         when {
@@ -384,7 +422,7 @@ internal fun SyncLines(ui: Ui) {
         }
     }
     s.preview?.let { p ->
-        val R = org.omarchy.music.SyncPreviewRules
+        val R = SyncPreviewRules
         AlertDialog(onDismissRequest = { s.preview = null }, containerColor = C.light,
             title = { Text(if (p.failed.isNotEmpty()) "Couldn't look" else R.title(p.here, p.there), style = T.head) },
             text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
@@ -409,7 +447,7 @@ internal fun SyncLines(ui: Ui) {
     TagMatchLine(other)
     MoodMatchLine(other)
     // (9.0.5, the owner's) on the device that takes the moods: the songs behind the counts that still differ, by name
-    if (org.omarchy.music.MoodMatch.takes) org.omarchy.music.Moods.whyApartText().takeIf { it.isNotEmpty() }?.let { why ->
+    if (MoodMatch.takes) Moods.whyApartText().takeIf { it.isNotEmpty() }?.let { why ->
         Line("Why the moods differ", why.substringBefore('\n').removeSuffix(":") + (if ('\n' in why) " (ⓘ lists them)" else ""), ok = '\n' !in why, more = why.takeIf { '\n' in it } ?: "") {
             if ('\n' in why) Pill("Copy", quiet = true) { copyText("Moods that differ", why); Music.toast("Copied") }
         }
@@ -422,7 +460,7 @@ internal fun SyncLines(ui: Ui) {
 /** Folders sync leaves alone: their songs never take tags or covers from the other device, nor send theirs. */
 @Composable
 internal fun SyncIgnoreLines() {
-    val ig = org.omarchy.music.SyncIgnore
+    val ig = SyncIgnore
     var typed by remember { mutableStateOf("") }
     val pick = rememberFolderPick { path -> if (path != null) ig.add(path) }
     Line("Folders sync leaves alone", "", ig.all.isNotEmpty()) {
@@ -443,8 +481,8 @@ internal fun SyncIgnoreLines() {
 /** Tags & covers match: the songs on both devices kept with the same tags and album art, the main device's. */
 @Composable
 private fun TagMatchLine(other: String) {
-    val m = org.omarchy.music.TagMatch
-    val P = org.omarchy.music.Prefs
+    val m = TagMatch
+    val P = Prefs
     var asking by remember { mutableStateOf(false) }
     val on = P.on(m.ON)
     val mainName = if (m.main == "pc") "the PC" else "the phone"
@@ -464,26 +502,26 @@ private fun TagMatchLine(other: String) {
         title = { Text("Which device leads?", style = T.title) },
         text = { Text("At each sync the other device's copies of your songs are made the same as the main device's: their tags, lyrics, " +
             "moods and covers are replaced with its. Pick the one whose songs are right.", style = T.sub) },
-        confirmButton = { TextButton({ asking = false; P.setText(m.MAIN, "pc"); P.set(m.ON, true); m.refreshSoon(); org.omarchy.music.Sync.soon() }) {
+        confirmButton = { TextButton({ asking = false; P.setText(m.MAIN, "pc"); P.set(m.ON, true); m.refreshSoon(); Sync.soon() }) {
             Text("The PC", color = C.accent) } },
-        dismissButton = { TextButton({ asking = false; P.setText(m.MAIN, "phone"); P.set(m.ON, true); m.refreshSoon(); org.omarchy.music.Sync.soon() }) {
+        dismissButton = { TextButton({ asking = false; P.setText(m.MAIN, "phone"); P.set(m.ON, true); m.refreshSoon(); Sync.soon() }) {
             Text("The phone", color = C.accent) } })
 }
 
 /** Moods match: the moods of the songs on both devices made the same as the main device's, apart from Tags match. */
 @Composable
 private fun MoodMatchLine(other: String) {
-    val m = org.omarchy.music.MoodMatch
-    val P = org.omarchy.music.Prefs
+    val m = MoodMatch
+    val P = Prefs
     var asking by remember { mutableStateOf(false) }
     val on = P.on(m.ON)
     val mainName = if (m.main == "pc") "the PC" else "the phone"
     val receiver = if (m.main == "pc") "the phone" else "the PC"
     Line("Moods match", "", on,
-        note = if (org.omarchy.music.TagMatch.on) "Tags match is on: the moods follow its main device, the ${if (m.main == "pc") "PC" else "phone"}"
-            else org.omarchy.music.MoodMatchRules.note(on, m.main, m.here, DEVICE, other)) {
+        note = if (TagMatch.on) "Tags match is on: the moods follow its main device, the ${if (m.main == "pc") "PC" else "phone"}"
+            else MoodMatchRules.note(on, m.main, m.here, DEVICE, other)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!org.omarchy.music.TagMatch.on) {
+            if (!TagMatch.on) {
                 if (on) Pill("Main: ${if (m.main == "pc") "PC" else "phone"}", quiet = true) { asking = true }
                 Switch(on, { v -> if (v) asking = true else P.set(m.ON, false) }, colors = swColors())
             }
@@ -494,9 +532,9 @@ private fun MoodMatchLine(other: String) {
         text = { Text("The main device's moods are put on the other's copies of the same songs at each sync, and written into " +
             "their files. Pick the one whose moods are right (where you scan). The other device's moods are replaced, except the " +
             "ones you picked yourself.", style = T.sub) },
-        confirmButton = { TextButton({ asking = false; P.setText(m.MAIN, "pc"); P.set(m.ON, true); org.omarchy.music.Sync.soon() }) {
+        confirmButton = { TextButton({ asking = false; P.setText(m.MAIN, "pc"); P.set(m.ON, true); Sync.soon() }) {
             Text("The PC", color = C.accent) } },
-        dismissButton = { TextButton({ asking = false; P.setText(m.MAIN, "phone"); P.set(m.ON, true); org.omarchy.music.Sync.soon() }) {
+        dismissButton = { TextButton({ asking = false; P.setText(m.MAIN, "phone"); P.set(m.ON, true); Sync.soon() }) {
             Text("The phone", color = C.accent) } })
 }
 
@@ -515,11 +553,11 @@ internal fun OtherServicesLine() {
  *  songs themselves in the ⓘ. Each new Sync puts it back to what that one did (0 when nothing came). */
 @Composable
 internal fun SyncedDownloadsLine() {
-    val v = org.omarchy.music.DownloadSync.version
-    val l = remember(v) { runCatching { org.omarchy.music.DownloadSync.last() }.getOrNull() }
+    val v = DownloadSync.version
+    val l = remember(v) { runCatching { DownloadSync.last() }.getOrNull() }
     val here = "this $DEVICE"
-    val text = org.omarchy.music.DownloadSyncRules.line(l?.came ?: 0, l?.from.orEmpty(),
-        l?.at?.takeIf { it > 0 }?.let { org.omarchy.music.Sync.ago(it) } ?: "", l?.went ?: -1, here)
+    val text = DownloadSyncRules.line(l?.came ?: 0, l?.from.orEmpty(),
+        l?.at?.takeIf { it > 0 }?.let { Sync.ago(it) } ?: "", l?.went ?: -1, here)
     val more = listOfNotNull(
         l?.titles?.takeIf { it.isNotEmpty() }?.let { "Came to $here from ${l.from}:\n" + it.joinToString("\n") { t -> "•  $t" } },
         l?.wentTitles?.takeIf { it.isNotEmpty() }?.let { "Went from $here to ${l.from}:\n" + it.joinToString("\n") { t -> "•  $t" } }
@@ -531,25 +569,25 @@ internal fun SyncedDownloadsLine() {
  *  way to the checklist of them. */
 @Composable
 internal fun OtherDeviceSongsLine(ui: Ui) {
-    val dev = org.omarchy.music.LibraryMatch.from
-    val lacking by androidx.compose.runtime.produceState<List<org.omarchy.music.Track>?>(null, Music.musicVersion, Music.savedVersion, org.omarchy.music.LibraryMatch.at) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { org.omarchy.music.LibraryMatch.missing() }.getOrNull() }
+    val dev = LibraryMatch.from
+    val lacking by androidx.compose.runtime.produceState<List<Track>?>(null, Music.musicVersion, Music.savedVersion, LibraryMatch.at) {
+        value = kotlinx.coroutines.withContext(Dispatchers.Default) { runCatching { LibraryMatch.missing() }.getOrNull() }
     }
     // (8.2.1) why the two song counts can differ with nothing missing: said in the ⓘ, with each device's numbers
-    val tallied by androidx.compose.runtime.produceState("" to "", Music.musicVersion, Music.savedVersion, org.omarchy.music.LibraryMatch.at) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { org.omarchy.music.LibraryMatch.tally() }.getOrDefault("" to "") }
+    val tallied by androidx.compose.runtime.produceState("" to "", Music.musicVersion, Music.savedVersion, LibraryMatch.at) {
+        value = kotlinx.coroutines.withContext(Dispatchers.Default) { runCatching { LibraryMatch.tally() }.getOrDefault("" to "") }
     }
     val tally = tallied.second
     val count = lacking?.size
     Line("Other device's songs", when {
         dev.isEmpty() -> "Sync once, or tap Compare songs, to start"
         count == null -> "Counting what $dev has that this $DEVICE hasn't…"
-        else -> org.omarchy.music.LibraryMatchRules.heading(count, dev) + ", as of the last Sync or Compare songs" +
-            org.omarchy.music.LibraryMatch.at.let { a -> if (a > 0) " (" + org.omarchy.music.Sync.ago(a) + ")" else "" } +
+        else -> LibraryMatchRules.heading(count, dev) + ", as of the last Sync or Compare songs" +
+            LibraryMatch.at.let { a -> if (a > 0) " (" + Sync.ago(a) + ")" else "" } +
             (if (tallied.first.isNotEmpty()) ". " + tallied.first else "")
     }, ok = dev.isNotEmpty() && count == 0, more = tally) {
         // (8.2) Compare songs: the two lists of songs alone, without a whole Sync
-        val s = org.omarchy.music.Sync
+        val s = Sync
         Pill(if (s.busy != null || s.songsWaiting) "Comparing…" else "Compare songs", quiet = true) {
             if (s.busy != null || s.songsWaiting) Music.toast("Already at it…")
             else if (onPhone) s.songsNow()
@@ -564,12 +602,12 @@ internal fun OtherDeviceSongsLine(ui: Ui) {
         Spacer(Modifier.width(6.dp))
         Pill("Songs here twice…", quiet = true) { ui.sheet = null; goTo(ui, "music", "twice") }
         // (8.4.25, the owner's) the songs you left out, to see and bring back
-        if (org.omarchy.music.LibraryMatch.leftOutCount > 0) { Spacer(Modifier.width(6.dp)); LeftOutButton() }
+        if (LibraryMatch.leftOutCount > 0) { Spacer(Modifier.width(6.dp)); LeftOutButton() }
     }
     // The first few of them, right here (Review… has them all, to tick and copy)
     val some = lacking.orEmpty()
     if (dev.isNotEmpty() && some.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
-        some.take(8).forEach { t -> Text("${t.title} · ${t.artist}", style = T.sub, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+        some.take(8).forEach { t -> Text("${t.title} · ${t.artist}", style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         if (some.size > 8) Text("…and %,d more: tap Review".format(some.size - 8), style = T.sub.copy(color = C.accent))
     }
 }
@@ -578,7 +616,7 @@ internal fun OtherDeviceSongsLine(ui: Ui) {
  *  own file from the other device (never downloaded from streaming); what it takes, and how a copy is going. */
 @Composable
 internal fun CopyFromOtherLine() {
-    val copy = org.omarchy.music.SongCopy
+    val copy = SongCopy
     // (in Favorite settings only when starred)
     if (leftOutHere("Copy the file from your other device")) return
     Line("Copy the file from your other device", "", ok = true) {}
@@ -596,20 +634,20 @@ internal fun CopyFromOtherLine() {
 internal fun SyncedPlaylistsLines() {
     val v = Music.musicVersion
     var open by remember { mutableStateOf(false) }
-    val later = remember(v) { org.omarchy.music.ListenLater.playlist() }
+    val later = remember(v) { ListenLater.playlist() }
     val plain = remember(v) { Music.lists.all().filter { it.discovery == null && it.id != later?.id }.sortedBy { it.name.lowercase() } }
     val pairs = remember(v) { Music.discoveryLists() }
     val n = plain.count { it.synced == true } + (if (later?.synced == true) 1 else 0) + pairs.count { it.second?.synced == true || it.third?.synced == true }
-    val byItself = org.omarchy.music.Prefs.on(org.omarchy.music.SyncPlaylists.AUTO_SYNC)
+    val byItself = Prefs.on(SyncPlaylists.AUTO_SYNC)
     Line("Playlists that sync", "",
-        ok = n > 0, note = org.omarchy.music.SyncPlaylists.said(n),
-        more = org.omarchy.music.SyncPlaylists.notice(byItself) + (if (byItself) "" else ". Until the first Sync after a playlist is switched on, nothing of it has crossed at all")) {
+        ok = n > 0, note = SyncPlaylists.said(n),
+        more = SyncPlaylists.notice(byItself) + (if (byItself) "" else ". Until the first Sync after a playlist is switched on, nothing of it has crossed at all")) {
         Pill(if (open) "Hide" else "Choose…", quiet = open) { open = !open }
     }
     if (!open) return
     fun songs(k: Int) = "%,d song%s".format(k, if (k != 1) "s" else "")
-    Row(Modifier.padding(start = 8.dp, bottom = 4.dp)) { Pill("Switch them all on", quiet = true) { org.omarchy.music.YourPlaylists.syncAll() } }
-    SyncedRow("Listen later", if (later == null) "nothing on it yet" else songs(later.tracks.size), later?.synced == true) { org.omarchy.music.ListenLater.setSynced(it) }
+    Row(Modifier.padding(start = 8.dp, bottom = 4.dp)) { Pill("Switch them all on", quiet = true) { YourPlaylists.syncAll() } }
+    SyncedRow("Listen later", if (later == null) "nothing on it yet" else songs(later.tracks.size), later?.synced == true) { ListenLater.setSynced(it) }
     plain.forEach { p ->
         SyncedRow(p.name, if (p.smart != null) "smart playlist" else songs(p.tracks.size), p.synced == true) { Music.setPlaylistSynced(p.id, it) }
     }
@@ -624,19 +662,19 @@ internal fun SyncedPlaylistsLines() {
 /** Settings › Remote & sync › Auto playlist sync: the synced playlists sync by themselves when the two apps meet. */
 @Composable
 internal fun AutoPlaylistSyncLine() {
-    val s = org.omarchy.music.Sync
-    val on = org.omarchy.music.Prefs.on(org.omarchy.music.SyncPlaylists.AUTO_SYNC)
+    val s = Sync
+    val on = Prefs.on(SyncPlaylists.AUTO_SYNC)
     val v = Music.musicVersion
     Line("Auto playlist sync", "",
         on, note = if (s.autoAt > 0) "Playlists and favorites last synced by themselves ${s.ago(s.autoAt)}" else "") {
-        Switch(on, { org.omarchy.music.Prefs.set(org.omarchy.music.SyncPlaylists.AUTO_SYNC, it); Music.musicVersion++; if (it) s.soon() }, colors = swColors())
+        Switch(on, { Prefs.set(SyncPlaylists.AUTO_SYNC, it); Music.musicVersion++; if (it) s.soon() }, colors = swColors())
     }
 }
 
 /** Settings › Remote & sync › Send a playlist: a copy of one playlist made on the other device, once. Not a sync. */
 @Composable
 internal fun SendPlaylistLines() {
-    val ps = org.omarchy.music.PlaylistSend
+    val ps = PlaylistSend
     val other = if (onPhone) "PC" else "phone"
     val v = Music.musicVersion
     var open by remember { mutableStateOf(false) }
@@ -653,13 +691,13 @@ internal fun SendPlaylistLines() {
         if (showMissing) Text(missing, style = T.sub, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp))
     }
     if (!open || !ps.canSend) return
-    val later = remember(v) { org.omarchy.music.ListenLater.playlist() }
+    val later = remember(v) { ListenLater.playlist() }
     val all = remember(v) { Music.lists.all().filter { it.smart == null } }
     fun songs(k: Int) = "%,d song%s".format(k, if (k != 1) "s" else "")
     (listOfNotNull(later) + all.filter { it.discovery == null && it.id != later?.id }.sortedBy { it.name.lowercase() } + all.filter { it.discovery != null }).forEach { p ->
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 10.dp)) {
-                Text(p.name, style = T.body, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(p.name, style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(songs(p.tracks.size), style = T.sub)
             }
             Pill("Send", quiet = true) { ps.send(p) }
@@ -671,7 +709,7 @@ internal fun SendPlaylistLines() {
 private fun SyncedRow(name: String, sub: String, on: Boolean, set: (Boolean) -> Unit) =
     Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 10.dp)) {
-            Text(name, style = T.body, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(name, style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (sub.isNotEmpty()) Text(sub, style = T.sub)
         }
         Switch(on, set, colors = swColors())
@@ -680,10 +718,10 @@ private fun SyncedRow(name: String, sub: String, on: Boolean, set: (Boolean) -> 
 /** Settings › Remote & sync, at the end: Concert dates. A Ticketmaster key of your own (and, if you like, your city). */
 @Composable
 internal fun ConcertLines() {
-    val P = org.omarchy.music.Prefs; val K = org.omarchy.music.Concerts
+    val P = Prefs; val K = Concerts
     var key by remember { mutableStateOf(K.key()) }
     var city by remember { mutableStateOf(K.city()) }
-    val links = androidx.compose.ui.platform.LocalUriHandler.current
+    val links = LocalUriHandler.current
     Line("Concert dates", "",
         key.isNotBlank(), note = if (key.isBlank()) "No key yet" else "Key entered: artist pages have a Concerts section") {
         Pill("Get a key…", quiet = true) { runCatching { links.openUri("https://developer.ticketmaster.com/products-and-docs/apis/getting-started/") } }
@@ -697,9 +735,9 @@ internal fun ConcertLines() {
 /** Settings › Remote & sync, after Concert dates: Setlists. A setlist.fm key of your own. */
 @Composable
 internal fun SetlistLines() {
-    val P = org.omarchy.music.Prefs; val K = org.omarchy.music.Setlists
+    val P = Prefs; val K = Setlists
     var key by remember { mutableStateOf(K.key()) }
-    val links = androidx.compose.ui.platform.LocalUriHandler.current
+    val links = LocalUriHandler.current
     Line("Setlists", "",
         key.isNotBlank(), note = if (key.isBlank()) "No key yet" else "Key entered: artist pages have a Setlists section") {
         Pill("Get a key…", quiet = true) { runCatching { links.openUri("https://www.setlist.fm/settings/api") } }

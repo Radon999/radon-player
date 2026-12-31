@@ -3,13 +3,13 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import java.util.concurrent.atomic.AtomicBoolean
 
 /** Send a playlist to your other device ([PlaylistSendRules]): a copy made there once, not a sync. From the phone it
  *  goes straight to the PC. The PC can't call the phone, so from the PC it waits (while the app is open) until the

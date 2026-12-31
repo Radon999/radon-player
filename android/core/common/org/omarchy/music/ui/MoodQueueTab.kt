@@ -26,6 +26,8 @@ import org.omarchy.music.MoodQueue
 import org.omarchy.music.MoodRules
 import org.omarchy.music.Moods
 import org.omarchy.music.Music
+import org.omarchy.music.PlaybackCore
+import org.omarchy.music.Prefs
 
 /** Utilities › Queued mood edits: the songs you put aside to look at their moods (Queue a mood edit), and the ones the
  *  sound check found, each with its moods to tick and untick and Save, which writes them into the file as the Tagger
@@ -33,7 +35,7 @@ import org.omarchy.music.Music
 fun androidx.compose.foundation.lazy.LazyListScope.moodQueueView(ui: Ui) {
     // Worked out off the screen's thread (MoodQueue.shownNow): each song's copy and moods were looked up here, for every
     // row, each time a play was counted, which froze scrolling and the start of a song
-    val queued = org.omarchy.music.Prefs.text(MoodQueue.PREF)
+    val queued = Prefs.text(MoodQueue.PREF)
     val rows = MoodQueue.shownNow(Triple(queued, Moods.version, Music.musicVersion))
     val items = rows?.map { it.item } ?: MoodQueue.items()
     item {
@@ -93,10 +95,10 @@ private fun QueuedMoodRow(r: MoodQueue.Shown) {
             if (!playing) Pill("▶ Listen") { Music.playList(listOf(t)) }
             else {
                 Pill(if (Music.paused) "▶ Play" else "⏸ Pause") { Music.togglePause() }
-                val len = org.omarchy.music.PlaybackCore.duration
+                val len = PlaybackCore.duration
                 if (len > 30) {
                     Pill("Middle", quiet = true) { Music.seek(len * 0.45) }
-                    Pill("+20 s", quiet = true) { Music.seek((org.omarchy.music.PlaybackCore.position + 20).coerceAtMost(len - 1)) }
+                    Pill("+20 s", quiet = true) { Music.seek((PlaybackCore.position + 20).coerceAtMost(len - 1)) }
                 }
                 Text("playing", style = T.sub.copy(color = C.accent))
             }

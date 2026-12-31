@@ -1,11 +1,25 @@
 package org.omarchy.music
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import java.io.File
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import org.omarchy.music.ui.C
+import org.omarchy.music.ui.DesktopWidgets
+import org.omarchy.music.ui.GalleryShow
+import org.omarchy.music.ui.LookFx
+import org.omarchy.music.ui.SceneBook
+import org.omarchy.music.ui.Simplistic
+import org.omarchy.music.ui.Ui
+import org.omarchy.music.ui.WrappedAsk
+import org.omarchy.music.ui.goTo
+import org.omarchy.music.ui.openPin
+import org.omarchy.music.ui.runSearch
 
 /** One Radon Player at a time, as the Python app: starting it again (or opening a song file with it, or a command
  *  like `"Radon Player.exe" next`) hands what was asked to the one already running, over a local socket that
@@ -24,7 +38,7 @@ object Instance {
     enum class Claim { MINE, RUNNING }
 
     private var lock: java.nio.channels.FileLock? = null
-    private var lockChannel: java.nio.channels.FileChannel? = null
+    private var lockChannel: FileChannel? = null
     private var bound: ServerSocket? = null
 
     /** (first thing as the app starts) Whether this is the only Radon Player: true, it carries on (it holds the lock and
@@ -34,13 +48,13 @@ object Instance {
     fun claim(dir: File = Ctx.pc.filesDir, port: Int = PORT): Claim {
         val ch = runCatching {
             dir.mkdirs()
-            java.nio.channels.FileChannel.open(File(dir, "instance.lock").toPath(),
-                java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE)
+            FileChannel.open(File(dir, "instance.lock").toPath(),
+                StandardOpenOption.CREATE, StandardOpenOption.WRITE)
         }.getOrNull()
         val got = ch?.let { c -> runCatching { c.tryLock() }.getOrNull() }   // null: another holds it (or this JVM does)
         if (ch != null && got == null) { runCatching { ch.close() }; return Claim.RUNNING }
         // The port: taken by an older Radon Player (from before the lock), or one starting this very moment
-        val server = runCatching { ServerSocket().apply { reuseAddress = false; bind(java.net.InetSocketAddress(InetAddress.getLoopbackAddress(), port), 8) } }.getOrNull()
+        val server = runCatching { ServerSocket().apply { reuseAddress = false; bind(InetSocketAddress(InetAddress.getLoopbackAddress(), port), 8) } }.getOrNull()
         if (server == null && portAnswers(port)) { runCatching { got?.release() }; runCatching { ch?.close() }; return Claim.RUNNING }
         lock = got; lockChannel = ch; bound = server
         return Claim.MINE
@@ -48,7 +62,7 @@ object Instance {
 
     /** Something is listening on this computer at port (a Radon Player, of any version). */
     private fun portAnswers(port: Int): Boolean = runCatching {
-        Socket().use { it.connect(java.net.InetSocketAddress(InetAddress.getLoopbackAddress(), port), 1500); true }
+        Socket().use { it.connect(InetSocketAddress(InetAddress.getLoopbackAddress(), port), 1500); true }
     }.getOrDefault(false)
 
     /** (a start that found another running) What was asked handed to the one running, waiting a little for it if it's
@@ -167,16 +181,16 @@ object Instance {
     /** Something to do on the main window's screens, with the window brought up first. A window that was closed opens
      *  with screens of its own (the closed one's are gone), so this waits for them (3 s at most). Before, a command
      *  sent while the window was in the tray only opened it: what it asked for went to the closed window's screens. */
-    fun inWindow(block: (org.omarchy.music.ui.Ui) -> Unit) {
-        val before = org.omarchy.music.ui.Ui.current
+    fun inWindow(block: (Ui) -> Unit) {
+        val before = Ui.current
         val up = window.isShown()
         window.show()
         if (up && before != null) { block(before); return }
         Music.scope.launch(Dispatchers.Main) {
             val ui = kotlinx.coroutines.withTimeoutOrNull(3000) {
-                while (org.omarchy.music.ui.Ui.current.let { it == null || it === before }) kotlinx.coroutines.delay(30)
-                org.omarchy.music.ui.Ui.current
-            } ?: org.omarchy.music.ui.Ui.current ?: return@launch
+                while (Ui.current.let { it == null || it === before }) kotlinx.coroutines.delay(30)
+                Ui.current
+            } ?: Ui.current ?: return@launch
             block(ui)
         }
     }
@@ -194,8 +208,8 @@ object Instance {
     }
 
     /** Wrapped opened on a period. Already open on another: shut and opened again, so it starts on the one asked. */
-    private fun openWrapped(ui: org.omarchy.music.ui.Ui, w: String) {
-        org.omarchy.music.ui.WrappedAsk.period = wrappedPeriod(w)
+    private fun openWrapped(ui: Ui, w: String) {
+        WrappedAsk.period = wrappedPeriod(w)
         if (ui.sheet != "wrapped") { ui.sheet = "wrapped"; return }
         ui.sheet = null
         Music.scope.launch(Dispatchers.Main) { kotlinx.coroutines.delay(80); ui.sheet = "wrapped" }
@@ -216,7 +230,7 @@ object Instance {
         val t = Music.current() ?: run { Music.toast("Nothing is playing"); return }
         Music.bg({ Lyrics.get(Music.ctx, t) }) { g, _ ->
             if (g == null || (g.plain == null && g.synced == null)) { Music.toast("No lyrics found for “${t.title}”"); return@bg }
-            inWindow { ui -> org.omarchy.music.ui.goTo(ui, "player"); ui.pane = "lyrics"; ui.lyricsCard = t to g }
+            inWindow { ui -> goTo(ui, "player"); ui.pane = "lyrics"; ui.lyricsCard = t to g }
         }
     }
 
@@ -258,9 +272,9 @@ object Instance {
             "repeat" -> Music.cycleRepeat()
             "lyrics" -> if (rest.equals("card", true)) lyricsCard() else {
                 if (rest == "genius" || rest == "synced") Music.setLyricsMode(rest)
-                inWindow { org.omarchy.music.ui.goTo(it, "player"); it.pane = "lyrics" }
+                inWindow { goTo(it, "player"); it.pane = "lyrics" }
             }
-            "search" -> inWindow { u -> u.query = rest; if (rest.isNotEmpty()) org.omarchy.music.ui.runSearch(u) else org.omarchy.music.ui.goTo(u, "search") }
+            "search" -> inWindow { u -> u.query = rest; if (rest.isNotEmpty()) runSearch(u) else goTo(u, "search") }
             "accounts", "settings" -> inWindow { it.openSettings("Accounts") }
             "wrapped" -> inWindow { openWrapped(it, rest) }
             "source" -> {
@@ -285,8 +299,8 @@ object Instance {
             "widget", "widgets" -> {
                 // The saved layout: kept now, or put back
                 when (rest.lowercase()) {
-                    "save" -> { Music.bg({ org.omarchy.music.ui.DesktopWidgets.saveLayout() }) { m, _ -> m?.let { Music.toast(it) } }; return }
-                    "back", "restore" -> { org.omarchy.music.ui.DesktopWidgets.putBackLayout(); return }
+                    "save" -> { Music.bg({ DesktopWidgets.saveLayout() }) { m, _ -> m?.let { Music.toast(it) } }; return }
+                    "back", "restore" -> { DesktopWidgets.putBackLayout(); return }
                 }
                 val off = rest.lowercase().endsWith(" off")
                 val w = if (off) rest.dropLast(4) else rest
@@ -294,7 +308,7 @@ object Instance {
                 val kind = DesktopWidgetRules.named(w, kinds.map { it.first })
                     ?: DesktopWidgetRules.named(w, kinds.map { it.second })?.let { n -> kinds.first { it.second == n }.first }
                 if (kind == null) Music.toast("Widgets: " + kinds.joinToString(", ") { it.first })
-                else org.omarchy.music.ui.DesktopWidgets.open(kind, !off)
+                else DesktopWidgets.open(kind, !off)
             }
             "hide" -> window.hide()
             "quit" -> window.quit()
@@ -302,7 +316,7 @@ object Instance {
     }
 
     /** show …: the place asked for, on the main window's screens. */
-    private fun showIn(ui: org.omarchy.music.ui.Ui, rest: String) {
+    private fun showIn(ui: Ui, rest: String) {
         val low = rest.lowercase()
         // "show settings Playback": Settings with that section open (its name as Settings shows it)
         if (low.startsWith("settings ")) { ui.openSettings(rest.drop(9).trim()); return }
@@ -310,8 +324,8 @@ object Instance {
         // written down (GalleryShow): the checks picture every preset and scene for the website, and film a visualizer
         if (low.startsWith("preset ") || low.startsWith("scene ") || low.startsWith("vis ") || low.startsWith("keep ")) {
             // (the checks' pictures showed the app as paused, its visualizers flat, while the song played: what the player says is taken)
-            if (!low.startsWith("vis ") && runCatching { Music.player?.isPlaying == true }.getOrDefault(false) && Music.paused) { Music.paused = false; org.omarchy.music.Crashes.note("shown as paused while the player played (put right for the picture)") }
-            val said = org.omarchy.music.ui.GalleryShow.show(ui, rest)
+            if (!low.startsWith("vis ") && runCatching { Music.player?.isPlaying == true }.getOrDefault(false) && Music.paused) { Music.paused = false; Crashes.note("shown as paused while the player played (put right for the picture)") }
+            val said = GalleryShow.show(ui, rest)
             if (!said.isNullOrEmpty()) runCatching { File(System.getProperty("java.io.tmpdir"), "radon-shown.txt").writeText(said) }
             return
         }
@@ -319,49 +333,49 @@ object Instance {
         // and the visualizer's sliders if given, with Now playing in front
         if (low.startsWith("now ") || low.startsWith("nowplaying ")) {
             val w = rest.substringAfter(' ').trim().split(Regex("\\s+")).map { it.removeSuffix("%") }
-            val R = org.omarchy.music.NowSizeRules
-            org.omarchy.music.Prefs.setText(R.PREF, R.percent(w.firstOrNull().orEmpty()).toString())
+            val R = NowSizeRules
+            Prefs.setText(R.PREF, R.percent(w.firstOrNull().orEmpty()).toString())
             fun after(k: String) = w.indexOf(k).takeIf { it >= 0 }?.let { w.getOrNull(it + 1)?.toFloatOrNull() }
-            org.omarchy.music.Prefs.setNum(R.COVER_PREF, R.coverPercent(after("cover")).toFloat())
-            org.omarchy.music.Prefs.setNum(R.VIS_PREF, R.visPercent(after("vis")).toFloat())
+            Prefs.setNum(R.COVER_PREF, R.coverPercent(after("cover")).toFloat())
+            Prefs.setNum(R.VIS_PREF, R.visPercent(after("vis")).toFloat())
             ui.sheet = null
-            org.omarchy.music.ui.goTo(ui, "player"); ui.pane = "art"; return
+            goTo(ui, "player"); ui.pane = "art"; return
         }
         // "show scenes Ruby, Amber": those ready-made scenes side by side (the checks picture them); "show scenes off": away
         if (low == "scenes" || low.startsWith("scenes ")) {
             val names = rest.drop(6).split(",").map { it.trim() }.filter { it.isNotEmpty() && !it.equals("off", true) }
             ui.sheet = null
-            org.omarchy.music.ui.SceneBook.gallery = names.ifEmpty { null }; return
+            SceneBook.gallery = names.ifEmpty { null }; return
         }
         // "show simplistic look rain,twinkle": the Simple look instead, with those effects over it
         if (low.startsWith("simplistic look")) {
-            val S = org.omarchy.music.ui.Simplistic; val F = org.omarchy.music.ui.LookFx
+            val S = Simplistic; val F = LookFx
             S.set(false); S.choose(S.sees(false)); F.setOwn(false)
             ui.sheet = null   // (the Equalizer or Settings left open would cover the screens)
-            low.drop(15).split(",").map { it.trim() }.filter { k -> F.ALL.any { it.key == k } && org.omarchy.music.ui.C.fx.none { F.keyOf(it) == k } }.forEach { F.toggle(it) }
+            low.drop(15).split(",").map { it.trim() }.filter { k -> F.ALL.any { it.key == k } && C.fx.none { F.keyOf(it) == k } }.forEach { F.toggle(it) }
             return
         }
         // "show simplistic on" (or off): Simplistic mode turned on or off (the checks picture it)
-        if (low == "simplistic" || low.startsWith("simplistic ")) { org.omarchy.music.ui.Simplistic.set(!low.endsWith("off")); return }
+        if (low == "simplistic" || low.startsWith("simplistic ")) { Simplistic.set(!low.endsWith("off")); return }
         // "show wrapped month": Wrapped on this week, this month, every year or a year
         if (low == "wrapped" || low.startsWith("wrapped ")) { openWrapped(ui, rest.drop(7).trim()); return }
         // "show pin Road trip": something pinned, opened where it lives (the Pinned widget's rows)
         if (low.startsWith("pin ")) {
             val name = DesktopWidgetRules.named(rest.drop(4), Music.pins.map { it.title })
             val p = Music.pins.firstOrNull { it.title == name }
-            if (p == null) Music.toast("Nothing pinned called “${rest.drop(4).trim()}”") else { ui.sheet = null; org.omarchy.music.ui.openPin(ui, p) }
+            if (p == null) Music.toast("Nothing pinned called “${rest.drop(4).trim()}”") else { ui.sheet = null; openPin(ui, p) }
             return
         }
         when (low) {
-            "now", "player", "nowplaying" -> { org.omarchy.music.ui.goTo(ui, "player"); ui.pane = "art" }
-            "lyrics" -> { org.omarchy.music.ui.goTo(ui, "player"); ui.pane = "lyrics" }
-            "queue" -> org.omarchy.music.ui.goTo(ui, "queue")
-            "search", "library", "albums", "eps", "singles", "soundtracks", "artists", "genres", "moods", "smartlists", "moodlists", "folders", "unreleased", "downloads", "flac24", "flac32", "type-flac", "type-mp3", "type-m4a", "type-wav", "type-ogg", "type-other", "visualizer" -> org.omarchy.music.ui.goTo(ui, low)
-            "music", "all", "mine" -> org.omarchy.music.ui.goTo(ui, "music", "all")
+            "now", "player", "nowplaying" -> { goTo(ui, "player"); ui.pane = "art" }
+            "lyrics" -> { goTo(ui, "player"); ui.pane = "lyrics" }
+            "queue" -> goTo(ui, "queue")
+            "search", "library", "albums", "eps", "singles", "soundtracks", "artists", "genres", "moods", "smartlists", "moodlists", "folders", "unreleased", "downloads", "flac24", "flac32", "type-flac", "type-mp3", "type-m4a", "type-wav", "type-ogg", "type-other", "visualizer" -> goTo(ui, low)
+            "music", "all", "mine" -> goTo(ui, "music", "all")
             "playlists", "recent", "top", "skips", "favorites", "unfavorited", "repeat", "dj", "discovery", "newreleases", "dupes", "pinned" ->
-                org.omarchy.music.ui.goTo(ui, "music", low)
-            "added" -> { Music.musicSort = "added"; org.omarchy.music.ui.goTo(ui, "music", "all") }
-            "new releases", "new-releases", "releases" -> org.omarchy.music.ui.goTo(ui, "music", "newreleases")
+                goTo(ui, "music", low)
+            "added" -> { Music.musicSort = "added"; goTo(ui, "music", "all") }
+            "new releases", "new-releases", "releases" -> goTo(ui, "music", "newreleases")
             "settings", "accounts" -> ui.openSettings()
             "eq", "equalizer" -> ui.sheet = "eq"
         }

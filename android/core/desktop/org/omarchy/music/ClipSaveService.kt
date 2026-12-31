@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /** (8.4.40, the owner's) The PC's side of saving a lyrics card or clip in the background
- *  ([org.omarchy.music.ui.ClipSaves]): closing the window leaves the app in the tray, where the save goes on. The tray
+ *  ([ClipSaves]): closing the window leaves the app in the tray, where the save goes on. The tray
  *  icon's text says how far it is ([line]); a tray note says when it's saved ([done]); Quit waits for it ([quitWhenDone]). */
 object ClipSaveService {
     /** "Saving “…”: 45%", or null with none going. */

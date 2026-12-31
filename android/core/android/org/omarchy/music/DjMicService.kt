@@ -1,21 +1,25 @@
 package org.omarchy.music
 
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
+
 /** (8.4, the owner's) Answering the DJ by voice with another app in front (a map, say). Android lets an app use the
  *  microphone from the background only while it runs a "microphone" foreground service that started while the app
  *  was on screen; there is no "allow all the time" permission for it. This is that service: it records nothing itself
  *  (the microphone is only used for the few seconds after the DJ asks something, with a beep first), it shows a quiet
  *  notification saying why it's there, and it stops when the DJ stops or Answer by voice is switched off. */
 class DjMicService : android.app.Service() {
-    override fun onBind(intent: android.content.Intent?): android.os.IBinder? = null
+    override fun onBind(intent: Intent?): android.os.IBinder? = null
 
-    override fun onStartCommand(intent: android.content.Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val ok = runCatching {
-            val nm = getSystemService(android.app.NotificationManager::class.java)
+            val nm = getSystemService(NotificationManager::class.java)
             if (nm != null && nm.getNotificationChannel(CHANNEL) == null)
                 nm.createNotificationChannel(android.app.NotificationChannel(CHANNEL, "The DJ listening for your answers and Hey DJ",
-                    android.app.NotificationManager.IMPORTANCE_MIN))
+                    NotificationManager.IMPORTANCE_MIN))
             val open = packageManager.getLaunchIntentForPackage(packageName)
-            val pi = open?.let { android.app.PendingIntent.getActivity(this, ID, it, android.app.PendingIntent.FLAG_IMMUTABLE) }
+            val pi = open?.let { PendingIntent.getActivity(this, ID, it, PendingIntent.FLAG_IMMUTABLE) }
             val n = android.app.Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.ic_btn_speak_now)
                 .setContentTitle(if (WakeWord.listens) "Listening for “Hey DJ, listen”" else "The DJ can hear your answers")
                 .setContentText(if (WakeWord.listens) "Heard on the phone itself: nothing is recorded or sent. Off: DJ tab › Hands-free."
@@ -42,7 +46,7 @@ class DjMicService : android.app.Service() {
         /** On (the DJ playing with Answer by voice on, best while the app is on screen) or off. */
         fun keep(on: Boolean) {
             val c = Music.ctx
-            val i = android.content.Intent(c, DjMicService::class.java)
+            val i = Intent(c, DjMicService::class.java)
             if (!on) { if (running) runCatching { c.stopService(i) }; running = false; return }
             if (running) return
             val allowed = c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED

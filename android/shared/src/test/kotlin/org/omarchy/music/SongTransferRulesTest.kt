@@ -1,11 +1,11 @@
 package org.omarchy.music
 
-import org.omarchy.music.SongTransferRules.Way as W
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.omarchy.music.SongTransferRules.Way as W
 
 /** Other device's songs: always the file copied from the other device, never a download from streaming. */
 class SongTransferRulesTest {

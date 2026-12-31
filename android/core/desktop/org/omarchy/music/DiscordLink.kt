@@ -1,10 +1,14 @@
 package org.omarchy.music
 
+import java.io.File
+import java.io.IOException
+import java.io.RandomAccessFile
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.channels.SocketChannel
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import java.io.File
-import java.io.RandomAccessFile
 
 /** The PC's way to the Discord app: its Rich Presence socket on this computer (a named pipe on Windows, a socket file
  *  on Linux), as the Python app does. [Discord] says what goes over it. */
@@ -34,7 +38,7 @@ object DiscordLink {
 
     private val windows = System.getProperty("os.name").lowercase().contains("win")
     private var pipe: RandomAccessFile? = null
-    private var sock: java.nio.channels.SocketChannel? = null
+    private var sock: SocketChannel? = null
 
     val isOpen: Boolean get() = pipe != null || sock != null
     fun pid(): Long = ProcessHandle.current().pid()
@@ -50,12 +54,12 @@ object DiscordLink {
         for (p in paths()) {
             runCatching {
                 if (windows) pipe = RandomAccessFile(p, "rw")
-                else if (File(p).exists()) sock = java.nio.channels.SocketChannel.open(java.net.StandardProtocolFamily.UNIX)
+                else if (File(p).exists()) sock = SocketChannel.open(java.net.StandardProtocolFamily.UNIX)
                     .apply { connect(java.net.UnixDomainSocketAddress.of(p)) }
             }
             if (pipe != null || sock != null) break
         }
-        if (pipe == null && sock == null) throw java.io.IOException("Discord isn't open")
+        if (pipe == null && sock == null) throw IOException("Discord isn't open")
         send(0, buildJsonObject { put("v", 1); put("client_id", appId) })
         reply()   // READY, or an error (a wrong application ID: "Invalid Client ID")
     }
@@ -70,23 +74,23 @@ object DiscordLink {
 
     private fun send(op: Int, data: JsonObject) {
         val body = data.toString().toByteArray()
-        val frame = java.nio.ByteBuffer.allocate(8 + body.size).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val frame = ByteBuffer.allocate(8 + body.size).order(ByteOrder.LITTLE_ENDIAN)
             .putInt(op).putInt(body.size).put(body).array()
-        pipe?.write(frame) ?: sock?.write(java.nio.ByteBuffer.wrap(frame))
+        pipe?.write(frame) ?: sock?.write(ByteBuffer.wrap(frame))
     }
 
     private fun read(n: Int): ByteArray {
         val out = ByteArray(n); var got = 0
         while (got < n) {
-            val k = pipe?.read(out, got, n - got) ?: sock!!.read(java.nio.ByteBuffer.wrap(out, got, n - got))
-            if (k <= 0) throw java.io.IOException("Discord closed the connection")
+            val k = pipe?.read(out, got, n - got) ?: sock!!.read(ByteBuffer.wrap(out, got, n - got))
+            if (k <= 0) throw IOException("Discord closed the connection")
             got += k
         }
         return out
     }
 
     private fun reply(): JsonObject {
-        val head = java.nio.ByteBuffer.wrap(read(8)).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val head = ByteBuffer.wrap(read(8)).order(ByteOrder.LITTLE_ENDIAN)
         val op = head.int; val n = head.int
         val data = runCatching { JSON.parseToJsonElement(String(read(n))) as JsonObject }.getOrDefault(JsonObject(emptyMap()))
         if (op == 2 || data["evt"].str == "ERROR") {

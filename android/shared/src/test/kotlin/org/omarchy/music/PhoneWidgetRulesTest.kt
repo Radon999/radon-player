@@ -65,7 +65,6 @@ class PhoneWidgetRulesTest {
         assertEquals("switch", R.djTap(on = true, paused = false))
     }
 
-
     @Test fun newReleasesAreListedOnceNewestFirst() {
         // (key, date): the app's daily look and the screen's Refresh… can both have found the same one
         val told = listOf("a" to "2026-11-20", "b" to "2026-10-02")

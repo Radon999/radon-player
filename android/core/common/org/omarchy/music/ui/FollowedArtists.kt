@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import org.omarchy.music.Album
 import org.omarchy.music.Follows
 import org.omarchy.music.Music
+import org.omarchy.music.NewReleases
 
 /** The artists picked on Followed artists (Select), to unfollow together. */
 object FollowedPicks {
@@ -30,7 +31,7 @@ object FollowedPicks {
  *  and of your Radon Player playlists are followed as they come; an unfollow always stays. */
 fun LazyListScope.followedView(ui: Ui) {
     val P = FollowedPicks
-    val NR = org.omarchy.music.NewReleases
+    val NR = NewReleases
     val all = Follows.list().sortedBy { it.lowercase() }
     val shown = ranked(ui, all.filter { fits(ui, it) && (!P.favOnly || NR.isFavorite(it)) }) { it }
     item {
@@ -78,6 +79,6 @@ fun LazyListScope.followedView(ui: Ui) {
         val on = P.on && n in P.names
         Tile(artistArt(n), if (fav) "★ $n" else n, "", mod, compact, round = true, ico = Ico.PERSON, lit = on,
             onLongClick = { menu(n, fav) },
-            over = { if (P.on) Tick(on, androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp)) }) { open(n) }
+            over = { if (P.on) Tick(on, Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp)) }) { open(n) }
     }
 }

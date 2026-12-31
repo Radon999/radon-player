@@ -1,5 +1,7 @@
 package org.omarchy.music
 
+import android.content.Context
+import android.media.AudioManager
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
@@ -14,7 +16,7 @@ import kotlin.math.sqrt
  *  phone's own mixing rate (44.1 kHz music on a 48 kHz phone), it's converted here with a long windowed-sinc filter
  *  (48 taps, Kaiser window) instead of Android's quicker one. When the rates already match, or bit-perfect is on, it
  *  isn't in the path at all, so it never touches music it can't improve. Takes effect from the next song. */
-class ResampleProcessor(private val ctx: android.content.Context) : BaseAudioProcessor() {
+class ResampleProcessor(private val ctx: Context) : BaseAudioProcessor() {
     companion object {
         /** The sound output refused a song (MusicService tries it again): resampling stays out of the way from then on. */
         @Volatile var plain = false
@@ -31,8 +33,8 @@ class ResampleProcessor(private val ctx: android.content.Context) : BaseAudioPro
 
     /** The rate Android mixes at (most phones 48 kHz). */
     private fun deviceRate(): Int = runCatching {
-        val am = ctx.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
-        am.getProperty(android.media.AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toInt()
+        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        am.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toInt()
     }.getOrNull() ?: 48000
 
     override fun onConfigure(input: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {

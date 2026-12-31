@@ -11,10 +11,12 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
+import org.omarchy.music.CoverColourRules
 import org.omarchy.music.CoverSceneRules
 import org.omarchy.music.Music
 import org.omarchy.music.Prefs
 import org.omarchy.music.SceneBookRules
+import org.omarchy.music.Spectrum
 import org.omarchy.music.Track
 
 /** Lyrics card › The bottom visualizer (the owner's, 30 Dec 2026): the visualizer along the bottom, drawn on the card as
@@ -60,7 +62,7 @@ class CardVis private constructor(private val style: String, private val part: I
         /** The one for a card in this style (null: that look has none along the bottom). */
         fun of(t: Track, art: ImageBitmap?, asked: MyCard?, nowStyle: Boolean): CardVis? = runCatching {
             val rgb = LyricsCards.coverRgbOf(t, art)
-            val coverCol = if (Music.current()?.id == t.id && CoverColour.rgb != null) null else rgb?.let { Color(org.omarchy.music.CoverColourRules.shown(it)) }
+            val coverCol = if (Music.current()?.id == t.id && CoverColour.rgb != null) null else rgb?.let { Color(CoverColourRules.shown(it)) }
             val key = asked?.key.orEmpty()
             when {
                 key.startsWith(LyricsCards.FROM_SCENE) -> {
@@ -113,7 +115,7 @@ class CardVis private constructor(private val style: String, private val part: I
 
         /** As it stands on a still card: in the middle of a steady beat, just after a kick (the same each time). */
         fun still(): VisState = VisState().also { s ->
-            val target = FloatArray(org.omarchy.music.Spectrum.BANDS)
+            val target = FloatArray(Spectrum.BANDS)
             for (i in 1..155) { sampleLevels(i / 60f, target); s.step(target, false, 1f / 60f) }
         }
 
@@ -123,7 +125,7 @@ class CardVis private constructor(private val style: String, private val part: I
             var s = VisState(); var at = -1
             // (its easing is made for 60 a second: as many steps for each picture as make that up)
             val steps = kotlin.math.round(60f / fps).toInt().coerceAtLeast(1)
-            val beat = FloatArray(org.omarchy.music.Spectrum.BANDS)
+            val beat = FloatArray(Spectrum.BANDS)
             fun target(i: Int): FloatArray = levels?.getOrNull(i) ?: levels?.lastOrNull() ?: beat.also { sampleLevels(i.toFloat() / fps, it) }
             return { i ->
                 if (i < at || at < 0) { s = VisState(); at = -1; repeat(12) { s.step(target(0), false, 1f / 60f) } }

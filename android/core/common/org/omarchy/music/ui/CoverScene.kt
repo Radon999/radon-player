@@ -13,10 +13,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import org.omarchy.music.Remote
 import org.omarchy.music.CoverSceneRules
+import org.omarchy.music.EnergySceneRules
+import org.omarchy.music.Moods
 import org.omarchy.music.Music
 import org.omarchy.music.Prefs
+import org.omarchy.music.PresetVisRules
+import org.omarchy.music.Remote
+import org.omarchy.music.SceneBookRules
 
 /** The Now playing preset, "Follows the cover" ([CoverSceneRules]): with it on and the Now playing look in use, each
  *  song's cover picks a whole scene (one of five for its colour, by chance), not just the colours: the effects behind everything and Now playing's two
@@ -64,11 +68,11 @@ object CoverScene {
 
     /** 8.0, the scene type: scenes picked by the cover's colour (as ever), or by how lively the song is (energy scenes).
      *  Either way they are drawn in the cover's colours. */
-    fun energyOn(): Boolean = Prefs.text(org.omarchy.music.EnergySceneRules.PREF) == org.omarchy.music.EnergySceneRules.ENERGY
-    fun setType(k: String) { Prefs.setText(org.omarchy.music.EnergySceneRules.PREF, k); forRgb = null; forAlbum = ""; SceneBook.bump(); Music.applyLook(); MyPresets.applied++ }
+    fun energyOn(): Boolean = Prefs.text(EnergySceneRules.PREF) == EnergySceneRules.ENERGY
+    fun setType(k: String) { Prefs.setText(EnergySceneRules.PREF, k); forRgb = null; forAlbum = ""; SceneBook.bump(); Music.applyLook(); MyPresets.applied++ }
     /** How lively the song playing is, 1 to 10: by its moods and how fast it moves, else the middle. */
-    fun stepNow(): Int = runCatching { songNow()?.let { t -> org.omarchy.music.Moods.energy(t) } }.getOrNull()   // (8.4) the one energy score per song
-        ?: org.omarchy.music.EnergySceneRules.UNKNOWN
+    fun stepNow(): Int = runCatching { songNow()?.let { t -> Moods.energy(t) } }.getOrNull()   // (8.4) the one energy score per song
+        ?: EnergySceneRules.UNKNOWN
     /** Another album has come along whose cover is so near the last one's colour that the look didn't change: it
      *  still gets a scene of its own (true: put the look on again). */
     fun anotherAlbum(): Boolean = on() && now != null && albumNow() != forAlbum
@@ -82,7 +86,7 @@ object CoverScene {
         private set
     fun pinKey(): String = Prefs.text(PIN)
     private fun pinned(): Pair<CoverSceneRules.Scene, Int>? = (if (Simplistic.on) "" else pinKey()).takeIf { it.isNotEmpty() && Music.look == Looks.NOW_PLAYING }
-        ?.let { org.omarchy.music.SceneBookRules.sceneOf(it, SceneBook.mine()) }
+        ?.let { SceneBookRules.sceneOf(it, SceneBook.mine()) }
     /** The colour everything is drawn in while a scene is kept on (null: none is). */
     fun pinRgb(): Int? = pinned()?.let { SceneBook.slotRgb(it.second) }
     /** The cover's colour, as the screens ask for it, is the scene's own. */
@@ -95,8 +99,8 @@ object CoverScene {
      *  visualizers. false: no such scene. */
     fun pin(key: String): Boolean {
         // (8.2.1: a ready-made one you edited: your edited one is what goes on)
-        val k = org.omarchy.music.SceneBookRules.used(key, SceneBook.mine())
-        org.omarchy.music.SceneBookRules.sceneOf(k, SceneBook.mine()) ?: return false
+        val k = SceneBookRules.used(key, SceneBook.mine())
+        SceneBookRules.sceneOf(k, SceneBook.mine()) ?: return false
         Prefs.set(ON, false); Prefs.set(GLASS, false)
         if (Music.look != Looks.NOW_PLAYING) Music.chooseLook(Looks.NOW_PLAYING)
         Prefs.setText(PIN, k); pinVersion++
@@ -120,7 +124,7 @@ object CoverScene {
         // the same album still: the scene it was given stays (this is called for many things besides a new song)
         // (from the colour's rotation: its ready-made scenes still in it, and the ones you made: SceneBook)
         else if (rgb != forRgb || album != forAlbum || now == null) {
-            val B = org.omarchy.music.SceneBookRules
+            val B = SceneBookRules
             now = if (energyOn()) B.pickSlot(B.energySlot(stepNow()), SceneBook.mine(), SceneBook.out(), last) else B.pick(rgb, SceneBook.mine(), SceneBook.out(), last)
             last = now; forRgb = rgb; forAlbum = album }
         glassNow = glassOn() && Music.look == Looks.NOW_PLAYING
@@ -141,7 +145,7 @@ object CoverScene {
     }
     /** The same for a visualizer of Now playing's: not when "Presets leave my … visualizer" keeps yours over the scenes. */
     fun letGoFor(style: String): Boolean =
-        if (Prefs.on(if (Vis.isBottomStyle(style)) org.omarchy.music.PresetVisRules.KEEP_BOTTOM else org.omarchy.music.PresetVisRules.KEEP_MIDDLE)) false else letGo()
+        if (Prefs.on(if (Vis.isBottomStyle(style)) PresetVisRules.KEEP_BOTTOM else PresetVisRules.KEEP_MIDDLE)) false else letGo()
     const val LET_GO = "Scenes from the cover turned off, so your pick shows"
     /** On (from a sync) with another look in use: the look is put right. */
     fun keepLook() { if (on() && Music.look != Looks.NOW_PLAYING) Music.chooseLook(Looks.NOW_PLAYING) }

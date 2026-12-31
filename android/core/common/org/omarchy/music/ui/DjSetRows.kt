@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.sp
 import org.omarchy.music.DjDirector
 import org.omarchy.music.DjHistory
 import org.omarchy.music.DjSetRules
+import org.omarchy.music.Music
+import org.omarchy.music.Remote
 import org.omarchy.music.Track
 
 // (9.2.5, the owner's) DJ History and DJ Coming Up, under Queue History, only while the DJ's queue is the one that's on: Now
@@ -33,7 +35,7 @@ internal fun djSetsPlayed(): List<DjSetRules.Played> {
 }
 
 /** Whether the queue that's on is the DJ's (a song you added can be the one playing in it). */
-internal fun djSetsHere(): Boolean = DjDirector.dj.on && !org.omarchy.music.Remote.active && org.omarchy.music.Music.queue.any { it.dj > 0 }
+internal fun djSetsHere(): Boolean = DjDirector.dj.on && !Remote.active && Music.queue.any { it.dj > 0 }
 
 /** A song of an opened set: with its cover, a little further in; tapped, it plays. */
 internal typealias DjSong = @Composable (Track) -> Unit

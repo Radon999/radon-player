@@ -22,10 +22,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import org.omarchy.music.MoodExampleFileRules as F
+import org.omarchy.music.MoodExampleRules
 import org.omarchy.music.MoodExamples
 import org.omarchy.music.Music
+import org.omarchy.music.Sync
 import org.omarchy.music.platformName
-import org.omarchy.music.MoodExampleFileRules as F
 
 /** (9.1.8, the owner's) The ⓘ of Your mood examples: where their file is on this device, to back it up yourself. */
 @Composable
@@ -74,7 +76,7 @@ internal fun MoodExamplesBackup() {
         else {
             Pill(F.BACK_UP, quiet = true) { asking = true }
             Pill(F.RESTORE, quiet = true) {
-                if (org.omarchy.music.Sync.busy != null) Music.toast("A sync is going: restore them when it's done")
+                if (Sync.busy != null) Music.toast("A sync is going: restore them when it's done")
                 else open.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
             }
         }
@@ -89,7 +91,7 @@ internal fun MoodExamplesBackup() {
 internal fun MoodExamplesBackupDialog(close: () -> Unit, pick: (withBase: Boolean) -> Unit) {
     val v = MoodExamples.version
     val h = remember(v) { MoodExamples.held(true) }
-    val inBase = remember(v) { h.own.size - org.omarchy.music.MoodExampleRules.yours(h.own, h.base).size }
+    val inBase = remember(v) { h.own.size - MoodExampleRules.yours(h.own, h.base).size }
     @Composable fun choice(name: String, line: String, on: Boolean, act: () -> Unit) =
         Column(Modifier.fillMaxWidth().clip(R.card).background(C.card).clickable(enabled = on, onClick = act).padding(12.dp)) {
             Text(name, style = T.title.copy(color = if (on) C.accent else C.muted)); Text(line, style = T.sub)

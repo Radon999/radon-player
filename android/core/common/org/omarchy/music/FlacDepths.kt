@@ -3,11 +3,11 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
 /** Each of your song files' format: its kind (FLAC, MP3, M4A, WAV…), and for FLAC and WAV its bit depth and sample rate,
  *  read from the start of the file once and kept, so only new songs are read again. For the mark at the end of each

@@ -2,12 +2,13 @@ package org.omarchy.music
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import java.util.concurrent.ConcurrentHashMap
 
 /** A streaming search's look-alikes ([SearchVersionRules]): what the service said of each song it listed (explicit,
  *  quality), and what the search shows on the ones that are left more than once. */
 object SearchVersions {
-    private val facts = java.util.concurrent.ConcurrentHashMap<String, SearchVersionRules.Fact>()
-    private val notes = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val facts = ConcurrentHashMap<String, SearchVersionRules.Fact>()
+    private val notes = ConcurrentHashMap<String, String>()
 
     fun know(id: String, explicit: Boolean?, quality: String?) {
         if (facts.size > 4000) facts.clear()

@@ -1,15 +1,23 @@
 package org.omarchy.music
 
+import android.content.Context
+import android.os.Handler
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 
 /** The phone's engine: an ExoPlayer (or the cast device's player) under the app. */
 class ExoEngine(val p: Player, private val ctx: Ctx, private val eq: EqProcessor? = null) : Engine {
@@ -167,7 +175,7 @@ class ExoEngine(val p: Player, private val ctx: Ctx, private val eq: EqProcessor
         /** The phone's renderers: the EQ in the audio path, for 16-bit music and (EqSink) hi-res too. Smooth distortion's
          *  peak repair goes first, so resampling and the EQ get the rebuilt peaks and its 3 dB of room. */
         fun renderers(ctx: Ctx, eq: EqProcessor) = object : DefaultRenderersFactory(ctx) {
-            override fun buildAudioSink(context: android.content.Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink {
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink {
                 val inner = DefaultAudioSink.Builder(context)   // bit-perfect straight to a USB DAC: see UsbDirect
                     .setAudioProcessors(arrayOf(PeakRepairProcessor(eq), ResampleProcessor(context), eq))
                     .setEnableFloatOutput(enableFloatOutput)
@@ -179,14 +187,14 @@ class ExoEngine(val p: Player, private val ctx: Ctx, private val eq: EqProcessor
             // The decoder's renderer, with room for any FLAC frame (DecoderRoom): the stock one gives the decoder what
             // the file says its biggest frame is, or the decoder's own default when it doesn't say, and throws away
             // every frame that doesn't fit.
-            override fun buildAudioRenderers(context: android.content.Context, extensionRendererMode: Int,
-                                             mediaCodecSelector: androidx.media3.exoplayer.mediacodec.MediaCodecSelector, enableDecoderFallback: Boolean,
-                                             audioSink: AudioSink, eventHandler: android.os.Handler,
-                                             eventListener: androidx.media3.exoplayer.audio.AudioRendererEventListener,
-                                             out: java.util.ArrayList<androidx.media3.exoplayer.Renderer>) {
-                val made = java.util.ArrayList<androidx.media3.exoplayer.Renderer>()
+            override fun buildAudioRenderers(context: Context, extensionRendererMode: Int,
+                                             mediaCodecSelector: MediaCodecSelector, enableDecoderFallback: Boolean,
+                                             audioSink: AudioSink, eventHandler: Handler,
+                                             eventListener: AudioRendererEventListener,
+                                             out: java.util.ArrayList<Renderer>) {
+                val made = java.util.ArrayList<Renderer>()
                 super.buildAudioRenderers(context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback, audioSink, eventHandler, eventListener, made)
-                for (r in made) out.add(if (r is androidx.media3.exoplayer.audio.MediaCodecAudioRenderer)
+                for (r in made) out.add(if (r is MediaCodecAudioRenderer)
                     RoomyAudioRenderer(context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, audioSink) else r)
             }
         }.setEnableAudioFloatOutput(true).setMediaCodecSelector { mime, secure, tunneling ->
@@ -196,7 +204,7 @@ class ExoEngine(val p: Player, private val ctx: Ctx, private val eq: EqProcessor
             // With bit-perfect on too: the decoders are asked for float then (EqSink), and the phone maker's FLAC decoder
             // gives 16-bit FLACs as loud static in float, whatever the output (the owner heard it on the speaker with the DAC
             // unplugged, 22 Nov 2026); Android's gives them right
-            if (mime == androidx.media3.common.MimeTypes.AUDIO_FLAC && (Prefs.on(Prefs.PLAIN_FLAC) || Music.bitPerfect))
+            if (mime == MimeTypes.AUDIO_FLAC && (Prefs.on(Prefs.PLAIN_FLAC) || Music.bitPerfect))
                 all.sortedBy { if (it.name.startsWith("c2.android.") || it.name.startsWith("OMX.google.")) 0 else 1 }
             else all
         }
@@ -204,13 +212,13 @@ class ExoEngine(val p: Player, private val ctx: Ctx, private val eq: EqProcessor
 }
 
 /** The stock audio renderer, giving the decoder room for any FLAC frame ([DecoderRoom]). */
-class RoomyAudioRenderer(context: android.content.Context, factory: androidx.media3.exoplayer.mediacodec.MediaCodecAdapter.Factory,
-                         selector: androidx.media3.exoplayer.mediacodec.MediaCodecSelector, fallback: Boolean, handler: android.os.Handler?,
-                         listener: androidx.media3.exoplayer.audio.AudioRendererEventListener?, sink: AudioSink) :
-    androidx.media3.exoplayer.audio.MediaCodecAudioRenderer(context, factory, selector, fallback, handler, listener, sink) {
-    override fun getCodecMaxInputSize(codecInfo: androidx.media3.exoplayer.mediacodec.MediaCodecInfo, format: androidx.media3.common.Format,
-                                      streamFormats: Array<androidx.media3.common.Format>): Int {
+class RoomyAudioRenderer(context: Context, factory: androidx.media3.exoplayer.mediacodec.MediaCodecAdapter.Factory,
+                         selector: MediaCodecSelector, fallback: Boolean, handler: Handler?,
+                         listener: AudioRendererEventListener?, sink: AudioSink) :
+    MediaCodecAudioRenderer(context, factory, selector, fallback, handler, listener, sink) {
+    override fun getCodecMaxInputSize(codecInfo: androidx.media3.exoplayer.mediacodec.MediaCodecInfo, format: Format,
+                                      streamFormats: Array<Format>): Int {
         val stock = super.getCodecMaxInputSize(codecInfo, format, streamFormats)
-        return if (format.sampleMimeType == androidx.media3.common.MimeTypes.AUDIO_FLAC) DecoderRoom.flac(format.channelCount, stock) else stock
+        return if (format.sampleMimeType == MimeTypes.AUDIO_FLAC) DecoderRoom.flac(format.channelCount, stock) else stock
     }
 }

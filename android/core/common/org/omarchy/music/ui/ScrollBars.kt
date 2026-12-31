@@ -1,6 +1,8 @@
 package org.omarchy.music.ui
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.ScrollableState
@@ -8,10 +10,14 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.verticalScroll as composeVerticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,24 +25,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.verticalScroll as composeVerticalScroll
 
 // The PC's scroll bars: every list and long screen that scrolls has one on its right edge, to drag like File
 // Explorer's (or click above or below it to move a screen at a time). The scroll wheel works as before. The phone
@@ -87,7 +89,7 @@ fun androidx.compose.foundation.layout.BoxScope.ListJumps(state: LazyListState) 
     // Gone once you've been above it and then scrolled back down to it yourself (only then: the moment ↑ Top keeps a
     // new place, you're still at it, and that had wiped it out again)
     val left = remember(state, place) { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(state, place) {
+    LaunchedEffect(state, place) {
         androidx.compose.runtime.snapshotFlow { state.firstVisibleItemIndex }.collect { i ->
             val w = wasState.value ?: return@collect
             if (i < w.first) left.value = true else if (left.value) { wasState.value = null; left.value = false }
@@ -100,10 +102,10 @@ fun androidx.compose.foundation.layout.BoxScope.ListJumps(state: LazyListState) 
     if (!down && !above) return
     @Composable fun pill(ico: Ico, text: String, desc: String, go: () -> Unit) =
         androidx.compose.foundation.layout.Row(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
-            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f)).clickable(onClick = go)
+            .background(Color.Black.copy(alpha = 0.55f)).clickable(onClick = go)
             .semantics { contentDescription = desc }.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(ico, androidx.compose.ui.graphics.Color.White, 15.dp)
-            androidx.compose.material3.Text(" $text", style = T.sub.copy(color = androidx.compose.ui.graphics.Color.White,
+            Icon(ico, Color.White, 15.dp)
+            androidx.compose.material3.Text(" $text", style = T.sub.copy(color = Color.White,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
         }
     androidx.compose.foundation.layout.Column(Modifier.align(Alignment.BottomEnd).padding(end = if (onPhone) 10.dp else 18.dp, bottom = 10.dp),
@@ -175,13 +177,13 @@ fun rememberPlaceState(inside: String = ""): LazyListState {
         // (how many rows there are, not everything about the list's layout: read whole, it redrew the screen's list at
         // every frame of a scroll)
         val rows by remember(state) { androidx.compose.runtime.derivedStateOf { state.layoutInfo.totalItemsCount } }
-        androidx.compose.runtime.LaunchedEffect(place, rows) {
+        LaunchedEffect(place, rows) {
             if (returned.value || wasAt == null || rows <= wasAt.first) return@LaunchedEffect
             returned.value = true
             if (state.firstVisibleItemIndex != wasAt.first || state.firstVisibleItemScrollOffset != wasAt.second) state.scrollToItem(wasAt.first, wasAt.second)
         }
         // Scrolled by you meanwhile, or the list never grew that long again: it stays where it is
-        androidx.compose.runtime.LaunchedEffect(place) {
+        LaunchedEffect(place) {
             if (returned.value) return@LaunchedEffect
             kotlinx.coroutines.withTimeoutOrNull(15_000) { androidx.compose.runtime.snapshotFlow { state.isScrollInProgress }.first { it } }
             returned.value = true

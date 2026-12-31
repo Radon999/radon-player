@@ -1,8 +1,5 @@
 package org.omarchy.music
 
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.json.JsonElement
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.Callable
@@ -11,6 +8,10 @@ import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.JsonElement
+import okhttp3.Request
 
 /** Gets songs ready to play: Tidal's stream looked up (nothing saved), or the song
  *  downloaded as tagged FLAC into Music/Omarchy Music/. Songs Tidal has no lossless copy
@@ -115,10 +116,6 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
         return r
     }
 
-    /** (blocking) The song fetched whole, to play from there when its turn comes. A song you have, one already fetched
-     *  or being fetched, and a stream that only comes as a playlist of pieces (.m3u8) are left alone. Hi-res from Tidal,
-     *  which comes in pieces, is put together as one FLAC, as a download is. Anything going wrong leaves the song to
-     *  stream as it always did. */
     /** (9.0, the owner's: "cancel the download of a song I skip") Whether a song being fetched whole is still wanted
      *  (PlaybackCore's: [StreamStoreRules.stillWanted]); asked as it comes in, and the fetching stops when it isn't. */
     @Volatile var aheadWanted: (String) -> Boolean = { true }
@@ -140,6 +137,10 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     }
     private class NotWanted : Exception()
 
+    /** (blocking) The song fetched whole, to play from there when its turn comes. A song you have, one already fetched
+     *  or being fetched, and a stream that only comes as a playlist of pieces (.m3u8) are left alone. Hi-res from Tidal,
+     *  which comes in pieces, is put together as one FLAC, as a download is. Anything going wrong leaves the song to
+     *  stream as it always did. */
     fun fetchAhead(t: Track) {
         if (standIn != null) { runCatching { stream(t) }; return }   // the tests: looked up only, nothing fetched
         loadAhead()
@@ -166,7 +167,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
                 if (r.lossyFrom != null) fetchDashRaw(mpd, part, stop, bytes) else fetchDash(mpd, part, stop, bytes)
             } else if (get != null) part.writeBytes(get(r.uri))
             else part.outputStream().use { o ->
-                HTTP.newCall(okhttp3.Request.Builder().url(r.uri).header("User-Agent", DESKTOP_UA).build()).execute().use { resp ->
+                HTTP.newCall(Request.Builder().url(r.uri).header("User-Agent", DESKTOP_UA).build()).execute().use { resp ->
                     if (!resp.isSuccessful) throw HttpError(resp.code, "", r.uri)
                     val src = resp.body!!.byteStream()
                     val buf = ByteArray(1 shl 16)
@@ -192,7 +193,6 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     /** Settings › Stream quality: "flac24", "flac16" or "aac" (320 kbps), for Tidal's streams. */
     var streamQuality: () -> String = { "flac24" }
 
-    /** Play t without saving it (blocking): the file when it is on the phone, else Tidal's stream. */
     /** A stand-in for the services, for the tests (null in the app): what a song that isn't a file plays from, or the
      *  error getting it. With it, nothing is looked up anywhere. */
     @Volatile var standIn: ((Track) -> Ready)? = null
@@ -211,6 +211,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
         return r.uri
     }
 
+    /** Play t without saving it (blocking): the file when it is on the phone, else Tidal's stream. */
     fun stream(t: Track): Ready {
         if (t.isFile) return Ready(t.file!!, onDisk = true)
         standIn?.let { return it(t) }
@@ -238,7 +239,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
         var tries = 0
         if (tidal.connected) while (true) {
             trouble = null
-            var match: kotlinx.serialization.json.JsonElement? = null
+            var match: JsonElement? = null
             try {
                 val q = streamQuality().let { if (it == "flac24" && (dashFailed || oneFile.get() == true)) "flac16" else it }
                 if (q == "aac") {   // 320 kbps picked: Tidal's AAC (its "high"), else on to YouTube
@@ -441,7 +442,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
         fun artPath() = runCatching { art.writeBytes(cover ?: httpBytes(sizedThumb(t.thumb, 226))); art.path }.getOrNull()
         try {
             if (st.isDash) { if (aac) fetchDashRaw(st.manifest, raw) else fetchDash(st.manifest, raw) } else raw.outputStream().use { o ->
-                HTTP.newCall(okhttp3.Request.Builder().url(st.uri).build()).execute().use { r ->
+                HTTP.newCall(Request.Builder().url(st.uri).build()).execute().use { r ->
                     if (!r.isSuccessful) throw HttpError(r.code, "", st.uri)
                     r.body!!.byteStream().copyTo(o, 1 shl 16)
                 }
@@ -542,7 +543,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     }
 
     /** A DASH stream as it is (the init segment, then each media segment): an MP4 file (Tidal's AAC). */
-    private fun fetchDashRaw(mpd: String, dest: File, stop: () -> Boolean = { false }, httpBytes: (String) -> ByteArray = { org.omarchy.music.httpBytes(it) }) {
+    private fun fetchDashRaw(mpd: String, dest: File, stop: () -> Boolean = { false }, httpBytes: (String) -> ByteArray = { httpBytes(it) }) {
         val (init, media, start, count) = Dash(mpd)
         dest.outputStream().buffered().use { out ->
             out.write(httpBytes(init))
@@ -681,7 +682,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     ).filterValues { it.isNotEmpty() }
 
     /** Hi-res: the init segment and each media segment of the manifest, as one FLAC. */
-    private fun fetchDash(mpd: String, dest: File, stop: () -> Boolean = { false }, httpBytes: (String) -> ByteArray = { org.omarchy.music.httpBytes(it) }) {
+    private fun fetchDash(mpd: String, dest: File, stop: () -> Boolean = { false }, httpBytes: (String) -> ByteArray = { httpBytes(it) }) {
         val dash = Dash(mpd); val (init, media, start, count) = dash; val samples = dash.samples
         val timescale = Regex("timescale=\"(\\d+)\"").find(mpd)?.groupValues?.get(1)?.toLong() ?: 0
         val rate = Regex("audioSamplingRate=\"(\\d+)\"").find(mpd)?.groupValues?.get(1)?.toLong() ?: timescale

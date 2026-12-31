@@ -1,5 +1,8 @@
 package org.omarchy.music
 
+import android.app.Notification
+import android.app.NotificationManager
+
 /** (8.4.24, the owner's) Android Auto started, the music is playing, and Android Auto never reached the app: it doesn't
  *  list it (Unknown sources off, see [AndroidAutoRules]). A notification says the steps, once each time Android Auto
  *  starts, and Settings › Problems notes it. */
@@ -22,7 +25,7 @@ object AutoHint {
     fun reachedNow() {
         reached = true
         h.removeCallbacks(check)
-        runCatching { Music.ctx.getSystemService(android.app.NotificationManager::class.java)?.cancel(ID) }
+        runCatching { Music.ctx.getSystemService(NotificationManager::class.java)?.cancel(ID) }
     }
 
     private fun look() {
@@ -36,13 +39,13 @@ object AutoHint {
         runCatching { Crashes.note("Android Auto is on but hasn't reached Radon Player: its Unknown sources setting is likely off (the steps are in Settings › Android Auto setup)") }
         runCatching {
             val c = Music.ctx
-            val nm = c.getSystemService(android.app.NotificationManager::class.java) ?: return
+            val nm = c.getSystemService(NotificationManager::class.java) ?: return
             if (nm.getNotificationChannel(CHANNEL) == null)
-                nm.createNotificationChannel(android.app.NotificationChannel(CHANNEL, "Android Auto setup", android.app.NotificationManager.IMPORTANCE_DEFAULT))
-            val n = android.app.Notification.Builder(c, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_warning)
+                nm.createNotificationChannel(android.app.NotificationChannel(CHANNEL, "Android Auto setup", NotificationManager.IMPORTANCE_DEFAULT))
+            val n = Notification.Builder(c, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_warning)
                 .setContentTitle("Android Auto can't see Radon Player")
                 .setContentText("Turn on Unknown sources in Android Auto's developer settings")
-                .setStyle(android.app.Notification.BigTextStyle().bigText(
+                .setStyle(Notification.BigTextStyle().bigText(
                     "Android Auto only lists apps not from the Play Store with its Unknown sources setting on (resetting Android Auto turns it off).\n" +
                         AndroidAutoRules.STEPS))
                 .setAutoCancel(true).build()

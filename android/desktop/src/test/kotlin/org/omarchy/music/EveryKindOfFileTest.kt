@@ -1,11 +1,12 @@
 package org.omarchy.music
 
+import java.awt.image.BufferedImage
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume
 import org.junit.Test
-import java.io.File
 
 /** (9.0.5, the owner's: "cutting and separating should be available for any file type… any type of file editing, writing")
  *  Every kind of song file: read, its tags, cover and lyrics written, and the music still there. Made with ffmpeg. */
@@ -19,7 +20,7 @@ class EveryKindOfFileTest {
         val dir = File(Harness.ctx.cacheDir, "every-kind").apply { deleteRecursively(); mkdirs() }
         val kinds = listOf("flac", "mp3", "m4a", "ogg", "opus", "aac", "wav", "aiff", "wma")
         val wrong = ArrayList<String>()
-        val jpeg = java.io.ByteArrayOutputStream().also { javax.imageio.ImageIO.write(java.awt.image.BufferedImage(40, 40, java.awt.image.BufferedImage.TYPE_INT_RGB), "jpg", it) }.toByteArray()
+        val jpeg = java.io.ByteArrayOutputStream().also { javax.imageio.ImageIO.write(BufferedImage(40, 40, BufferedImage.TYPE_INT_RGB), "jpg", it) }.toByteArray()
         val changes = mapOf("title" to "Ünder the Tone", "artist" to "Made Up", "album" to "Tones", "genre" to "Test")
         for (k in kinds) {
             val f = File(dir, "tone.$k")

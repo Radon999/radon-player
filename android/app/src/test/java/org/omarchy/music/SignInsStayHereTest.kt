@@ -1,8 +1,8 @@
 package org.omarchy.music
 
+import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /** (9.1.11, the owner's: "take a look at the security of those sign-ins") No sign-in is in Android's own backup. */
 class SignInsStayHereTest {

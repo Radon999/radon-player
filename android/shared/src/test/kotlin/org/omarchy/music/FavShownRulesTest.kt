@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import org.junit.Assert
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -82,9 +83,9 @@ class FavShownExamplesTest {
     @Test fun moodExamplesOrNot() {
         val songs = listOf("a", "b", "c")
         val ex = setOf("b")
-        org.junit.Assert.assertEquals(listOf("b"), FavShownRules.only(songs, FavShownRules.EXAMPLE) { f, s -> f == "example" && s in ex })
-        org.junit.Assert.assertEquals(listOf("a", "c"), FavShownRules.only(songs, FavShownRules.NO_EXAMPLE) { f, s -> f == "example" && s in ex })
-        org.junit.Assert.assertEquals("Show: Mood examples only ▾", FavShownRules.chip(FavShownRules.EXAMPLE))
+        Assert.assertEquals(listOf("b"), FavShownRules.only(songs, FavShownRules.EXAMPLE) { f, s -> f == "example" && s in ex })
+        Assert.assertEquals(listOf("a", "c"), FavShownRules.only(songs, FavShownRules.NO_EXAMPLE) { f, s -> f == "example" && s in ex })
+        Assert.assertEquals("Show: Mood examples only ▾", FavShownRules.chip(FavShownRules.EXAMPLE))
     }
 }
 
@@ -95,47 +96,47 @@ class FavShownSoundFeelTest {
             "d" to emptyList(), "e" to listOf("Focus"), "f" to listOf("Dreamy"))
         val songs = moods.keys.toList()
         val fact = { f: String, s: String -> when (f) { "soundonly" -> FavShownRules.soundOnly(moods[s]!!); "feelonly" -> FavShownRules.feelOnly(moods[s]!!); else -> false } }
-        org.junit.Assert.assertEquals(listOf("a", "f"), FavShownRules.only(songs, FavShownRules.SOUND_ONLY, fact))
-        org.junit.Assert.assertEquals(listOf("c", "e"), FavShownRules.only(songs, FavShownRules.FEEL_ONLY, fact))
+        Assert.assertEquals(listOf("a", "f"), FavShownRules.only(songs, FavShownRules.SOUND_ONLY, fact))
+        Assert.assertEquals(listOf("c", "e"), FavShownRules.only(songs, FavShownRules.FEEL_ONLY, fact))
         // every mood is one kind or the other, never both
-        org.junit.Assert.assertEquals(MoodRules.ALL.toSet(), FavShownRules.SOUND_MOODS + FavShownRules.FEEL_MOODS)
-        org.junit.Assert.assertTrue((FavShownRules.SOUND_MOODS intersect FavShownRules.FEEL_MOODS).isEmpty())
-        org.junit.Assert.assertEquals("Show: Only sound moods (Energetic, Calm, Dreamy, Groovy) ▾", FavShownRules.chip(FavShownRules.SOUND_ONLY))
+        Assert.assertEquals(MoodRules.ALL.toSet(), FavShownRules.SOUND_MOODS + FavShownRules.FEEL_MOODS)
+        Assert.assertTrue((FavShownRules.SOUND_MOODS intersect FavShownRules.FEEL_MOODS).isEmpty())
+        Assert.assertEquals("Show: Only sound moods (Energetic, Calm, Dreamy, Groovy) ▾", FavShownRules.chip(FavShownRules.SOUND_ONLY))
     }
 }
 
 /** (9.0.5, the owner's) Show on lists of artists, albums, genres…, and Several artists. */
 class FavShownGroupsTest {
     private val R = FavShownRules
-    @org.junit.Test fun anArtistUnderSeveralNames() {
-        org.junit.Assert.assertTrue("their name is two artists'", R.several("Cavetown, beabadoobee", emptyList()))
-        org.junit.Assert.assertTrue("a song of theirs is tagged with two", R.several("Cavetown", listOf("Cavetown", "Cavetown, beabadoobee")))
-        org.junit.Assert.assertTrue(R.several("Cavetown", listOf("Cavetown feat. beabadoobee")))
-        org.junit.Assert.assertTrue(R.several("Surfaces", listOf("Surfaces & Quinn XCII")))
-        org.junit.Assert.assertTrue("written two ways", R.several("K.Flay", listOf("K.Flay", "KFlay")))
-        org.junit.Assert.assertFalse(R.several("Bad Suns", listOf("Bad Suns", "Bad Suns ", "Bad Suns")))
-        org.junit.Assert.assertFalse("a band's own name", R.several("Mumford & Sons", listOf("Mumford & Sons")))
-        org.junit.Assert.assertFalse("only your history knows them", R.several("Blackbear", emptyList()))
+    @Test fun anArtistUnderSeveralNames() {
+        Assert.assertTrue("their name is two artists'", R.several("Cavetown, beabadoobee", emptyList()))
+        Assert.assertTrue("a song of theirs is tagged with two", R.several("Cavetown", listOf("Cavetown", "Cavetown, beabadoobee")))
+        Assert.assertTrue(R.several("Cavetown", listOf("Cavetown feat. beabadoobee")))
+        Assert.assertTrue(R.several("Surfaces", listOf("Surfaces & Quinn XCII")))
+        Assert.assertTrue("written two ways", R.several("K.Flay", listOf("K.Flay", "KFlay")))
+        Assert.assertFalse(R.several("Bad Suns", listOf("Bad Suns", "Bad Suns ", "Bad Suns")))
+        Assert.assertFalse("a band's own name", R.several("Mumford & Sons", listOf("Mumford & Sons")))
+        Assert.assertFalse("only your history knows them", R.several("Blackbear", emptyList()))
     }
 
     private val played = setOf("a", "b")
     private fun shown(mode: String, vararg songs: String) = R.group(mode, "", songs.toList(), { it }) { f, s -> f == "played" && s in played || f == "lyrics" && s == "a" }
-    @org.junit.Test fun aWholeAlbumNeverPlayedOrOneSongWithoutLyrics() {
-        org.junit.Assert.assertTrue("played: one song will do", shown(R.PLAYED, "a", "c"))
-        org.junit.Assert.assertFalse("never played: none of it was", shown(R.UNPLAYED, "a", "c"))
-        org.junit.Assert.assertTrue(shown(R.UNPLAYED, "c", "d"))
-        org.junit.Assert.assertTrue("without lyrics: one that lacks them", shown(R.NO_LYRICS, "a", "b"))
-        org.junit.Assert.assertFalse(shown(R.NO_LYRICS, "a"))
-        org.junit.Assert.assertTrue(shown(R.ALL, "c"))
-        org.junit.Assert.assertFalse("nothing in it", shown(R.PLAYED)); org.junit.Assert.assertTrue(shown(R.STREAM))
+    @Test fun aWholeAlbumNeverPlayedOrOneSongWithoutLyrics() {
+        Assert.assertTrue("played: one song will do", shown(R.PLAYED, "a", "c"))
+        Assert.assertFalse("never played: none of it was", shown(R.UNPLAYED, "a", "c"))
+        Assert.assertTrue(shown(R.UNPLAYED, "c", "d"))
+        Assert.assertTrue("without lyrics: one that lacks them", shown(R.NO_LYRICS, "a", "b"))
+        Assert.assertFalse(shown(R.NO_LYRICS, "a"))
+        Assert.assertTrue(shown(R.ALL, "c"))
+        Assert.assertFalse("nothing in it", shown(R.PLAYED)); Assert.assertTrue(shown(R.STREAM))
     }
 
-    @org.junit.Test fun itSaysWhatIsLeft() {
-        org.junit.Assert.assertEquals("Show: Several artists only ▾", R.chip(R.SEVERAL))
-        org.junit.Assert.assertTrue(R.SEVERAL !in R.MODES)
-        org.junit.Assert.assertEquals("Only albums where every song fits “Never played only”", R.says(R.UNPLAYED, "albums"))
-        org.junit.Assert.assertEquals("Only albums with at least one song that fits “Favorites only”", R.says(R.FAV, "albums"))
-        org.junit.Assert.assertEquals("", R.says(R.FAV, "songs"))
+    @Test fun itSaysWhatIsLeft() {
+        Assert.assertEquals("Show: Several artists only ▾", R.chip(R.SEVERAL))
+        Assert.assertTrue(R.SEVERAL !in R.MODES)
+        Assert.assertEquals("Only albums where every song fits “Never played only”", R.says(R.UNPLAYED, "albums"))
+        Assert.assertEquals("Only albums with at least one song that fits “Favorites only”", R.says(R.FAV, "albums"))
+        Assert.assertEquals("", R.says(R.FAV, "songs"))
     }
 }
 
@@ -146,19 +147,19 @@ class SameNameTest {
     private fun shown(vararg l: Track): List<String> { val both = R.sharedNames(l.toList())
         return R.only(l.toList(), R.SAME_NAME) { f, t -> f == "samename" && R.nameKey(t.title, t.artist) in both }.map { it.id } }
 
-    @org.junit.Test fun twoSongsOfOneNameByOneArtist() {
-        org.junit.Assert.assertEquals(listOf("1", "2"), shown(song("1", "Made Up Sky", "Band One", "First"), song("2", "Made Up Sky", "Band One", "Second"),
+    @Test fun twoSongsOfOneNameByOneArtist() {
+        Assert.assertEquals(listOf("1", "2"), shown(song("1", "Made Up Sky", "Band One", "First"), song("2", "Made Up Sky", "Band One", "Second"),
             song("3", "Made Up Sky", "Band Two", "First"), song("4", "Made Up Sea", "Band One", "First")))
-        org.junit.Assert.assertEquals("on one album too, in other letters, with a guest", listOf("1", "2", "3"),
+        Assert.assertEquals("on one album too, in other letters, with a guest", listOf("1", "2", "3"),
             shown(song("1", "Don't Go Now", "Band One", "A"), song("2", "DON’T GO NOW", "Band One", "A"), song("3", "Don't Go Now (feat. Someone)", "Band One, Someone")))
-        org.junit.Assert.assertEquals("one song listed twice is one song", emptyList<String>(), shown(song("1", "Made Up Sky", "Band One"), song("1", "Made Up Sky", "Band One")))
+        Assert.assertEquals("one song listed twice is one song", emptyList<String>(), shown(song("1", "Made Up Sky", "Band One"), song("1", "Made Up Sky", "Band One")))
     }
 
-    @org.junit.Test fun songsThatOnlyLookAlikeAreNot() {
-        org.junit.Assert.assertEquals("another version", emptyList<String>(), shown(song("1", "Made Up Sky", "Band One"), song("2", "Made Up Sky (Live)", "Band One"), song("3", "Made Up Sky (Remix)", "Band One")))
-        org.junit.Assert.assertEquals("titles in another script", emptyList<String>(), shown(song("1", "空の歌", "Band One"), song("2", "海の歌", "Band One")))
-        org.junit.Assert.assertEquals(listOf("1", "2"), shown(song("1", "空の歌", "Band One", "A"), song("2", "空の歌", "Band One", "B")))
-        org.junit.Assert.assertEquals("only signs", emptyList<String>(), shown(song("1", "???", "Band One"), song("2", "!!!", "Band One")))
-        org.junit.Assert.assertEquals("no artist, no name", emptyList<String>(), shown(song("1", "Track 1", "Unknown artist"), song("2", "Track 1", "Unknown artist"), song("3", "", "Band One"), song("4", "", "Band One")))
+    @Test fun songsThatOnlyLookAlikeAreNot() {
+        Assert.assertEquals("another version", emptyList<String>(), shown(song("1", "Made Up Sky", "Band One"), song("2", "Made Up Sky (Live)", "Band One"), song("3", "Made Up Sky (Remix)", "Band One")))
+        Assert.assertEquals("titles in another script", emptyList<String>(), shown(song("1", "空の歌", "Band One"), song("2", "海の歌", "Band One")))
+        Assert.assertEquals(listOf("1", "2"), shown(song("1", "空の歌", "Band One", "A"), song("2", "空の歌", "Band One", "B")))
+        Assert.assertEquals("only signs", emptyList<String>(), shown(song("1", "???", "Band One"), song("2", "!!!", "Band One")))
+        Assert.assertEquals("no artist, no name", emptyList<String>(), shown(song("1", "Track 1", "Unknown artist"), song("2", "Track 1", "Unknown artist"), song("3", "", "Band One"), song("4", "", "Band One")))
     }
 }

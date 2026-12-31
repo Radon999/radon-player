@@ -3,22 +3,26 @@ package org.omarchy.music.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
@@ -26,23 +30,26 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.draw.clip
-import org.omarchy.music.Eq
-import org.omarchy.music.Music
-import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.launch
+import org.omarchy.music.AutoEq
+import org.omarchy.music.DacPeq
+import org.omarchy.music.Eq
+import org.omarchy.music.EqSettings
+import org.omarchy.music.Music
+import org.omarchy.music.Outputs
+import org.omarchy.music.SyncRules
 
 // The EQ's sheet: its faders, presets, the ones for each output, and the headphone finder.
 
@@ -50,7 +57,7 @@ import kotlinx.coroutines.launch
  *  here; shown while a DAC the app can switch is plugged in (a FiiO KA17). */
 @Composable
 internal fun DacEqRow() {
-    val D = org.omarchy.music.DacPeq
+    val D = DacPeq
     LaunchedEffect(Unit) { D.refresh() }
     val dac = D.dac ?: return
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(R.card).background(C.card).border(1.dp, C.line, R.card)
@@ -72,9 +79,9 @@ internal fun DacEqRow() {
         if (D.allowed) Box(Modifier.padding(top = 6.dp)) {
             var open by remember { mutableStateOf(false) }
             Chip("Preset: ${D.name(D.preset)} ▾", false) { if (!D.busy) open = true }
-            androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = C.light) {
+            DropdownMenu(open, { open = false }, containerColor = C.light) {
                 (listOf(D.OFF to "Off (no EQ)") + D.PRESETS).forEach { (id, n) ->
-                    androidx.compose.material3.DropdownMenuItem({ Text(if (id == D.preset) "$n ✓" else n, style = T.body) }, { open = false; D.choose(id) })
+                    DropdownMenuItem({ Text(if (id == D.preset) "$n ✓" else n, style = T.body) }, { open = false; D.choose(id) })
                 }
             }
         }
@@ -104,27 +111,27 @@ internal fun EqSheet(ui: Ui) {
                 Box {
                     var counts by remember { mutableStateOf(false) }
                     Chip("${eq.count} bands ▾", true) { counts = true }
-                    androidx.compose.material3.DropdownMenu(counts, { counts = false }, containerColor = C.light) {
-                        org.omarchy.music.Eq.COUNTS.forEach { n ->
-                            androidx.compose.material3.DropdownMenuItem({ Text("$n bands", style = T.body) }, { counts = false; Music.setEqCount(n) })
+                    DropdownMenu(counts, { counts = false }, containerColor = C.light) {
+                        Eq.COUNTS.forEach { n ->
+                            DropdownMenuItem({ Text("$n bands", style = T.body) }, { counts = false; Music.setEqCount(n) })
                         }
                     }
                 }
                 Box {
                     var presets by remember { mutableStateOf(false) }
                     Chip("${Eq.presets(eq)[eq.preset]?.first ?: "Custom"} ▾", false) { presets = true }
-                    androidx.compose.material3.DropdownMenu(presets, { presets = false }, containerColor = C.light) {
+                    DropdownMenu(presets, { presets = false }, containerColor = C.light) {
                         Eq.presets(eq).forEach { (k, v) ->
-                            androidx.compose.material3.DropdownMenuItem({ Text(v.first, style = T.body) }, { presets = false; Music.setEqPreset(k) })
+                            DropdownMenuItem({ Text(v.first, style = T.body) }, { presets = false; Music.setEqPreset(k) })
                         }
                     }
                 }
                 Box {
                     var phones by remember { mutableStateOf(false) }
                     Chip("${Eq.headphones(eq)[eq.headphones]?.first ?: "None"} ▾", false) { phones = true }
-                    androidx.compose.material3.DropdownMenu(phones, { phones = false }, containerColor = C.light) {
+                    DropdownMenu(phones, { phones = false }, containerColor = C.light) {
                         Eq.headphones(eq).forEach { (k, v) ->
-                            androidx.compose.material3.DropdownMenuItem({ Text(v.first, style = T.body) }, { phones = false; Music.setEqHeadphones(k) })
+                            DropdownMenuItem({ Text(v.first, style = T.body) }, { phones = false; Music.setEqHeadphones(k) })
                         }
                     }
                 }
@@ -157,8 +164,8 @@ internal fun EqSheet(ui: Ui) {
                     Text("Bass and Treble with bit-perfect", style = T.body)
                     Text("Just the two tone controls, on the samples as they go to the DAC (not bit-perfect while either isn't 0 dB)", style = T.sub)
                 }
-                androidx.compose.material3.Switch(Music.bpTones, { Music.chooseBpTones(it) },
-                    colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = C.accent))
+                Switch(Music.bpTones, { Music.chooseBpTones(it) },
+                    colors = SwitchDefaults.colors(checkedTrackColor = C.accent))
             }
             // The output these settings are for.
             val key = eq.output.ifEmpty { Music.outputNow.key }
@@ -166,7 +173,7 @@ internal fun EqSheet(ui: Ui) {
             Box {
                 Row(Modifier.fillMaxWidth().clip(R.card).background(C.card).border(1.dp, C.line, R.card).clickable { outs = true }
                     .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(outIcon(org.omarchy.music.Outputs.kindOf(key)), C.accent, 22.dp)
+                    Icon(outIcon(Outputs.kindOf(key)), C.accent, 22.dp)
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(label, style = T.title.copy(color = C.accent), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(if (!eq.perOutput) "One equalizer for every output: these settings are used wherever the sound goes"
@@ -175,13 +182,13 @@ internal fun EqSheet(ui: Ui) {
                     }
                     Icon(Ico.DOWN, C.muted, 16.dp)
                 }
-                androidx.compose.material3.DropdownMenu(outs, { outs = false }, containerColor = C.light) {
+                DropdownMenu(outs, { outs = false }, containerColor = C.light) {
                     val known = (eq.outputs.keys + Music.outputNow.key + "speaker" + (if (onPhone) listOf(Music.CAR) else emptyList())).distinct()
                     known.forEach { k ->
                         val l = eq.outputs[k]?.label?.ifEmpty { null } ?: if (k == Music.outputNow.key) Music.outputNow.label
                             else Music.outLabel(k)
-                        androidx.compose.material3.DropdownMenuItem(
-                            leadingIcon = { Icon(outIcon(org.omarchy.music.Outputs.kindOf(k)), if (k == key) C.accent else C.muted, 20.dp) },
+                        DropdownMenuItem(
+                            leadingIcon = { Icon(outIcon(Outputs.kindOf(k)), if (k == key) C.accent else C.muted, 20.dp) },
                             text = { Text(l + if (k == Music.outputNow.key) "  · now" else "", style = T.body.copy(color = if (k == key) C.accent else C.fg)) },
                             onClick = { outs = false; Music.editEqOutput(k) },
                             trailingIcon = if (k != key && k != Music.outputNow.key && k != "speaker" && k != Music.CAR) ({
@@ -204,9 +211,9 @@ internal fun EqSheet(ui: Ui) {
                         Icon(Ico.EQ, C.accent, 18.dp)
                         Text("  ${eq.count} bands", style = T.tab.copy(color = C.accent))
                     }
-                    androidx.compose.material3.DropdownMenu(counts, { counts = false }, containerColor = C.light) {
-                        org.omarchy.music.Eq.COUNTS.forEach { n ->
-                            androidx.compose.material3.DropdownMenuItem({ Text("$n bands", style = T.body.copy(color = if (n == eq.count) C.accent else C.fg)) },
+                    DropdownMenu(counts, { counts = false }, containerColor = C.light) {
+                        Eq.COUNTS.forEach { n ->
+                            DropdownMenuItem({ Text("$n bands", style = T.body.copy(color = if (n == eq.count) C.accent else C.fg)) },
                                 { counts = false; Music.setEqCount(n) })
                         }
                     }
@@ -260,7 +267,7 @@ internal fun EqSheet(ui: Ui) {
 /** Boost: a fader from normal (the bottom) to 12 dB louder, on everything, for this output. A line marks how far it
  *  goes cleanly (the EQ's own pre-cut back, and a little the limiter does unheard); above it the limiter squashes peaks. */
 @Composable
-private fun BoostFader(eq: org.omarchy.music.EqSettings) {
+private fun BoostFader(eq: EqSettings) {
     val clean = Eq.boostClean(eq)
     val b = eq.boost
     val over = b > clean
@@ -318,11 +325,11 @@ private fun ChipRow(items: List<Pair<String, String>>, on: String, pick: (String
  *  changed from, Rename and Delete for one of yours that's picked, Import (a GraphicEQ or parametric file), Export
  *  (the Sound as a GraphicEQ file). */
 @Composable
-private fun PresetTools(ui: Ui, eq: org.omarchy.music.EqSettings) {
+private fun PresetTools(ui: Ui, eq: EqSettings) {
     var naming by remember { mutableStateOf<String?>(null) }
     val importer = rememberOpenFile { uri -> if (uri != null) Music.importPresetFile(uri) }
     val exporter = rememberSaveFile("text/plain") { uri -> if (uri != null) Music.exportPreset(uri) }
-    val label = org.omarchy.music.Eq.presets(eq)[eq.preset]?.first ?: "Sound"
+    val label = Eq.presets(eq)[eq.preset]?.first ?: "Sound"
     // The preset of yours these bands were changed from (pick one of yours, move the bands): Save over puts them in it
     val from = eq.myPresets[eq.soundFrom]?.takeIf { eq.preset == "custom" }
     Row(Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -355,7 +362,7 @@ private fun PresetTools(ui: Ui, eq: org.omarchy.music.EqSettings) {
  *  they're changed) and Save as preset… (a name, and whether it's the default). Each one keeps the output's whole EQ.
  *  Synced and in your backups. */
 @Composable
-private fun OutputPresets(ui: Ui, eq: org.omarchy.music.EqSettings) {
+private fun OutputPresets(ui: Ui, eq: EqSettings) {
     if (!eq.perOutput) return
     val key = eq.output.ifEmpty { Music.outputNow.key }
     val label = eq.outputs[key]?.label?.ifEmpty { null } ?: if (key == Music.outputNow.key) Music.outputNow.label else Music.outLabel(key)
@@ -371,11 +378,11 @@ private fun OutputPresets(ui: Ui, eq: org.omarchy.music.EqSettings) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box {
             Chip("$label: ${now?.second?.name ?: if (list.isEmpty()) "no presets yet" else "presets"} ▾", now != null) { open = true }
-            androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = C.light) {
-                if (list.isEmpty()) androidx.compose.material3.DropdownMenuItem(
+            DropdownMenu(open, { open = false }, containerColor = C.light) {
+                if (list.isEmpty()) DropdownMenuItem(
                     { Text("No presets for $label yet: set it as you like it, then Save as preset…", style = T.sub) }, {}, enabled = false)
                 list.forEach { (k, p) ->
-                    androidx.compose.material3.DropdownMenuItem(
+                    DropdownMenuItem(
                         text = { Text(p.name + if (k == default) "  · default" else "", style = T.body.copy(color = if (k == now?.first) C.accent else C.fg)) },
                         onClick = { open = false; Music.useOutputPreset(k) },
                         trailingIcon = { Row(verticalAlignment = Alignment.CenterVertically) {
@@ -403,7 +410,7 @@ private fun OutputPresets(ui: Ui, eq: org.omarchy.music.EqSettings) {
             title = { Text("Save as a preset of $label", style = T.title) },
             text = { Column {
                 Text("$label's equalizer as it is now (Sound, bands, correction, bass and treble, Boost), kept in its list. " +
-                    (if (org.omarchy.music.SyncRules.portableOutput(key)) "Synced to your other device and in your backups."
+                    (if (SyncRules.portableOutput(key)) "Synced to your other device and in your backups."
                     else "In your backups (this $DEVICE's own output, so it isn't synced)."), style = T.sub)
                 Spacer(Modifier.height(8.dp))
                 Field(name, "Its name") { name = it }
@@ -444,13 +451,13 @@ private fun OutputPresets(ui: Ui, eq: org.omarchy.music.EqSettings) {
 @Composable
 private fun AutoEqFinder() {
     var q by remember { mutableStateOf("") }
-    var found by remember { mutableStateOf<List<org.omarchy.music.AutoEq.Entry>>(emptyList()) }
+    var found by remember { mutableStateOf<List<AutoEq.Entry>>(emptyList()) }
     var note by remember { mutableStateOf("") }
     val api = Music.apiKeys["autoeq_api"].orEmpty()
     LaunchedEffect(q) {
         if (q.trim().length < 2) { found = emptyList(); note = ""; return@LaunchedEffect }
         kotlinx.coroutines.delay(300)
-        Music.bg({ if (api.isNotEmpty()) org.omarchy.music.AutoEq.apiSearch(api, q) else org.omarchy.music.AutoEq.search(org.omarchy.music.AutoEq.index(Music.ctx), q) }) { r, err ->
+        Music.bg({ if (api.isNotEmpty()) AutoEq.apiSearch(api, q) else AutoEq.search(AutoEq.index(Music.ctx), q) }) { r, err ->
             found = r ?: emptyList()
             note = if (err != null) "AutoEq couldn't be reached: ${err.message?.take(80)}" else if (found.isEmpty()) "Nothing in AutoEq by that name" else ""
         }
@@ -460,13 +467,13 @@ private fun AutoEqFinder() {
     Row(Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         // Collect: every source AutoEq has for the headphones connected (or the ones typed), all added to compare
         Pill("Collect all sources", quiet = true) {
-            val dev = q.trim().ifEmpty { org.omarchy.music.AutoEq.output(Music.ctx) }
+            val dev = q.trim().ifEmpty { AutoEq.output(Music.ctx) }
             if (dev.isEmpty()) { note = "Connect your headphones, or type their name, then Collect"; return@Pill }
             note = "Collecting every correction for $dev…"
             Music.collectCorrections(dev) { n -> note = if (n == 0) "AutoEq has nothing for $dev" else ""; if (n > 0) q = "" }
         }
         Pill("Export", quiet = true) {
-            val name = org.omarchy.music.Eq.headphones(Music.eq)[Music.eq.headphones]?.first ?: "Correction"
+            val name = Eq.headphones(Music.eq)[Music.eq.headphones]?.first ?: "Correction"
             exporter.launch("${name.replace(Regex("[^\\w .()-]"), "")} ParametricEQ.txt")
         }
     }
@@ -476,10 +483,10 @@ private fun AutoEqFinder() {
         Pill("Import", quiet = true) { importer.launch(arrayOf("text/*", "application/octet-stream")) }
         Spacer(Modifier.width(6.dp))
         Pill("Detect", quiet = true) {
-            val dev = org.omarchy.music.AutoEq.output(Music.ctx)
+            val dev = AutoEq.output(Music.ctx)
             if (dev.isEmpty()) { note = "No headphones connected"; return@Pill }
             note = "Looking…"
-            Music.bg({ org.omarchy.music.AutoEq.matchDevice(listOf(dev), org.omarchy.music.AutoEq.index(Music.ctx)) }) { m, err ->
+            Music.bg({ AutoEq.matchDevice(listOf(dev), AutoEq.index(Music.ctx)) }) { m, err ->
                 found = listOfNotNull(m)
                 note = when {
                     err != null -> "AutoEq couldn't be reached: ${err.message?.take(80)}"
@@ -494,7 +501,7 @@ private fun AutoEqFinder() {
         Text("${e.name} · ${e.source}", style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth().clickable {
                 note = "Getting ${e.name}…"
-                Music.bg({ org.omarchy.music.AutoEq.profile(e, api) }) { f, err ->
+                Music.bg({ AutoEq.profile(e, api) }) { f, err ->
                     if (f != null) { found = emptyList(); note = ""; q = ""; Music.addAutoEq(e, f) }
                     else note = "Couldn't get it: ${err?.message?.take(80)}"
                 }

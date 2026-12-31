@@ -1,11 +1,12 @@
 package org.omarchy.music
 
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
 import java.io.File
 import java.util.logging.Level
 import java.util.logging.Logger
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import org.jaudiotagger.tag.FieldKey
 
 /** The songs in your folders on the PC, read from the folders (the phone's come from Android's media library):
  *  each file's tags, kept with its last-changed time so only new or changed files are read again. A folder is a path,
@@ -118,12 +119,12 @@ class LocalFiles(private val ctx: Ctx) {
         return try {
             val a = org.jaudiotagger.audio.AudioFileIO.read(f)
             val t = a.tag
-            fun tag(k: org.jaudiotagger.tag.FieldKey) = runCatching { t?.getFirst(k) }.getOrNull().orEmpty().trim()
-            Seen(mod, added, tag(org.jaudiotagger.tag.FieldKey.TITLE).ifEmpty { nameTitle },
+            fun tag(k: FieldKey) = runCatching { t?.getFirst(k) }.getOrNull().orEmpty().trim()
+            Seen(mod, added, tag(FieldKey.TITLE).ifEmpty { nameTitle },
                 artists(t).ifEmpty { nameArtist.ifEmpty { "Unknown artist" } },
-                tag(org.jaudiotagger.tag.FieldKey.ALBUM), (a.audioHeader?.trackLength ?: 0).toDouble(), tag(org.jaudiotagger.tag.FieldKey.GENRE),
-                tag(org.jaudiotagger.tag.FieldKey.ALBUM_ARTIST), SongExtraRules.number(tag(org.jaudiotagger.tag.FieldKey.TRACK)),
-                SongExtraRules.number(tag(org.jaudiotagger.tag.FieldKey.DISC_NO)))
+                tag(FieldKey.ALBUM), (a.audioHeader?.trackLength ?: 0).toDouble(), tag(FieldKey.GENRE),
+                tag(FieldKey.ALBUM_ARTIST), SongExtraRules.number(tag(FieldKey.TRACK)),
+                SongExtraRules.number(tag(FieldKey.DISC_NO)))
         } catch (e: Exception) {
             Seen(mod, added, nameTitle, nameArtist.ifEmpty { "Unknown artist" })
         }
@@ -131,7 +132,7 @@ class LocalFiles(private val ctx: Ctx) {
 
     /** Every artist a file names ("Post Malone, Swae Lee"): a FLAC keeps one tag an artist, and the first alone lost the rest. */
     private fun artists(t: org.jaudiotagger.tag.Tag?): String =
-        runCatching { t?.getAll(org.jaudiotagger.tag.FieldKey.ARTIST) }.getOrNull().orEmpty()
+        runCatching { t?.getAll(FieldKey.ARTIST) }.getOrNull().orEmpty()
             .map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(", ")
 
     fun everywhere(): Map<String, Track> = files.associateBy { (paths[it.file] ?: "") + File(it.file ?: "").name }

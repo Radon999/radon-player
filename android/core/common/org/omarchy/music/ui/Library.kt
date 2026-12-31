@@ -1,27 +1,25 @@
 package org.omarchy.music.ui
 
-import androidx.compose.ui.zIndex
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.Color
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Switch
@@ -29,21 +27,102 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.omarchy.music.Dj
+import androidx.compose.ui.zIndex
+import kotlinx.coroutines.Dispatchers
 import org.omarchy.music.Album
+import org.omarchy.music.AlbumMissing
+import org.omarchy.music.ArtistShown
+import org.omarchy.music.ArtistSongs
+import org.omarchy.music.AudioTools
+import org.omarchy.music.Covers
+import org.omarchy.music.CutQueue
+import org.omarchy.music.Discord
+import org.omarchy.music.DiscordCovers
+import org.omarchy.music.DiscordPickRules
+import org.omarchy.music.Dj
+import org.omarchy.music.Downloads
+import org.omarchy.music.FavShownRules
+import org.omarchy.music.FilesHere
+import org.omarchy.music.FlacDepths
+import org.omarchy.music.FollowRules
+import org.omarchy.music.Follows
+import org.omarchy.music.GroupFacts
+import org.omarchy.music.LibraryMatch
+import org.omarchy.music.ListenLater
+import org.omarchy.music.LyricsQueue
+import org.omarchy.music.LyricsScan
+import org.omarchy.music.MenuOptionsRules
+import org.omarchy.music.MoodCheck
+import org.omarchy.music.MoodCheckRules
+import org.omarchy.music.MoodExampleRules
+import org.omarchy.music.MoodExampleSend
+import org.omarchy.music.MoodExampleWarn
+import org.omarchy.music.MoodExampleWarnRules
+import org.omarchy.music.MoodExamples
+import org.omarchy.music.MoodGuideRules
+import org.omarchy.music.MoodMatch
+import org.omarchy.music.MoodQueue
+import org.omarchy.music.Moods
 import org.omarchy.music.Music
+import org.omarchy.music.NewReleases
 import org.omarchy.music.Pin
+import org.omarchy.music.PlaylistSend
+import org.omarchy.music.PlaysApart
+import org.omarchy.music.Prefs
+import org.omarchy.music.ReleaseCounts
+import org.omarchy.music.Remote
+import org.omarchy.music.RemoteHost
+import org.omarchy.music.SceneFixQueue
+import org.omarchy.music.SearchRank
+import org.omarchy.music.SelectRules
+import org.omarchy.music.SignalRules
+import org.omarchy.music.Signals
+import org.omarchy.music.SongCopy
+import org.omarchy.music.SongCutter
+import org.omarchy.music.SongMenu
+import org.omarchy.music.SortData
+import org.omarchy.music.SoundtrackRules
+import org.omarchy.music.Soundtracks
+import org.omarchy.music.StatHides
+import org.omarchy.music.Stats
+import org.omarchy.music.StrayPlays
+import org.omarchy.music.StreamLibrary
+import org.omarchy.music.Sync
+import org.omarchy.music.TaggerPickRules
 import org.omarchy.music.Track
+import org.omarchy.music.Unreleased
+import org.omarchy.music.UnreleasedRules
+import org.omarchy.music.VersionQueue
+import org.omarchy.music.WordsReviewRules
+import org.omarchy.music.YourCopies
+import org.omarchy.music.artistFolder
+import org.omarchy.music.bareTitle
+import org.omarchy.music.folderKind
+import org.omarchy.music.groupSorts
+import org.omarchy.music.norm
+import org.omarchy.music.platformName
+import org.omarchy.music.searchHit
+import org.omarchy.music.searchWords
+import org.omarchy.music.songSorts
+import org.omarchy.music.sortGroups
+import org.omarchy.music.sortTracks
+import org.omarchy.music.splitArtists
+import org.omarchy.music.upgradable
 
 // Albums, Genres and Folders (from the ☰ menu), a named list of songs, and your queues.
 
@@ -63,26 +142,26 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
     val noun = if (eps) "EPs" else if (singles) "singles" else if (ost) "soundtracks" else "albums"
     // Each one's plays: its songs' plays added up, as the Artists tab counts them (Last.fm and your imports; the plays here
     // only without Last.fm), worked out off the screen's thread
-    val playCounts by androidx.compose.runtime.produceState(emptyMap<Pair<String, String>, Int>(), Music.musicVersion, org.omarchy.music.Stats.songs) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Music.playCounts() }.getOrDefault(emptyMap()) }
+    val playCounts by androidx.compose.runtime.produceState(emptyMap<Pair<String, String>, Int>(), Music.musicVersion, Stats.songs) {
+        value = kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { Music.playCounts() }.getOrDefault(emptyMap()) }
     }
     fun playsOf(songs: List<Track>): String = if (playCounts.isEmpty()) "" else
-        songs.sumOf { playCounts[org.omarchy.music.PlaysApart.playKey(it)] ?: 0 }.let { n -> "%,d play%s".format(n, if (n != 1) "s" else "") }
+        songs.sumOf { playCounts[PlaysApart.playKey(it)] ?: 0 }.let { n -> "%,d play%s".format(n, if (n != 1) "s" else "") }
     // (an album's lead artist, as its page names it)
-    fun leadOf(songs: List<Track>) = songs.firstOrNull()?.artist?.let { org.omarchy.music.splitArtists(it).firstOrNull() ?: it } ?: ""
+    fun leadOf(songs: List<Track>) = songs.firstOrNull()?.artist?.let { splitArtists(it).firstOrNull() ?: it } ?: ""
     fun withPlays(al: Album, songs: List<Track>) = (listOf(al.sub, playsOf(songs)) +
         // …and how much of it is here and how much you'd still only stream (from its tracklist, once counted)
         // (not on singles: one song is all of it)
-        listOfNotNull(if (singles || songs.any { runCatching { org.omarchy.music.Unreleased.has(it) }.getOrDefault(false) }) null else org.omarchy.music.ReleaseCounts.of(org.omarchy.music.ReleaseCounts.albumKey(al.title, leadOf(songs)))
-            ?.let { org.omarchy.music.ReleaseCounts.text(it) })).filter { it.isNotBlank() }.joinToString(" · ")
+        listOfNotNull(if (singles || songs.any { runCatching { org.omarchy.music.Unreleased.has(it) }.getOrDefault(false) }) null else ReleaseCounts.of(ReleaseCounts.albumKey(al.title, leadOf(songs)))
+            ?.let { ReleaseCounts.text(it) })).filter { it.isNotBlank() }.joinToString(" · ")
     val all = rememberAway("releases $kind", listOf(Music.songsVersion, Music.savedVersion)) { runCatching { Music.albums() }.getOrDefault(emptyList())
         .flatMap { (al, songs) ->
-            if (songs.first().album.isEmpty() && songs.none { org.omarchy.music.folderKind(Music.folderOf(it)) != null })   // no album at all: each song is its own single
+            if (songs.first().album.isEmpty() && songs.none { folderKind(Music.folderOf(it)) != null })   // no album at all: each song is its own single
                 songs.map { t -> Album("single:" + (t.file ?: t.id), t.title, t.artist.split(",")[0].trim(), count = "1") to listOf(t) }
             else listOf(al to songs)
         }
         // Soundtracks: a whole release when it's one, else only its songs you marked one by one (8.4.13)
-        .mapNotNull { (al, songs) -> if (ost) org.omarchy.music.Soundtracks.tabEntry(al, songs) else al to songs }
+        .mapNotNull { (al, songs) -> if (ost) Soundtracks.tabEntry(al, songs) else al to songs }
         .filter { (al, songs) ->
             // Each release is in exactly one of the three tabs: an EP is only in EPs; a single (named one, or an album
             // of one song) only in Singles; everything else only in Albums
@@ -94,7 +173,7 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
                 "singles" -> k == "single"
                 else -> k == "album"
             }
-        }.sortedBy { org.omarchy.music.norm(it.first.title) } } ?: return
+        }.sortedBy { norm(it.first.title) } } ?: return
     if (all.isEmpty() && ost) { Empty("No soundtracks yet", "Albums with “soundtrack” or “OST” in their name show up here. " +
         "For one named otherwise: ${LONG_PRESS} it in Albums and pick Mark as a soundtrack. For a song on its own: its options › Mark as a soundtrack."); return }
     if (all.isEmpty()) { Empty(if (eps) "No EPs yet" else if (singles) "No singles yet" else "No albums yet",
@@ -106,19 +185,19 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
     val bigAlbums = kind == "albums" && ui.albumsLow.not()
     val kept = ShownGroups.of(kind, all) { { (_, songs) -> songs } }   // Show
     val sized = if (!split || ui.albumsAll) kept else kept.filter { (_, songs) -> if (ui.albumsLow) songs.size <= LOW_COUNT else songs.size > LOW_COUNT }
-    val sorts = org.omarchy.music.groupSorts(withOrder = false, artist = true)
+    val sorts = groupSorts(withOrder = false, artist = true)
     val sort = sortNow(kind, sorts)
     val fitting = sized.filter { fits(ui, it.first.title, it.first.sub) }
     val albums = rememberSorted(fitting, sort) { d ->
-        org.omarchy.music.sortGroups(fitting, sort, d) { (al, songs) ->
-            org.omarchy.music.GroupFacts(al.title, al.sub, songs) } }.let { l -> ranked(ui, l, by = { it.first.sub }) { it.first.title } }
+        sortGroups(fitting, sort, d) { (al, songs) ->
+            GroupFacts(al.title, al.sub, songs) } }.let { l -> ranked(ui, l, by = { it.first.sub }) { it.first.title } }
     // The ones not counted yet (what of each is here, what you'd still only stream): their tracklists looked up in the
     // background, a few at a time, and kept
-    androidx.compose.runtime.LaunchedEffect(all, kind) {
-        if (!singles) org.omarchy.music.ReleaseCounts.fill(all.map { (al, songs) -> Triple(al.title, leadOf(songs), songs) },
+    LaunchedEffect(all, kind) {
+        if (!singles) ReleaseCounts.fill(all.map { (al, songs) -> Triple(al.title, leadOf(songs), songs) },
             if (eps) "ep" else if (singles) "single" else "album")
     }
-    org.omarchy.music.ReleaseCounts.version   // (rows redrawn as counts come in)
+    ReleaseCounts.version   // (rows redrawn as counts come in)
     fun pin(al: Album) = Pin("album", al.id, al.title, al.sub, source = "local")
     val picking = ui.pickingIn(kind)
     val picked = ui.albumsPicked
@@ -128,10 +207,10 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
         val isOst = ost || org.omarchy.music.Soundtracks.has(al, songs)
         ui.choices = al.title to listOfNotNull(pinChoice(pin(al)), "Options…" to { ui.optionsFor(songs) },
             "Select" to { ui.startPick(kind, al.id, songs) },
-            *org.omarchy.music.splitArtists(al.sub).take(3).map { n -> "Go to $n" to { ui.pages += Ui.Page.Artist(n); Unit } }.toTypedArray(),
+            *splitArtists(al.sub).take(3).map { n -> "Go to $n" to { ui.pages += Ui.Page.Artist(n); Unit } }.toTypedArray(),
             // Soundtracks: in or out of that tab, whatever its name says (not a song with no album)
             if (al.id.startsWith("single:") && !ost) null else (if (isOst) "Not a soundtrack" else "Mark as a soundtrack") to {
-                org.omarchy.music.Soundtracks.mark(listOf(al to songs), !isOst) })
+                Soundtracks.mark(listOf(al to songs), !isOst) })
     }
     fun tap(al: Album, songs: List<Track>) {
         if (picking) { if (al.id in picked) picked.remove(al.id) else picked[al.id] = songs }
@@ -141,7 +220,7 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
         item {
             if (picking) PickBar(ui, noun, extra = listOf((if (ost) "Not soundtracks" else "Mark as soundtracks") to {
                 val them = all.filter { it.first.id in picked && (ost || !it.first.id.startsWith("single:")) }
-                if (them.isNotEmpty()) org.omarchy.music.Soundtracks.mark(them, !ost)   // (the bar closes the selection, or keeps it)
+                if (them.isNotEmpty()) Soundtracks.mark(them, !ost)   // (the bar closes the selection, or keeps it)
             }))   // Select: tap albums, then Options for all their songs
             else {
                 Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -204,7 +283,7 @@ fun PickDock(ui: Ui) {
 /** The bar at the bottom while you pick in New releases: how many, what to do with them, Clear, Cancel (which stops selecting). */
 @Composable
 fun ReleaseDock(ui: Ui) {
-    val nr = org.omarchy.music.NewReleases
+    val nr = NewReleases
     fun close() { nr.picked.clear(); nr.selecting = false }
     fun done() { if (ui.closeAfter) close() }   // (an option used: closed, unless you keep selections, Settings › General)
     val n = nr.picked.size
@@ -216,11 +295,11 @@ fun ReleaseDock(ui: Ui) {
             if (n > 0) {
                 val names = nr.picked.values.map { it.second }.filter { it.isNotBlank() }.distinct()
                 Chip("Discovery playlist", false) { ui.releasePick = nr.pickedReleases(); done() }
-                Chip("Listen later", false) { org.omarchy.music.ListenLater.addReleases(nr.pickedReleases()); done() }
+                Chip("Listen later", false) { ListenLater.addReleases(nr.pickedReleases()); done() }
                 Chip("Add to favorite artists", false) { nr.setFavorite(names, true); done() }
                 Chip("Hide these artists", false) {
                     ui.confirm = "Hide ${names.size} artist${if (names.size != 1) "s" else ""} from New releases? They're unfollowed (Utilities › Followed artists)." to {
-                        org.omarchy.music.Follows.unfollow(names) }
+                        Follows.unfollow(names) }
                     done()
                 }
                 BarButton(Ico.SELECT, "Clear") { nr.picked.clear() }
@@ -250,9 +329,9 @@ private fun GroupRow(ico: Ico, name: String, sub: String, count: Int, onLongClic
 
 /** The albums these songs are on (whole, as the Albums tab has them; not songs with no album): a folder's albums. */
 private fun albumsIn(songs: List<Track>): List<Pair<Album, List<Track>>> {
-    val keys = songs.filter { it.album.isNotEmpty() }.map { org.omarchy.music.Covers.albumKey(it) }.toSet()
+    val keys = songs.filter { it.album.isNotEmpty() }.map { Covers.albumKey(it) }.toSet()
     if (keys.isEmpty()) return emptyList()
-    return Music.albums().filter { (_, s) -> s.first().album.isNotEmpty() && org.omarchy.music.Covers.albumKey(s.first()) in keys }
+    return Music.albums().filter { (_, s) -> s.first().album.isNotEmpty() && Covers.albumKey(s.first()) in keys }
 }
 
 /** Genres or Folders: a group of your songs each, as rows or covers. */
@@ -272,11 +351,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.groups(ui: Ui, kind: 
             // A folder that is one soundtrack (many artists, many albums): every album in it into Soundtracks, or out
             if (kind != "folder") null else albumsIn(songs).takeIf { it.isNotEmpty() }?.let { them ->
                 val isOst = them.all { org.omarchy.music.Soundtracks.has(it.first, it.second) }
-                (if (isOst) "Not a soundtrack" else "Mark as a soundtrack") to { org.omarchy.music.Soundtracks.mark(them, !isOst) } })
+                (if (isOst) "Not a soundtrack" else "Mark as a soundtrack") to { Soundtracks.mark(them, !isOst) } })
     }
     fun markPicked(on: Boolean) {
         val them = albumsIn(picked.values.flatten())
-        if (them.isNotEmpty()) org.omarchy.music.Soundtracks.mark(them, on)
+        if (them.isNotEmpty()) Soundtracks.mark(them, on)
     }
     item { if (picking) PickBar(ui, if (kind == "genre") "genres" else "folders", extra = if (kind != "folder") emptyList() else
         listOf("Mark as soundtracks" to { markPicked(true) }, "Not soundtracks" to { markPicked(false) })) else Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
@@ -306,7 +385,7 @@ fun GenresTab(ui: Ui) {
 }
 
 /** Each mood's colour, for its tile and row. */
-internal fun moodColor(mood: String): androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(when (mood) {
+internal fun moodColor(mood: String): Color = Color(when (mood) {
     "Happy" -> 0xFFF6C343; "Energetic" -> 0xFFFF7A30; "Groovy" -> 0xFF26A69A
     "Calm" -> 0xFF66BB6A; "Dreamy" -> 0xFF9575CD; "Focus" -> 0xFF42A5F5
     "Romantic" -> 0xFFF06292; "Friendship" -> 0xFFFFA726; "Sad" -> 0xFF5C7AA8; "Bittersweet" -> 0xFFE8A0A8
@@ -318,11 +397,10 @@ internal fun moodColor(mood: String): androidx.compose.ui.graphics.Color = andro
 internal fun MoodSwatch(mood: String, modifier: Modifier, iconSize: androidx.compose.ui.unit.Dp) {
     val c = moodColor(mood)
     Box(modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(c, c.copy(alpha = 0.45f)))), contentAlignment = Alignment.Center) {
-        Icon(Ico.MOOD, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f), iconSize)
+        Icon(Ico.MOOD, Color.White.copy(alpha = 0.9f), iconSize)
     }
 }
 
-/** "about 1 h 20 min left": a scan's time left, roughly. */
 /** About how long something takes, short: "about 25 min", "about 2 h 10 min", "under a minute". */
 private fun moodsTime(secs: Long): String = when {
     secs < 60 -> "under a minute"
@@ -330,6 +408,7 @@ private fun moodsTime(secs: Long): String = when {
     else -> "about ${secs / 3600} h ${(secs % 3600 + 30) / 60 % 60} min".replace(" 0 min", "")
 }
 
+/** "about 1 h 20 min left": a scan's time left, roughly. */
 private fun moodsLeft(secs: Long): String = when {
     secs < 60 -> "less than a minute left"
     secs < 3600 -> "about ${(secs + 30) / 60} min left"
@@ -337,8 +416,8 @@ private fun moodsLeft(secs: Long): String = when {
 }
 
 /** What the Moods tab shows, worked out from all your songs: kept from one opening of the tab to the next. */
-private class MoodsView(val all: List<Pair<String, List<Track>>>, val counts: org.omarchy.music.Moods.Counts,
-                        val check: List<Pair<Track, org.omarchy.music.Moods.Judged>>)
+private class MoodsView(val all: List<Pair<String, List<Track>>>, val counts: Moods.Counts,
+                        val check: List<Pair<Track, Moods.Judged>>)
 private var moodsView: Pair<String, MoodsView>? = null
 private class MoodNums(val left: Pair<Int, Long>, val scanned: Int, val toWrite: Int, val toFill: Int, val differ: Int = 0)
 private var moodNums = MoodNums(0 to 0L, 0, 0, 0)
@@ -346,14 +425,14 @@ private var moodNums = MoodNums(0 to 0L, 0, 0, 0)
 /** The Moods tab's one scan (Scan moods: each song heard whole and its words read, then its moods written into its
  *  file), Stop, how far it's got and about how long is left. */
 @Composable
-private fun MoodsReading(ui: Ui, reading: Pair<Int, Int>?, counts: org.omarchy.music.Moods.Counts) {
-    val moods = org.omarchy.music.Moods
+private fun MoodsReading(ui: Ui, reading: Pair<Int, Int>?, counts: Moods.Counts) {
+    val moods = Moods
     val v = moods.version
     val looking = moods.looking
     // How much is left to scan and to write: counted beside the screen too (each goes through all your songs)
     val idle = reading == null
     val nums by androidx.compose.runtime.produceState(moodNums, v, idle, moods.writing) {
-        val made = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        val made = kotlinx.coroutines.withContext(Dispatchers.Default) {
             MoodNums(if (idle) moods.scanLeft() else 0 to 0L, moods.scannedCount(), if (idle) moods.toWrite() else 0, if (idle) moods.toFill() else 0,
                 if (idle) runCatching { moods.differing().size }.getOrDefault(0) else 0)
         }
@@ -392,7 +471,7 @@ private fun MoodsReading(ui: Ui, reading: Pair<Int, Int>?, counts: org.omarchy.m
     // (8.4, the owner's) Safe rescans: the last scan, overwrite or reset can be undone for a week
     if (reading == null && !moods.writing) moods.undoable()?.let { (what, at) ->
         Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) {
-            Chip("↶ Undo: $what (${org.omarchy.music.Sync.ago(at)})", false) {
+            Chip("↶ Undo: $what (${Sync.ago(at)})", false) {
                 ui.confirm = ("Put every song's moods back as they were before \"$what\"? The files it changed get their old moods " +
                     "back (not the song playing).") to {
                     moods.undoChange { n -> Music.toast(if (n < 0) "Couldn't undo it" else "Moods put back" +
@@ -410,11 +489,11 @@ private fun MoodsReading(ui: Ui, reading: Pair<Int, Int>?, counts: org.omarchy.m
             Chip("Back up moods", false) {
                 if (last == null) moods.backUpMoods()
                 else ui.confirm = ("Back up every song's moods and words' readings as they are now? This replaces the last backup " +
-                    "(%,d songs, %s).").format(last.first, org.omarchy.music.Sync.ago(last.second)) to { moods.backUpMoods() } }
-            if (last != null && reading == null && !moods.writing) Chip("Restore backup (%s)…".format(org.omarchy.music.Sync.ago(last.second)), false) {
+                    "(%,d songs, %s).").format(last.first, Sync.ago(last.second)) to { moods.backUpMoods() } }
+            if (last != null && reading == null && !moods.writing) Chip("Restore backup (%s)…".format(Sync.ago(last.second)), false) {
                 ui.confirm = ("Put back the moods and words' readings of the backup from %s (%,d songs), into the songs' files and the app? " +
                     "An AI reading is never replaced by an older one, and Undo puts things back as they are now.").format(
-                    org.omarchy.music.Sync.ago(last.second), last.first) to { moods.restoreMoodsBackup() } }
+                    Sync.ago(last.second), last.first) to { moods.restoreMoodsBackup() } }
         }
     }
     Column(Modifier.padding(horizontal = 14.dp)) {
@@ -447,12 +526,12 @@ private fun MoodsReading(ui: Ui, reading: Pair<Int, Int>?, counts: org.omarchy.m
 /** The Moods tab's words: Find lyrics (the lyrics scanner), and
  *  how many songs have had their words read and have lyrics. */
 @Composable
-private fun MoodsWords(ui: Ui, counts: org.omarchy.music.Moods.Counts) {
-    val moods = org.omarchy.music.Moods
-    val lyrics = org.omarchy.music.LyricsScan
+private fun MoodsWords(ui: Ui, counts: Moods.Counts) {
+    val moods = Moods
+    val lyrics = LyricsScan
     val words = moods.wordsReading
     val found = lyrics.progress
-    androidx.compose.runtime.LaunchedEffect(lyrics.version) { lyrics.recount() }
+    LaunchedEffect(lyrics.version) { lyrics.recount() }
     Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         // (8.4.31) reading words (Read the words again, or Read moods from lyrics): how far, with Stop
@@ -461,7 +540,7 @@ private fun MoodsWords(ui: Ui, counts: org.omarchy.music.Moods.Counts) {
             Text("Reading words… " + if (words.second > 0) "%,d of %,d".format(words.first, words.second) else "", style = T.sub)
         }
         // (8.4.31, the owner's) the songs the AI read again whose moods came out different: you choose
-        androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { moods.reviewList() } } }
+        LaunchedEffect(Unit) { kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { moods.reviewList() } } }
         if (moods.reviewCount > 0) ReviewChangedMoods(moods.reviewCount)
         if (found != null) {
             Chip("Stop", false) { lyrics.stop() }
@@ -502,19 +581,19 @@ private fun MoodsWords(ui: Ui, counts: org.omarchy.music.Moods.Counts) {
  *  scan), the rest keep theirs. */
 @Composable
 private fun ReviewChangedMoods(count: Int) {
-    var list by remember { mutableStateOf<List<org.omarchy.music.WordsReviewRules.Change>?>(null) }
+    var list by remember { mutableStateOf<List<WordsReviewRules.Change>?>(null) }
     var use by remember { mutableStateOf(setOf<String>()) }
     var busy by remember { mutableStateOf(false) }
     Chip("Review changed moods (%,d)…".format(count), false) {
         if (!busy) { busy = true
-            Music.bg({ org.omarchy.music.Moods.reviewList() }) { r, _ -> busy = false; list = r.orEmpty(); use = r.orEmpty().map { it.path }.toSet() }
+            Music.bg({ Moods.reviewList() }) { r, _ -> busy = false; list = r.orEmpty(); use = r.orEmpty().map { it.path }.toSet() }
         }
     }
     val l = list
     if (!l.isNullOrEmpty()) {
         fun apply(paths: Set<String>) {
             list = null
-            Music.bg({ org.omarchy.music.Moods.applyReview(paths) }) { n, _ ->
+            Music.bg({ Moods.applyReview(paths) }) { n, _ ->
                 Music.toast(if ((n ?: 0) > 0) "New moods for %,d song%s, written into the files the app may change (Undo last change puts them back)".format(n, if (n != 1) "s" else "")
                     else "Every song keeps its moods")
             }
@@ -534,10 +613,10 @@ private fun ReviewChangedMoods(count: Int) {
                             val c = l[i]
                             Row(Modifier.fillMaxWidth().clickable { use = if (c.path in use) use - c.path else use + c.path }.padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                androidx.compose.material3.Checkbox(c.path in use, { on -> use = if (on) use + c.path else use - c.path })
+                                Checkbox(c.path in use, { on -> use = if (on) use + c.path else use - c.path })
                                 Column(Modifier.weight(1f)) {
                                     Text("${c.title} · ${c.artist.split(",")[0].trim()}", style = T.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(org.omarchy.music.WordsReviewRules.line(c), style = T.sub)
+                                    Text(WordsReviewRules.line(c), style = T.sub)
                                 }
                             }
                         }
@@ -559,7 +638,7 @@ private fun WhyNotAll() {
     var busy by remember { mutableStateOf(false) }
     Pill(if (busy) "Looking…" else "Why not all songs?…", quiet = true) {
         if (!busy) { busy = true
-            Music.bg({ org.omarchy.music.Moods.notDone() }) { r, _ -> busy = false; list = r.orEmpty()
+            Music.bg({ Moods.notDone() }) { r, _ -> busy = false; list = r.orEmpty()
                 if (r.isNullOrEmpty()) Music.toast("Every song is heard and read") }
         }
     }
@@ -595,34 +674,34 @@ private fun WhyNotAll() {
  *  mood's songs; Scan moods reads the songs not read yet, showing how far they've got, with Stop. */
 @Composable
 fun MoodsTab(ui: Ui) {
-    val reading = org.omarchy.music.Moods.reading
-    val v = org.omarchy.music.Moods.version
+    val reading = Moods.reading
+    val v = Moods.version
     // Every mood's songs, the counts and the songs to check are worked out from all your songs: a moment's work with
     // a few thousand of them. It used to be done on the screen's own thread as the tab opened, which held the whole
     // app still for that moment. Now it's done beside it (the tab says so the first time), and kept: the tab opens
     // at once after that, and is worked out again only when your music or its moods change.
-    val key = listOf(Music.musicVersion, Music.savedVersion, v, reading == null, org.omarchy.music.Moods.looking == null,
-        org.omarchy.music.Moods.wordsReading == null, org.omarchy.music.Moods.checked).joinToString("|")
+    val key = listOf(Music.musicVersion, Music.savedVersion, v, reading == null, Moods.looking == null,
+        Moods.wordsReading == null, Moods.checked).joinToString("|")
     val view by androidx.compose.runtime.produceState(moodsView?.second, key) {
         val kept = moodsView
         if (kept != null && kept.first == key) { value = kept.second; return@produceState }
-        val made = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        val made = kotlinx.coroutines.withContext(Dispatchers.Default) {
             MoodsView(
-                runCatching { org.omarchy.music.Moods.ALL.map { it to org.omarchy.music.Moods.songs(it) }.filter { it.second.isNotEmpty() } }.getOrDefault(emptyList()),
-                runCatching { org.omarchy.music.Moods.counts() }.getOrDefault(org.omarchy.music.Moods.Counts(0, 0, 0)),
+                runCatching { Moods.ALL.map { it to Moods.songs(it) }.filter { it.second.isNotEmpty() } }.getOrDefault(emptyList()),
+                runCatching { Moods.counts() }.getOrDefault(Moods.Counts(0, 0, 0)),
                 // Songs whose moods may well be wrong (after the moods above, so they're worked out already: cheap)
-                runCatching { org.omarchy.music.Moods.checkThese() }.getOrDefault(emptyList()))
+                runCatching { Moods.checkThese() }.getOrDefault(emptyList()))
         }
         moodsView = key to made
         value = made
     }
     val shownView = view
-    if (shownView == null) { Empty("Looking through your moods…"); androidx.compose.runtime.LaunchedEffect(Music.musicVersion) { org.omarchy.music.Moods.lookFiles() }; return }
+    if (shownView == null) { Empty("Looking through your moods…"); LaunchedEffect(Music.musicVersion) { Moods.lookFiles() }; return }
     val all = shownView.all
     val counts = shownView.counts
     val check = shownView.check
     // Opening the tab: a quick look at the files for moods already in them (no scan needed for those)
-    androidx.compose.runtime.LaunchedEffect(Music.musicVersion) { org.omarchy.music.Moods.lookFiles() }
+    LaunchedEffect(Music.musicVersion) { Moods.lookFiles() }
     if (all.isEmpty()) {
         Column {
             RescanNotice()
@@ -631,7 +710,7 @@ fun MoodsTab(ui: Ui) {
                 "Groovy, Dreamy, Focus, Romantic, Friendship, Sad; the strongest first), always one of Calm, Groovy and Energetic, mostly from how it sounds and what its words mean, with " +
                 "a little help from Last.fm's tags. Scan moods hears each song whole and reads its words, then writes its moods " +
                 "into its file. The moods you tick in the Tagger are used as they are. No scan starts by itself: each runs only when you tap it.")
-            Box(Modifier.padding(horizontal = 14.dp)) { InfoRow("What puts a song in each mood", org.omarchy.music.MoodGuideRules.moods()) }
+            Box(Modifier.padding(horizontal = 14.dp)) { InfoRow("What puts a song in each mood", MoodGuideRules.moods()) }
             Box(Modifier.padding(horizontal = 14.dp)) { MoodsGetBetterInfo() }
         }
         return
@@ -656,7 +735,7 @@ fun MoodsTab(ui: Ui) {
             else Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) { Chip("Select", false) { ui.startPick("mood") }; SortMenu(sortTab, GROUPS_SORTS); FavMenu(sortTab, noun = "moods") }
             // Where to put a wrong mood right
-            if (!picking) Box(Modifier.padding(horizontal = 14.dp)) { InfoRow("What puts a song in each mood", org.omarchy.music.MoodGuideRules.moods()) }
+            if (!picking) Box(Modifier.padding(horizontal = 14.dp)) { InfoRow("What puts a song in each mood", MoodGuideRules.moods()) }
             if (!picking) Box(Modifier.padding(horizontal = 14.dp)) { MoodsGetBetterInfo() }
             if (!picking) Text("Each song is in up to four moods that fit it (an upbeat workout song can be in Energetic and Focus), " +
                 "the strongest first; some never go together (Happy and Sad, Calm and Energetic). A mood looks wrong? Tick the right ones in the Tagger " +
@@ -686,14 +765,14 @@ fun MoodsTab(ui: Ui) {
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                     Text(mood, style = T.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // (8.4.3, the owner's) what the mood is, in a few words
-                    org.omarchy.music.MoodGuideRules.SHORT[mood]?.let { Text(it, style = T.sub, maxLines = 5, overflow = TextOverflow.Ellipsis) }   // (8.4.4: all of it, Bittersweet's is longer)
+                    MoodGuideRules.SHORT[mood]?.let { Text(it, style = T.sub, maxLines = 5, overflow = TextOverflow.Ellipsis) }   // (8.4.4: all of it, Bittersweet's is longer)
                 }
                 // Six of the mood's songs (different artists first), laid along the row toward the count
                 val six = remember(songs) { moodSix(songs) }
                 Column(Modifier.weight(2.2f).padding(end = 12.dp)) {
                     for (line in six.chunked(3)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         for (t in line) Text(t.title, style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        repeat(3 - line.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+                        repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
                 // (8.4.27, the owner's) every song of the mood a mood example: its face beside the count
@@ -716,8 +795,8 @@ fun MoodsTab(ui: Ui) {
  *  sure), folded away until tapped. Each shows its moods: Play to hear it, tick the right ones and Save (they're then
  *  yours, exactly those), open it in the Tagger, or Looks right to leave it as it is (remembered: it isn't listed again). */
 @Composable
-private fun MoodsCheck(ui: Ui, list: List<Pair<Track, org.omarchy.music.Moods.Judged>>) {
-    val moods = org.omarchy.music.Moods
+private fun MoodsCheck(ui: Ui, list: List<Pair<Track, Moods.Judged>>) {
+    val moods = Moods
     // (8.4.4, the owner's) Let the app choose: a tick that leaves the unsure songs to the app (Check these hidden)
     val appChooses = moods.appChooses
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.cardAt(0.6f))
@@ -775,9 +854,9 @@ private fun MoodsCheck(ui: Ui, list: List<Pair<Track, org.omarchy.music.Moods.Ju
                     if (playing) Music.togglePause() else Music.playFrom(shown.map { it.first }, shown.indexOfFirst { it.first.id == t.id }, radio = false)
                 }
                 LyricsButton(t)
-                if (edits[t.id] != null) Pill("Save") { val got = edits.remove(t.id).orEmpty(); org.omarchy.music.MoodExamples.learnFrom(listOf(t), got); moods.pick(listOf(t), got.ifEmpty { null }) }
+                if (edits[t.id] != null) Pill("Save") { val got = edits.remove(t.id).orEmpty(); MoodExamples.learnFrom(listOf(t), got); moods.pick(listOf(t), got.ifEmpty { null }) }
                 Pill("Tagger…", quiet = true) { ui.taggerFor = listOf(t) }
-                Pill("Looks right", quiet = true) { edits.remove(t.id); org.omarchy.music.MoodExamples.markRight(listOf(t)) }
+                Pill("Looks right", quiet = true) { edits.remove(t.id); MoodExamples.markRight(listOf(t)) }
             }
             PreviewSeek(t)
         }
@@ -790,15 +869,15 @@ private fun MoodsCheck(ui: Ui, list: List<Pair<Track, org.omarchy.music.Moods.Ju
  *  song's options), and Copy for Claude: them with what the app measured of each song, to send in so the scan is tuned
  *  from them for everyone (on the PC they're also saved as mood-examples.json beside the app's moods.json). Yours stay
  *  yours: only the owner's go out with the app. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MoodExamplesRow() {
-    org.omarchy.music.MoodExamples.version
-    val own = remember(org.omarchy.music.MoodExamples.version) { org.omarchy.music.MoodExamples.yours() }
-    val (r, w) = org.omarchy.music.MoodExampleRules.counts(own)
+    MoodExamples.version
+    val own = remember(MoodExamples.version) { MoodExamples.yours() }
+    val (r, w) = MoodExampleRules.counts(own)
     var busy by remember { androidx.compose.runtime.mutableStateOf(false) }
     // The file for Claude saved again each time the tab opens (examples synced from the other device included)
-    androidx.compose.runtime.LaunchedEffect(Unit) { Music.bg({ org.omarchy.music.MoodExamples.saveForClaude(); Unit }) }
+    LaunchedEffect(Unit) { Music.bg({ MoodExamples.saveForClaude(); Unit }) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.cardAt(0.6f))
         .padding(horizontal = 12.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -809,22 +888,22 @@ internal fun MoodExamplesRow() {
             "example: the app and its AI learn from yours, on this device and your synced one; they never change anyone else's app.", style = T.sub)
         // (8.4.27, the owner's) the examples Remove all moods › Every mood took away, kept to put back
         RestoreRemovedExamples()
-        val send = org.omarchy.music.MoodExampleSend
-        if (own.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val send = MoodExampleSend
+        if (own.isNotEmpty()) FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (busy) Text("Getting them ready…", style = T.sub)
             else Pill("Copy for Claude") {
                 busy = true
-                Music.bg({ org.omarchy.music.MoodExamples.saveForClaude() }) { text, _ ->
+                Music.bg({ MoodExamples.saveForClaude() }) { text, _ ->
                     busy = false
                     if (text != null) {
                         copyText("Radon Player mood examples", text)
                         Music.toast("Copied: paste it in your message to Claude" +
-                            if (org.omarchy.music.RemoteHost.supported) ". Also saved as " + org.omarchy.music.MoodExamples.file.absolutePath else "")
+                            if (RemoteHost.supported) ". Also saved as " + MoodExamples.file.absolutePath else "")
                     }
                 }
             }
             // (9.1.2, the owner's) your examples to the other device by themselves, without a whole Sync
-            if (send.busy == null) Pill(org.omarchy.music.MoodExampleRules.moveLabel(org.omarchy.music.platformName == "android")) { send.start() }
+            if (send.busy == null) Pill(MoodExampleRules.moveLabel(platformName == "android")) { send.start() }
             else { Text(send.busy!!, style = T.sub); if (send.wanted) Pill("Cancel", quiet = true) { send.cancel() } }
         }
         MoodExamplesBackup()
@@ -835,11 +914,11 @@ internal fun MoodExamplesRow() {
  *  many there are now, and the way to them. */
 @Composable
 internal fun MoodExampleWarnRow(ui: Ui) {
-    val rules = org.omarchy.music.MoodExampleWarnRules
-    val warn = org.omarchy.music.MoodExampleWarn
+    val rules = MoodExampleWarnRules
+    val warn = MoodExampleWarn
     val on = warn.on
-    val count by androidx.compose.runtime.produceState<Int?>(null, on, Music.songsVersion, Music.savedVersion, org.omarchy.music.MoodExamples.version) {
-        if (on) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { warn.songs().size }.getOrNull() }
+    val count by androidx.compose.runtime.produceState<Int?>(null, on, Music.songsVersion, Music.savedVersion, MoodExamples.version) {
+        if (on) value = kotlinx.coroutines.withContext(Dispatchers.Default) { runCatching { warn.songs().size }.getOrNull() }
     }
     var asked by remember { androidx.compose.runtime.mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.cardAt(0.6f))
@@ -849,7 +928,7 @@ internal fun MoodExampleWarnRow(ui: Ui) {
                 Text(rules.NAME, style = T.title, modifier = Modifier.weight(1f, fill = false))
                 InfoDot(false, rules.NAME) { asked = true }
             }
-            androidx.compose.material3.Switch(on, { warn.set(it) }, colors = swColors())
+            Switch(on, { warn.set(it) }, colors = swColors())
         }
         Text(rules.line(on, count), style = T.sub)
         Music.resumed   // (back from Android's settings: looked at again)
@@ -858,7 +937,7 @@ internal fun MoodExampleWarnRow(ui: Ui) {
             Pill("Turn on notifications…") { openSystemSettings("notifications") }
         }
         if (on && (count ?: 0) > 0) Row(Modifier.padding(top = 6.dp)) {
-            Pill("Show them", quiet = true) { FavShown.set("music-all", org.omarchy.music.FavShownRules.NO_EXAMPLE); goTo(ui, "music", "all") }
+            Pill("Show them", quiet = true) { FavShown.set("music-all", FavShownRules.NO_EXAMPLE); goTo(ui, "music", "all") }
         }
     }
     if (asked) InfoDialog(rules.NAME, rules.ABOUT, "") { asked = false }
@@ -866,13 +945,13 @@ internal fun MoodExampleWarnRow(ui: Ui) {
 
 /** (9.1.3, the owner's) Whether every song has the same moods on the phone and the PC, and which don't ([MoodCheck]). Only
  *  with the two paired. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MoodPairCheck() {
-    val c = org.omarchy.music.MoodCheck
+    val c = MoodCheck
     if (!c.possible) return
-    val rules = org.omarchy.music.MoodCheckRules
-    val other = if (org.omarchy.music.platformName == "android") "PC" else "phone"
+    val rules = MoodCheckRules
+    val other = if (platformName == "android") "PC" else "phone"
     var all by remember { androidx.compose.runtime.mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.cardAt(0.6f))
         .padding(horizontal = 12.dp, vertical = 10.dp)) {
@@ -883,7 +962,7 @@ fun MoodPairCheck() {
             Text(rules.headline(f), style = T.sub.copy(color = C.fg))
             (if (all) f.rows else f.rows.take(10)).forEach { Text("•  " + rules.line(it), style = T.sub, modifier = Modifier.padding(top = 2.dp)) }
             if (f.rows.isNotEmpty()) {
-                val main = org.omarchy.music.MoodMatch
+                val main = MoodMatch
                 Text(if (f.fixable > 0) "Make them match gives these songs the ${main.mainName}'s moods on the ${if (main.mainName == "PC") "phone" else "PC"} (the ${main.mainName} is the main device for moods: Settings › Remote & sync › Moods match)."
                     else if (!main.on) "To make them match, turn on Moods match (Settings › Remote & sync) and check again."
                     else if (f.rows.all { it.phone == null || it.pc == null || it.note.isNotEmpty() }) "These aren't wrong moods: the songs themselves are on one device only, or there twice."
@@ -891,7 +970,7 @@ fun MoodPairCheck() {
                     style = T.sub, modifier = Modifier.padding(top = 4.dp))
             }
         }
-        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (c.busy != null) { Text(c.busy!!, style = T.sub); if (c.wanted.isNotEmpty()) Pill("Cancel", quiet = true) { c.cancel() } }
             else {
                 if (f != null && f.fixable > 0) Pill("Make them match") { c.start(fix = true) }
@@ -907,7 +986,7 @@ fun MoodPairCheck() {
  *  until newer ones are removed in their place). Nothing when none are kept. */
 @Composable
 internal fun RestoreRemovedExamples() {
-    val (n, at) = org.omarchy.music.MoodExamples.removedKept()
+    val (n, at) = MoodExamples.removedKept()
     if (n == 0) return
     val day = if (at > 0) java.time.Instant.ofEpochSecond(at).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString() else ""
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -916,8 +995,8 @@ internal fun RestoreRemovedExamples() {
         Pill("Restore removed moods") {
             Ui.current?.confirm = ("Put back the %,d mood example%s and mood%s you chose that Remove all moods took away? A song you've given a new " +
                 "example or mood since keeps the new one. Their songs get the moods you gave them again, with no scan. (This is not Back up moods' backup: that one stays as it is.)").format(n, if (n != 1) "s" else "", if (n != 1) "s" else "") to {
-                Music.bg({ org.omarchy.music.MoodExamples.restoreRemoved() }) { got, _ ->
-                    org.omarchy.music.MoodExamples.touched()
+                Music.bg({ MoodExamples.restoreRemoved() }) { got, _ ->
+                    MoodExamples.touched()
                     Music.toast(if ((got ?: 0) > 0) "%,d restored".format(got) else "Every one of those songs has a newer example or mood already")
                 }
             }
@@ -957,8 +1036,8 @@ private fun moodSix(songs: List<Track>): List<Track> {
 @Composable
 fun ArtistFoldersView(ui: Ui, viewMenu: @Composable () -> Unit) {
     val all = rememberAway("artist folders", listOf(Music.songsVersion, Music.savedVersion)) { runCatching {
-        Music.mySongs().groupBy { org.omarchy.music.artistFolder(Music.folderOf(it)) }.filterKeys { it != null }
-            .map { (f, songs) -> f!! to songs }.sortedBy { org.omarchy.music.norm(it.first.substringAfterLast('/')) }
+        Music.mySongs().groupBy { artistFolder(Music.folderOf(it)) }.filterKeys { it != null }
+            .map { (f, songs) -> f!! to songs }.sortedBy { norm(it.first.substringAfterLast('/')) }
     }.getOrDefault(emptyList()) } ?: return
     if (all.isEmpty()) {
         Column { Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) { viewMenu() }
@@ -974,14 +1053,14 @@ fun ArtistFoldersView(ui: Ui, viewMenu: @Composable () -> Unit) {
 }
 
 /** Genres' and Folders' sorts: as they come (Default), or any of these. */
-private val GROUPS_SORTS = org.omarchy.music.groupSorts(withOrder = true)
+private val GROUPS_SORTS = groupSorts(withOrder = true)
 
 /** Genres or Folders, as their Sort menu says. */
 @Composable
 private fun sortedGroups(tab: String, all: List<Pair<String, List<Track>>>, name: (String) -> String): List<Pair<String, List<Track>>> {
     val list = ShownGroups.of(tab, all) { { it.second } }   // Show
     val sort = sortNow(tab, GROUPS_SORTS)
-    return rememberSorted(list, sort) { d -> org.omarchy.music.sortGroups(list, sort, d) { (id, songs) -> org.omarchy.music.GroupFacts(name(id), songs = songs) } }
+    return rememberSorted(list, sort) { d -> sortGroups(list, sort, d) { (id, songs) -> GroupFacts(name(id), songs = songs) } }
 }
 
 @Composable
@@ -999,11 +1078,11 @@ fun FoldersTab(ui: Ui) {
  *  a row for each folder; Play, Shuffle and the DJ for all of them at the top. */
 @Composable
 fun UnreleasedTab(ui: Ui) {
-    val un = org.omarchy.music.Unreleased
+    val un = Unreleased
     val chosen = un.chosen.toList()
     val all = rememberAway("unreleased", listOf(Music.songsVersion, Music.savedVersion, chosen)) { runCatching { un.folders() }.getOrDefault(emptyList()) } ?: return
     var choosing by remember { androidx.compose.runtime.mutableStateOf(false) }
-    val name = { f: String -> org.omarchy.music.UnreleasedRules.nameIn(f, chosen) }
+    val name = { f: String -> UnreleasedRules.nameIn(f, chosen) }
     if (all.isEmpty()) Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) { Pill("Folders…", quiet = true) { choosing = true } }
         Empty("No unreleased music yet", "Songs in a folder named Unreleased (and the folders inside it) show up here by themselves. " +
@@ -1024,13 +1103,13 @@ fun UnreleasedTab(ui: Ui) {
  *  (type to find one). A folder named Unreleased is in by itself and isn't listed. */
 @Composable
 private fun UnreleasedFolders(close: () -> Unit) {
-    val un = org.omarchy.music.Unreleased
+    val un = Unreleased
     val chosen = un.chosen.toList()
     var find by remember { androidx.compose.runtime.mutableStateOf("") }
     val others = remember(Music.musicVersion, chosen) { runCatching { un.candidates() }.getOrDefault(emptyList()) }
-    val words = org.omarchy.music.searchWords(find)
-    val shown = remember(others, find) { if (words.isEmpty()) others else org.omarchy.music.SearchRank.sorted(others.filter { org.omarchy.music.searchHit(words, it) }, words, { it }, { "" }) }
-    androidx.compose.material3.AlertDialog(onDismissRequest = close, containerColor = C.light,
+    val words = searchWords(find)
+    val shown = remember(others, find) { if (words.isEmpty()) others else SearchRank.sorted(others.filter { searchHit(words, it) }, words, { it }, { "" }) }
+    AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text("Folders in Unreleased", style = T.head) },
         text = {
             Column {
@@ -1058,13 +1137,13 @@ private fun UnreleasedFolders(close: () -> Unit) {
                 }
             }
         },
-        confirmButton = { androidx.compose.material3.TextButton(close) { Text("Done", color = C.accent) } })
+        confirmButton = { TextButton(close) { Text("Done", color = C.accent) } })
 }
 
 /** A genre's or a folder's songs. */
 @Composable
 fun SongsPage(ui: Ui, page: Ui.Page.Songs) {
-    val sorts = org.omarchy.music.songSorts(true)
+    val sorts = songSorts(true)
     val tab = "page-" + page.kind.ifEmpty { "songs" }
     val sort = sortNow(tab, sorts)
     // Most played › Moods: each song carries its plays in the period (most played first, as it came), shown on its
@@ -1072,7 +1151,7 @@ fun SongsPage(ui: Ui, page: Ui.Page.Songs) {
     val periodPlays = page.kind == "mood-plays"
     val list = favShown(tab, page.tracks)
     val songs = rememberSorted(list, sort) { d ->
-        org.omarchy.music.sortTracks(list, sort, if (periodPlays && sort.startsWith("plays")) org.omarchy.music.SortData(plays = { it.plays }) else d)
+        sortTracks(list, sort, if (periodPlays && sort.startsWith("plays")) SortData(plays = { it.plays }) else d)
     }
     PlaceColumn(Modifier.fillMaxSize()) {
         item {
@@ -1193,10 +1272,10 @@ private fun BarButton(ico: Ico, label: String, onClick: () -> Unit) {
 fun songOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowPlace?): List<Triple<Ico, String, () -> Unit>> {
     // The options you left out of the menu aren't in it (Settings › Personalization › Song options menu); its foot says so
     // …and the rest are in the order you put them in
-    val M = org.omarchy.music.MenuOptionsRules
-    val all = allSongOptions(ui, one, picked, place).let { rows -> org.omarchy.music.Prefs.text(M.ORDER).let { o -> if (o.isBlank()) rows else M.ordered(rows, M.order(o)) { it.second } } }
-    val (shown, off) = M.shown(all, org.omarchy.music.SongMenu.hidden()) { it.second }
-    return if (off == 0) shown else shown + Triple(Ico.SETTINGS, org.omarchy.music.MenuOptionsRules.footText(off)) { ui.menuEdit = true }
+    val M = MenuOptionsRules
+    val all = allSongOptions(ui, one, picked, place).let { rows -> Prefs.text(M.ORDER).let { o -> if (o.isBlank()) rows else M.ordered(rows, M.order(o)) { it.second } } }
+    val (shown, off) = M.shown(all, SongMenu.hidden()) { it.second }
+    return if (off == 0) shown else shown + Triple(Ico.SETTINGS, MenuOptionsRules.footText(off)) { ui.menuEdit = true }
 }
 
 private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowPlace?): List<Triple<Ico, String, () -> Unit>> =
@@ -1207,20 +1286,20 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         }
         add(Triple(Ico.PLAY, "Play") { Music.playList(picked) })
         add(Triple(Ico.SHUFFLE, "Shuffle play") { Music.playList(picked, shuffled = true) })
-        if (picked.size == 1 && !org.omarchy.music.Remote.active) add(Triple(Ico.SPARKLE, "Song radio (songs like this)") { Music.songRadio(picked[0]) })
+        if (picked.size == 1 && !Remote.active) add(Triple(Ico.SPARKLE, "Song radio (songs like this)") { Music.songRadio(picked[0]) })
         // Your word on it, for autoplay, radios and the DJ (Signals): more like it, less like it, or never put in
         if (one != null) {
-            val sig = org.omarchy.music.Signals.of(one)
-            when (org.omarchy.music.SignalRules.thumb(sig)) {
-                1 -> add(Triple(Ico.HEART, "More like this: on (tap to undo)") { org.omarchy.music.Signals.thumb(one, null) })
-                -1 -> add(Triple(Ico.CLOSE, "Less like this: on (tap to undo)") { org.omarchy.music.Signals.thumb(one, null) })
+            val sig = Signals.of(one)
+            when (SignalRules.thumb(sig)) {
+                1 -> add(Triple(Ico.HEART, "More like this: on (tap to undo)") { Signals.thumb(one, null) })
+                -1 -> add(Triple(Ico.CLOSE, "Less like this: on (tap to undo)") { Signals.thumb(one, null) })
                 else -> {
-                    add(Triple(Ico.HEART_LINE, "More like this") { org.omarchy.music.Signals.thumb(one, true) })
-                    add(Triple(Ico.CLOSE, "Less like this") { org.omarchy.music.Signals.thumb(one, false) })
+                    add(Triple(Ico.HEART_LINE, "More like this") { Signals.thumb(one, true) })
+                    add(Triple(Ico.CLOSE, "Less like this") { Signals.thumb(one, false) })
                 }
             }
-            if ((sig?.noAuto ?: 0) > 0) add(Triple(Ico.INFINITY, "Let autoplay, radios and the DJ put it in again") { org.omarchy.music.Signals.noAuto(one, false) })
-            else add(Triple(Ico.INFINITY, "Not for autoplay, radios or the DJ") { org.omarchy.music.Signals.noAuto(one, true) })
+            if ((sig?.noAuto ?: 0) > 0) add(Triple(Ico.INFINITY, "Let autoplay, radios and the DJ put it in again") { Signals.noAuto(one, false) })
+            else add(Triple(Ico.INFINITY, "Not for autoplay, radios or the DJ") { Signals.noAuto(one, true) })
         }
         add(Triple(Ico.NEXT, "Play after the current song") { Music.enqueue(picked, "next") })
         add(Triple(Ico.QUEUE, "Add to the queue") { Music.enqueue(picked) })
@@ -1230,13 +1309,13 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         // (8.4, the owner's) Not this mood: one wrong mood off, right where the song is playing (Now playing, a DJ set);
         // the others stay as its moods (yours now, as in the Tagger), and songs like it learn from it
         if (one != null) {
-            val shownMoods = runCatching { org.omarchy.music.Moods.all(one) }.getOrDefault(emptyList())
+            val shownMoods = runCatching { Moods.all(one) }.getOrDefault(emptyList())
             if (shownMoods.isNotEmpty()) add(Triple(Ico.MOOD, "Not this mood…") {
                 ui.choices = "Which mood doesn't fit it?" to shownMoods.map { m -> "Not $m" to {
                     val rest = shownMoods - m
                     if (rest.isEmpty()) { Music.toast("$m was its only mood: pick the right one in the Tagger"); ui.taggerFor = listOf(one) }
                     // (8.4.37, the owner's) kept for good: a rescan never changes them
-                    else { org.omarchy.music.MoodExamples.learnFrom(listOf(one), rest); org.omarchy.music.Moods.pick(listOf(one), rest) }
+                    else { MoodExamples.learnFrom(listOf(one), rest); Moods.pick(listOf(one), rest) }
                 } }
             })
         }
@@ -1244,60 +1323,60 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         // as examples the app (and the AI, and the scan's next update) learns from
         // (8.4.11, the owner's: some songs didn't offer it) a song listed as a stream or from your plays (Recently played,
         // Most played, the queue, a service's list) is your own file's when you have one: its own copy is what's marked
-        val ownPicked = picked.mapNotNull { org.omarchy.music.YourCopies.ownFile(it) }.distinctBy { it.id }   // (8.4.27) downloads too
+        val ownPicked = picked.mapNotNull { YourCopies.ownFile(it) }.distinctBy { it.id }   // (8.4.27) downloads too
         // (8.4.13, the owner's) a song from a soundtrack that sits in its own artist's album: into Soundtracks on its own
         if (ownPicked.isNotEmpty()) {
-            val allMarked = ownPicked.all { org.omarchy.music.Soundtracks.songMarked(it) }
-            add(Triple(Ico.DISC, org.omarchy.music.SoundtrackRules.songLabel(ownPicked.size, allMarked)) { org.omarchy.music.Soundtracks.markSongs(ownPicked, !allMarked) })
+            val allMarked = ownPicked.all { Soundtracks.songMarked(it) }
+            add(Triple(Ico.DISC, SoundtrackRules.songLabel(ownPicked.size, allMarked)) { Soundtracks.markSongs(ownPicked, !allMarked) })
         }
         // (8.4.27, the owner's) and a streamed song in your library: it has moods too
-        val moodPicked = picked.mapNotNull { org.omarchy.music.YourCopies.moodSong(it) }.distinctBy { it.id }
+        val moodPicked = picked.mapNotNull { YourCopies.moodSong(it) }.distinctBy { it.id }
         if (moodPicked.isNotEmpty()) {
             add(Triple(Ico.CHECK, "Mood is right" + if (moodPicked.size > 1) " (all of them)" else "") { ui.moodVerdict = moodPicked to true })
             add(Triple(Ico.CLOSE, "Mood is wrong…") { ui.moodVerdict = moodPicked to false })
         }
         // (8.4.27, the owner's) Add to My Library: a streamed song (not one you have as a file or download) put in your
         // library without a playlist or a favorite, so it gets moods and the DJ's Only my library plays it
-        val streamedPicked = org.omarchy.music.StreamLibrary.notYours(picked)
+        val streamedPicked = StreamLibrary.notYours(picked)
         if (streamedPicked.isNotEmpty()) {
             // (9.0.3, the owner's) one in a playlist of yours or your favorites is in your library already; taking it out of
             // the library takes it out of those too, so that's asked first
-            val (isIn, notIn) = streamedPicked.partition { org.omarchy.music.StreamLibrary.inLibrary(it) }
-            if (notIn.isNotEmpty()) add(Triple(Ico.PLUS, "Add to My Library" + if (notIn.size > 1) " (${notIn.size} songs)" else "") { org.omarchy.music.StreamLibrary.add(notIn) })
+            val (isIn, notIn) = streamedPicked.partition { StreamLibrary.inLibrary(it) }
+            if (notIn.isNotEmpty()) add(Triple(Ico.PLUS, "Add to My Library" + if (notIn.size > 1) " (${notIn.size} songs)" else "") { StreamLibrary.add(notIn) })
             if (isIn.isNotEmpty()) add(Triple(Ico.CLOSE, "Remove from My Library" + if (isIn.size > 1) " (${isIn.size} songs)" else "") {
-                ui.confirm = org.omarchy.music.StreamLibrary.removeAsk(isIn) to { org.omarchy.music.StreamLibrary.remove(isIn) } })
+                ui.confirm = StreamLibrary.removeAsk(isIn) to { StreamLibrary.remove(isIn) } })
         }
-        add(Triple(Ico.MOOD, "Queue a mood edit (look at its moods later)") { org.omarchy.music.MoodQueue.add(picked) })
-        add(Triple(Ico.REFRESH, "Queue a clean/explicit change (swap it for the other version)") { org.omarchy.music.VersionQueue.add(picked) })
-        add(Triple(Ico.LYRICS, "Queue a lyrics edit (fix its lyrics later)") { org.omarchy.music.LyricsQueue.add(picked) })
-        add(Triple(Ico.CUT, "Queue a cut/separate (cut its ends, or separate a hidden track, later)") { org.omarchy.music.CutQueue.asking = picked })
-        add(Triple(Ico.PALETTE, "Queue a colour correction (correct its scene colour later)") { org.omarchy.music.SceneFixQueue.add(picked) })
+        add(Triple(Ico.MOOD, "Queue a mood edit (look at its moods later)") { MoodQueue.add(picked) })
+        add(Triple(Ico.REFRESH, "Queue a clean/explicit change (swap it for the other version)") { VersionQueue.add(picked) })
+        add(Triple(Ico.LYRICS, "Queue a lyrics edit (fix its lyrics later)") { LyricsQueue.add(picked) })
+        add(Triple(Ico.CUT, "Queue a cut/separate (cut its ends, or separate a hidden track, later)") { CutQueue.asking = picked })
+        add(Triple(Ico.PALETTE, "Queue a colour correction (correct its scene colour later)") { SceneFixQueue.add(picked) })
         // Cut…: one song alone (never several at once), and one whose file the app can change
         // (9.0.5: your own copy of it, when the list has the song as its service does)
-        val toCut = if (picked.size == 1) org.omarchy.music.YourCopies.ownFile(picked[0]) ?: picked[0] else null
-        if (toCut != null && org.omarchy.music.SongCutter.fileOf(toCut) != null) add(Triple(Ico.CUT, "Cut/Separate… (take silence off its ends, or make a hidden track its own song)") { ui.cutAsSeparate = false; ui.cutFor = toCut })
+        val toCut = if (picked.size == 1) YourCopies.ownFile(picked[0]) ?: picked[0] else null
+        if (toCut != null && SongCutter.fileOf(toCut) != null) add(Triple(Ico.CUT, "Cut/Separate… (take silence off its ends, or make a hidden track its own song)") { ui.cutAsSeparate = false; ui.cutFor = toCut })
         // Correct the length: one song of yours whose length shows wrong (cut or separated before the app kept track)
-        if (picked.size == 1 && (picked[0].isFile || picked[0].file != null || Music.lib.has(picked[0].id))) add(Triple(Ico.CLOCK, "Correct the length (reads it from the file)") { org.omarchy.music.SongCutter.fixLength(picked[0]) })
+        if (picked.size == 1 && (picked[0].isFile || picked[0].file != null || Music.lib.has(picked[0].id))) add(Triple(Ico.CLOCK, "Correct the length (reads it from the file)") { SongCutter.fixLength(picked[0]) })
         // Scene colour correction…: one song alone, the colour its cover is taken for put right
         if (picked.size == 1) add(Triple(Ico.PALETTE, "Scene colour correction… (the colour its cover is taken for, for its scenes)") { ui.sceneFixFor = picked[0] })
         // Edit plays…: one song alone, its play count put right by hand
         if (picked.size == 1) add(Triple(Ico.CHART, "Edit plays… (count plays the app couldn't: heard elsewhere, or a song separated earlier)") { ui.playsFor = picked[0] })
         // A stats list: where one row's plays come from, copied to paste into a message (7.0.1); nothing is changed
         if (picked.size == 1 && place?.kind in setOf("top", "strays", "allplays")) add(Triple(Ico.CHART, "Copy where these plays come from (for support)") {
-            org.omarchy.music.StrayPlays.explain(picked[0]) { copyText("Radon Player plays", it); Music.toast("Copied: paste it into your message") } })
+            StrayPlays.explain(picked[0]) { copyText("Radon Player plays", it); Music.toast("Copied: paste it into your message") } })
         // Listen later: what's picked (songs, or the songs of the albums and EPs picked) put aside for another time
         // Other device's songs: the ones ticked that you have here under another name, or don't want listed: never
         // listed again (7.0: the one choice; "Leave out" did the same and is gone)
-        if (place?.kind == "theirs") add(Triple(Ico.CHECK, "I have this here (don't list it)") { org.omarchy.music.LibraryMatch.haveThese(picked) })
+        if (place?.kind == "theirs") add(Triple(Ico.CHECK, "I have this here (don't list it)") { LibraryMatch.haveThese(picked) })
         // A stats list (Most played, Repeats, Skips, Unplayed and neglected): hide what's picked from all of them
         if (place?.kind in setOf("top", "repeats", "skips", "neglected")) add(Triple(Ico.CLOSE, "Hide from stats") {
-            org.omarchy.music.StatHides.hideSongs(picked)
+            StatHides.hideSongs(picked)
             Music.toast((if (picked.size == 1) "“${picked[0].title}” is" else "${picked.size} songs are") + " hidden from the stats lists. Settings › Hidden from stats brings " + (if (picked.size == 1) "it" else "them") + " back") })
-        if (place?.kind == "later") add(Triple(Ico.CLOSE, "Remove from Listen later") { org.omarchy.music.ListenLater.remove(picked) })
-        else add(Triple(Ico.CLOCK, "Add to Listen later playlist") { org.omarchy.music.ListenLater.add(picked) })
+        if (place?.kind == "later") add(Triple(Ico.CLOSE, "Remove from Listen later") { ListenLater.remove(picked) })
+        else add(Triple(Ico.CLOCK, "Add to Listen later playlist") { ListenLater.add(picked) })
         // …or only what you haven't got of the album (or EP) the picked songs are from: a small Discovery of one album
         if (place?.kind != "later" && picked.any { it.album.isNotBlank() })
-            add(Triple(Ico.CLOCK, "Listen later: the album's songs I don't have") { org.omarchy.music.AlbumMissing.laterRest(picked) })
+            add(Triple(Ico.CLOCK, "Listen later: the album's songs I don't have") { AlbumMissing.laterRest(picked) })
         if (one != null) {
             if (Music.favorites.has(one)) add(Triple(Ico.STAR_LINE, "Remove from favorites") { Music.setFavorite(picked, false) })
             else add(Triple(Ico.STAR, "Add to favorites") { Music.setFavorite(picked, true) })
@@ -1307,8 +1386,8 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         }
         // Other device's songs: the file copied from the other device (never downloaded from streaming)
         if (place?.kind == "theirs") {
-            add(Triple(Ico.DOWNLOAD, "Copy from ${org.omarchy.music.SongCopy.other}") { org.omarchy.music.SongCopy.get(picked) })
-            add(Triple(Ico.TRASH, "Delete from ${org.omarchy.music.SongCopy.other}…") { ui.deleteThereFor = picked })
+            add(Triple(Ico.DOWNLOAD, "Copy from ${SongCopy.other}") { SongCopy.get(picked) })
+            add(Triple(Ico.TRASH, "Delete from ${SongCopy.other}…") { ui.deleteThereFor = picked })
         }
         else if (one == null || (!one.isFile && !Music.lib.has(one.id))) add(Triple(Ico.DOWNLOAD, "Download") { Music.download(picked) })
         if (one != null && Music.lib.has(one.id)) add(Triple(Ico.TRASH, "Remove download") {
@@ -1317,35 +1396,35 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         // songs in what's picked (an album you have part of) are skipped, and it says so.
         add(Triple(Ico.EDIT, "Tagger…") {
             val (local, streaming) = picked.partition { it.isFile || it.file != null || Music.lib.has(it.id) }
-            org.omarchy.music.TaggerPickRules.skipped(streaming.size, local.size).takeIf { it.isNotEmpty() }?.let { Music.toast(it) }
+            TaggerPickRules.skipped(streaming.size, local.size).takeIf { it.isNotEmpty() }?.let { Music.toast(it) }
             if (local.isNotEmpty()) ui.taggerFor = local
         })
         add(Triple(Ico.EQ, "Volume…") { ui.volumeFor = picked })
         add(Triple(Ico.EQ, "Custom EQ…") { ui.songEqFor = picked })
         add(Triple(Ico.CLOCK, "Speed…") { ui.speedFor = picked })
-        if (Music.upgrading == null && picked.any { org.omarchy.music.upgradable(it) })
-            add(Triple(Ico.SPARKLE, "Upgrade to FLAC…") { ui.upgradeFor = picked.filter { org.omarchy.music.upgradable(it) } })
+        if (Music.upgrading == null && picked.any { upgradable(it) })
+            add(Triple(Ico.SPARKLE, "Upgrade to FLAC…") { ui.upgradeFor = picked.filter { upgradable(it) } })
         // Go to its artists (up to 3; 9.0.5: also for songs picked by holding them, and the album's artist when that is another)
-        picked.flatMap { t -> org.omarchy.music.splitArtists(t.artist).take(3) + org.omarchy.music.ArtistSongs.billedTo(t) }.distinctBy { org.omarchy.music.norm(it) }
+        picked.flatMap { t -> splitArtists(t.artist).take(3) + ArtistSongs.billedTo(t) }.distinctBy { norm(it) }
             .takeIf { it.size in 1..4 }?.forEach { n -> add(Triple(Ico.PERSON, "Go to $n") { ui.pages += Ui.Page.Artist(n, picked[0].source) }) }
-        picked.filter { it.album.isNotBlank() }.distinctBy { org.omarchy.music.norm(org.omarchy.music.bareTitle(it.album)) }
+        picked.filter { it.album.isNotBlank() }.distinctBy { norm(bareTitle(it.album)) }
             .takeIf { it.size in 1..3 }?.forEach { t ->   // the albums the songs are on (up to 3): go to one
                 add(Triple(Ico.DISC, "Go to album “${t.album.trim()}”") { goToAlbum(ui, t) }) }
         if (picked.size == 1) {   // one song: the options about a single song
             val one = picked[0]
-            org.omarchy.music.splitArtists(one.artist).firstOrNull()?.let { lead ->
+            splitArtists(one.artist).firstOrNull()?.let { lead ->
                 add(Triple(Ico.COMPASS, "Discovery playlist for $lead") { askDiscovery(ui, lead) }) }
             if (one.isFile || Music.lib.has(one.id)) add(Triple(Ico.FOLDER_OPEN, "File location") { showLocation(ui, one) })
             // A song a history has under a name your file doesn't have: you say which of yours it is
             if (!one.isFile && one.file == null && !Music.lib.has(one.id)) add(Triple(Ico.CHECK, "This is a song of mine…") { ui.mySongFor = one })
-            else org.omarchy.music.YourCopies.linkedTo(one).takeIf { it.isNotEmpty() }?.let { keys ->
+            else YourCopies.linkedTo(one).takeIf { it.isNotEmpty() }?.let { keys ->
                 add(Triple(Ico.CLOSE, "Undo: ${keys.size} other song${if (keys.size != 1) "s" else ""} counted as this one") {
-                    org.omarchy.music.YourCopies.unlink(one); Music.toast("Undone: counted on their own again") }) }
+                    YourCopies.unlink(one); Music.toast("Undone: counted on their own again") }) }
         }
         // On an artist's page: hide songs from it yourself (two bands under one name), or put left-out ones back
         (ui.pages.lastOrNull() as? Ui.Page.Artist)?.let { ap ->
-            if (place?.kind == "artist-left") add(Triple(Ico.CHECK, "Show on ${ap.name}'s page") { org.omarchy.music.ArtistShown.songs(ap.name, picked, hide = false) })
-            else if (place?.kind == "artist") add(Triple(Ico.CLOSE, "Hide from ${ap.name}'s page") { org.omarchy.music.ArtistShown.songs(ap.name, picked, hide = true) })
+            if (place?.kind == "artist-left") add(Triple(Ico.CHECK, "Show on ${ap.name}'s page") { ArtistShown.songs(ap.name, picked, hide = false) })
+            else if (place?.kind == "artist") add(Triple(Ico.CLOSE, "Hide from ${ap.name}'s page") { ArtistShown.songs(ap.name, picked, hide = true) })
         }
         // (9.0.5) a playlist's "In my music, not in this playlist": into it
         if (place?.kind == "outside") ui.openMine?.let { Music.lists.get(it) }?.let { pl ->
@@ -1356,37 +1435,37 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
                 Music.removeFromPlaylist(place.playlistId, ids) } })
         if (place?.kind == "queue" && one == null) add(Triple(Ico.CLOSE, "Remove from the queue") {
             // Only the rows picked: of a song waiting twice, the one you picked stays out, the other stays in
-            Music.unqueueMany(org.omarchy.music.SelectRules.queuePlaces(ui.selected.keys.toList(), Music.queue.map { it.id })) })
+            Music.unqueueMany(SelectRules.queuePlaces(ui.selected.keys.toList(), Music.queue.map { it.id })) })
         val files = picked.mapNotNull { it.file ?: Music.lib.items[it.id]?.file }.filter { sharable(it) }
-        if (org.omarchy.music.AudioTools.supported && picked.size == 1 && (picked[0].file ?: Music.lib.items[picked[0].id]?.file) != null)
+        if (AudioTools.supported && picked.size == 1 && (picked[0].file ?: Music.lib.items[picked[0].id]?.file) != null)
             add(Triple(Ico.SEARCH, "Identify by sound…") { ui.identifyFor = picked[0] })
         if (one != null) add(Triple(Ico.PERSON, "Credits…") { ui.creditsFor = one })   // who wrote, produced and played on it
         // (9.1.7, the owner's) the picture Discord shows for the song's album, put right by hand: one song, or songs of one album
-        if (org.omarchy.music.Discord.on && picked.isNotEmpty() && org.omarchy.music.DiscordCovers.oneAlbum(picked))
-            add(Triple(Ico.DISC, org.omarchy.music.DiscordPickRules.OPTION) { ui.discordCoverFor = picked })
+        if (Discord.on && picked.isNotEmpty() && DiscordCovers.oneAlbum(picked))
+            add(Triple(Ico.DISC, DiscordPickRules.OPTION) { ui.discordCoverFor = picked })
         add(Triple(Ico.COPY, "Copy the names") {   // "Title — Artist", a line each
             copyText("Songs", picked.joinToString("\n") { "${it.title} — ${it.artist}" }); Music.toast("Copied ${picked.size} name${if (picked.size != 1) "s" else ""}")
         })
         if (one != null) add(Triple(Ico.SHARE, "Share as a picture card…") { ui.songCard = one })
         if (one != null) add(Triple(Ico.SHARE, "Share a clip with sound…") { ui.songClip = one })
         // (9.0.5, the owner's) only for songs whose file is here: one only on the other device is there already
-        if (org.omarchy.music.PlaylistSend.canSend && place?.kind != "theirs" && picked.any { org.omarchy.music.FilesHere.here(it) }) add(Triple(Ico.CLOUD, "Send to the ${if (onPhone) "PC" else "phone"} (as files)") {
-            org.omarchy.music.SongCopy.send(picked) })
+        if (PlaylistSend.canSend && place?.kind != "theirs" && picked.any { FilesHere.here(it) }) add(Triple(Ico.CLOUD, "Send to the ${if (onPhone) "PC" else "phone"} (as files)") {
+            SongCopy.send(picked) })
         if (files.isNotEmpty()) add(Triple(Ico.SHARE, "Share") {
             shareFiles(files, "Share ${files.size} songs")
         })
         if (picked.any { Music.deletable(it) } && !(one != null && Music.lib.has(one.id)))
             add(Triple(Ico.TRASH, "Delete permanently…") { ui.deleteFor = picked })
         // The songs' artists followed or not (New releases looks for the followed): picked artists' songs do them all at once
-        val leads = picked.mapNotNull { org.omarchy.music.splitArtists(it.artist).firstOrNull()?.trim() }.filter { it.isNotBlank() }
-            .distinctBy { org.omarchy.music.FollowRules.key(it) }
-        val notYet = leads.filter { !org.omarchy.music.Follows.isFollowed(it) }; val already = leads - notYet.toSet()
+        val leads = picked.mapNotNull { splitArtists(it.artist).firstOrNull()?.trim() }.filter { it.isNotBlank() }
+            .distinctBy { FollowRules.key(it) }
+        val notYet = leads.filter { !Follows.isFollowed(it) }; val already = leads - notYet.toSet()
         if (notYet.isNotEmpty()) add(Triple(Ico.PERSON, if (notYet.size == 1) "Follow ${notYet[0]} (new releases)" else "Follow ${notYet.size} artists (new releases)") {
-            org.omarchy.music.Follows.follow(notYet) })
+            Follows.follow(notYet) })
         if (already.isNotEmpty()) add(Triple(Ico.PERSON, if (already.size == 1) "Unfollow ${already[0]}" else "Unfollow ${already.size} artists") {
-            org.omarchy.music.Follows.unfollow(already) })
+            Follows.unfollow(already) })
         if (one != null && place != null) add(Triple(Ico.SELECT, "Select…") { ui.startSelecting(place.group, place, one) })
-    
+
     }
 
 /** Options for the songs picked: any of them, one after another if "close after an option" is off. */
@@ -1407,7 +1486,7 @@ fun OptionsSheet(ui: Ui) {
                     style = T.head, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(start = 20.dp, top = 8.dp, bottom = 8.dp))
                 IconButton(Ico.CLOSE, C.muted, 22.dp, desc = "Close") { close() }
-                androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(8.dp))
             } }
             val opts = songOptions(ui, one, picked, place)
             items(opts.size) { i ->
@@ -1424,7 +1503,7 @@ fun OptionsSheet(ui: Ui) {
             if (one == null) item {
                 Row(Modifier.fillMaxWidth().clickable { ui.closeAfter = !ui.closeAfter }.padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.material3.Checkbox(!ui.closeAfter, { ui.closeAfter = !it },
+                    Checkbox(!ui.closeAfter, { ui.closeAfter = !it },
                         colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = C.accent, checkmarkColor = C.light))
                     Text("Keep these selected after an option, to use several on them (also in Settings › General)", style = T.sub)
                 }
@@ -1437,22 +1516,22 @@ fun OptionsSheet(ui: Ui) {
  *  ("24-bit · 96 kHz"), the highest sample rate first; as a list or a grid. Songs not read yet are read on opening. */
 @Composable
 fun FlacTab(ui: Ui, bits: Int) {
-    androidx.compose.runtime.LaunchedEffect(Music.musicVersion, Music.savedVersion) {
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { org.omarchy.music.FlacDepths.scan() } }
+    LaunchedEffect(Music.musicVersion, Music.savedVersion) {
+        kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { FlacDepths.scan() } }
     }
-    val v = org.omarchy.music.FlacDepths.version
-    val all = remember(Music.songsVersion, Music.savedVersion, v, bits) { runCatching { org.omarchy.music.FlacDepths.songs(bits) }.getOrDefault(emptyList()) }
-    val reading = org.omarchy.music.FlacDepths.reading
+    val v = FlacDepths.version
+    val all = remember(Music.songsVersion, Music.savedVersion, v, bits) { runCatching { FlacDepths.songs(bits) }.getOrDefault(emptyList()) }
+    val reading = FlacDepths.reading
     if (all.isEmpty()) {
         Empty(if (reading != null) "Reading your FLAC files… ${reading.first} of ${reading.second}" else "No $bits-bit FLACs",
             "Your FLAC songs recorded at $bits bits show up here, each with its sample rate.")
         return
     }
     val formats = remember(all) { all.associate { it.first.id to it.second } }
-    val sorts = org.omarchy.music.songSorts(true)
+    val sorts = songSorts(true)
     val sort = sortNow("flac$bits", sorts)
     val plain = favShown("flac$bits", remember(all) { all.map { it.first } })
-    val songs = rememberSorted(plain, sort) { d -> org.omarchy.music.sortTracks(plain, sort, d) }
+    val songs = rememberSorted(plain, sort) { d -> sortTracks(plain, sort, d) }
     PlaceColumn(Modifier.fillMaxSize()) {
         item {
             ListActions(songs, onDj = { ui.djFrom(Dj.From("songs", name = "$bits-bit FLACs", songs = songs)) })
@@ -1461,7 +1540,7 @@ fun FlacTab(ui: Ui, bits: Int) {
             Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { SortMenu("flac$bits", sorts); FavMenu("flac$bits"); SelectAll(ui, songs) }
         }
         favNone("flac$bits", songs)
-        tracks(songs, ui, "flac$bits") { t -> formats[t.id]?.let { org.omarchy.music.FlacDepths.label(it) } ?: "" }
+        tracks(songs, ui, "flac$bits") { t -> formats[t.id]?.let { FlacDepths.label(it) } ?: "" }
     }
 }
 
@@ -1470,23 +1549,23 @@ fun FlacTab(ui: Ui, bits: Int) {
  *  needs looking at (its tags, a fault). Songs not read yet are read on opening. */
 @Composable
 fun FileTypeTab(ui: Ui, key: String) {
-    androidx.compose.runtime.LaunchedEffect(Music.musicVersion, Music.savedVersion) {
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { org.omarchy.music.FlacDepths.scan() } }
+    LaunchedEffect(Music.musicVersion, Music.savedVersion) {
+        kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { FlacDepths.scan() } }
     }
-    val v = org.omarchy.music.FlacDepths.version
-    val name = org.omarchy.music.FlacDepths.typeName(key)
-    val all = remember(Music.songsVersion, Music.savedVersion, v, key) { runCatching { org.omarchy.music.FlacDepths.ofType(key) }.getOrDefault(emptyList()) }
-    val reading = org.omarchy.music.FlacDepths.reading
+    val v = FlacDepths.version
+    val name = FlacDepths.typeName(key)
+    val all = remember(Music.songsVersion, Music.savedVersion, v, key) { runCatching { FlacDepths.ofType(key) }.getOrDefault(emptyList()) }
+    val reading = FlacDepths.reading
     if (all.isEmpty()) {
         Empty(if (reading != null) "Reading your song files… ${reading.first} of ${reading.second}" else "No ${name.replaceFirstChar { it.lowercase() }.let { if (key == "type-other") it else name }}",
             "Your songs whose files are of this kind show up here.")
         return
     }
     val formats = remember(all) { all.associate { it.first.id to it.second } }
-    val sorts = org.omarchy.music.songSorts(true)
+    val sorts = songSorts(true)
     val sort = sortNow(key, sorts)
     val plain = favShown(key, remember(all) { all.map { it.first } })
-    val songs = rememberSorted(plain, sort) { d -> org.omarchy.music.sortTracks(plain, sort, d) }
+    val songs = rememberSorted(plain, sort) { d -> sortTracks(plain, sort, d) }
     PlaceColumn(Modifier.fillMaxSize()) {
         item {
             ListActions(songs, onDj = { ui.djFrom(Dj.From("songs", name = name, songs = songs)) })
@@ -1494,7 +1573,7 @@ fun FileTypeTab(ui: Ui, key: String) {
             Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { SortMenu(key, sorts); FavMenu(key); SelectAll(ui, songs) }
         }
         favNone(key, songs)
-        tracks(songs, ui, key) { t -> formats[t.id]?.let { org.omarchy.music.FlacDepths.mark(it) } ?: "" }
+        tracks(songs, ui, key) { t -> formats[t.id]?.let { FlacDepths.mark(it) } ?: "" }
     }
 }
 
@@ -1503,7 +1582,7 @@ fun FileTypeTab(ui: Ui, key: String) {
 @Composable
 private fun DownloadsLeft() {
     val waiting = Music.downloads.size
-    val failed = org.omarchy.music.Downloads.failed
+    val failed = Downloads.failed
     if (waiting == 0 && failed.isEmpty()) return
     var open by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp)) {
@@ -1513,12 +1592,12 @@ private fun DownloadsLeft() {
                 Text("${failed.size} didn't download", style = T.body, modifier = Modifier.weight(1f))
                 Pill(if (open) "Hide" else "Show", quiet = true) { open = !open }
                 Spacer(Modifier.width(6.dp))
-                Pill("Try again") { org.omarchy.music.Downloads.retry() }
+                Pill("Try again") { Downloads.retry() }
                 Spacer(Modifier.width(6.dp))
-                Pill("Clear", quiet = true) { org.omarchy.music.Downloads.clearFailed() }
+                Pill("Clear", quiet = true) { Downloads.clearFailed() }
             }
             if (open) failed.take(60).forEach { f ->
-                Column(Modifier.fillMaxWidth().clickable { org.omarchy.music.Downloads.retry(listOf(f.track)) }.padding(vertical = 4.dp)) {
+                Column(Modifier.fillMaxWidth().clickable { Downloads.retry(listOf(f.track)) }.padding(vertical = 4.dp)) {
                     Text("${f.track.title} · ${f.track.artist.split(",")[0].trim()}", style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(f.why + " · $TAP to try again", style = T.sub, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
@@ -1544,9 +1623,9 @@ fun DownloadsTab(ui: Ui) {
     }
     val got = favShown("downloads", remember(all) { all.map { it.track() } })
     val quality = remember(all) { all.associate { it.track().id to it.quality } }
-    val sorts = org.omarchy.music.songSorts(true)
+    val sorts = songSorts(true)
     val sort = sortNow("downloads", sorts)
-    val songs = rememberSorted(got, sort) { d -> org.omarchy.music.sortTracks(got, sort, d) }
+    val songs = rememberSorted(got, sort) { d -> sortTracks(got, sort, d) }
     PlaceColumn(Modifier.fillMaxSize()) {
         item {
             ListActions(songs, onDj = { ui.djFrom(Dj.From("songs", name = "Downloads", songs = songs)) })

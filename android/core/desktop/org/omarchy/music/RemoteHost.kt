@@ -5,6 +5,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import java.io.File
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.URLDecoder
+import java.security.SecureRandom
+import javax.jmdns.JmDNS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -14,8 +20,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import java.io.File
-import java.net.InetSocketAddress
 
 /** Phone remote (Settings › Play on, on the PC): the server the phone app talks to, as the Python app's. Pairing swaps
  *  the code the PC shows for a token the phone keeps; every other request carries it. Commands run on the screen's
@@ -36,7 +40,7 @@ object RemoteHost {
     private var misses = 0
     private var restUntil = 0L
     private var server: HttpServer? = null
-    private var mdns: javax.jmdns.JmDNS? = null
+    private var mdns: JmDNS? = null
     private lateinit var file: File
 
     fun init(ctx: Ctx) {
@@ -48,7 +52,7 @@ object RemoteHost {
 
     private fun saveTokens() = writeAtomic(file, JsonObject(phones.mapValues { JsonPrimitive(it.value) }).toString())
 
-    private fun newCode() { code = "%06d".format(java.security.SecureRandom().nextInt(1_000_000)); misses = 0 }
+    private fun newCode() { code = "%06d".format(SecureRandom().nextInt(1_000_000)); misses = 0 }
 
     fun setOn(on: Boolean) {
         val ok = runCatching { if (on) start() else stop() }
@@ -88,14 +92,14 @@ object RemoteHost {
     /** Tell the network, so the phone finds the PC without typing its address. */
     private fun announce() = runCatching {
         val addr = lanAddress() ?: return@runCatching
-        val m = javax.jmdns.JmDNS.create(addr)
+        val m = JmDNS.create(addr)
         m.registerService(javax.jmdns.ServiceInfo.create(SERVICE, "Radon Player on $deviceName", PORT, ""))
         mdns = m
     }
 
-    private fun lanAddress(): java.net.InetAddress? = runCatching {
-        java.net.DatagramSocket().use { it.connect(java.net.InetAddress.getByName("192.168.0.1"), 9); it.localAddress }
-    }.getOrNull()?.takeIf { !it.isAnyLocalAddress } ?: runCatching { java.net.InetAddress.getLocalHost() }.getOrNull()
+    private fun lanAddress(): InetAddress? = runCatching {
+        java.net.DatagramSocket().use { it.connect(InetAddress.getByName("192.168.0.1"), 9); it.localAddress }
+    }.getOrNull()?.takeIf { !it.isAnyLocalAddress } ?: runCatching { InetAddress.getLocalHost() }.getOrNull()
 
     private fun err(m: String) = buildJsonObject { put("error", m.take(200)) }
 
@@ -138,7 +142,7 @@ object RemoteHost {
         val path = ex.requestURI.path
         tokenOf(ex)?.let { Sync.heard(it) }   // (8.4.15) the phone heard from: a sync says it has the phone only while it is
         val q = (ex.requestURI.rawQuery ?: "").split('&').filter { '=' in it }
-            .associate { java.net.URLDecoder.decode(it.substringBefore('='), "UTF-8") to java.net.URLDecoder.decode(it.substringAfter('='), "UTF-8") }
+            .associate { URLDecoder.decode(it.substringBefore('='), "UTF-8") to URLDecoder.decode(it.substringAfter('='), "UTF-8") }
         if (ex.requestMethod == "GET") {
             if (path == "/hello") return answer(ex, 200, buildJsonObject { put("app", "omarchy-music"); put("version", appVersion) })
             if (!phone(ex)) return answer(ex, 401, err("pair this phone first"))
@@ -171,8 +175,8 @@ object RemoteHost {
                 "/song-file/delete/wanted" -> answer(ex, 200, SongDeletes.wantedText())
                 "/song-file/offered" -> answer(ex, 200, SongCopy.offeredText())
                 // The visualizer's levels for the phone's (its remote): the spectrum runs while the phone asks
-                "/levels" -> { holdSpectrum(); answer(ex, 200, kotlinx.serialization.json.JsonArray(
-                    PcSpectrum.levels.map { kotlinx.serialization.json.JsonPrimitive((it * 1000).toInt() / 1000f) })) }
+                "/levels" -> { holdSpectrum(); answer(ex, 200, JsonArray(
+                    PcSpectrum.levels.map { JsonPrimitive((it * 1000).toInt() / 1000f) })) }
                 else -> answer(ex, 404, err("no such thing"))
             }
         }
@@ -207,7 +211,7 @@ object RemoteHost {
             { answer(ex, 200, it) }, { answer(ex, 400, err(it.message ?: "error")) })
         if (path == "/playlist/taken") { PlaylistSend.told(body); return answer(ex, 200, buildJsonObject { put("ok", true) }) }
         if (path == "/song-file/offered/taken") {
-            SongCopy.offerTaken((body["refs"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it.str }.toSet())
+            SongCopy.offerTaken((body["refs"] as? JsonArray).orEmpty().mapNotNull { it.str }.toSet())
             return answer(ex, 200, buildJsonObject { put("ok", true) })
         }
         // Other device's songs › Delete: songs of this PC's the phone asks to delete; and what the phone did with those asked of it
@@ -243,7 +247,7 @@ object RemoteHost {
         sendAnswer(ex, f)
     }
 
-    private fun sendAnswer(ex: HttpExchange, f: java.io.File) {
+    private fun sendAnswer(ex: HttpExchange, f: File) {
         ex.responseHeaders.add("Content-Type", "application/zip")
         ex.sendResponseHeaders(200, f.length())
         ex.responseBody.use { out -> java.io.FileInputStream(f).use { it.copyTo(out) } }
@@ -269,7 +273,7 @@ object RemoteHost {
             if (++misses >= 5) { newCode(); restUntil = System.currentTimeMillis() + 60_000 }   // guessing: a new code, and a minute's rest
             return 403 to err("that isn't the code the desktop shows")
         }
-        val tok = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(24).also { java.security.SecureRandom().nextBytes(it) })
+        val tok = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(24).also { SecureRandom().nextBytes(it) })
         phones = phones + (tok to name.take(60)); saveTokens()
         newCode()   // one code, one phone
         // A Sync now tapped before this phone was paired doesn't start as soon as it is: sync when you tap Sync now
