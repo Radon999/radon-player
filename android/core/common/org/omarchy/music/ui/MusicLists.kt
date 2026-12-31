@@ -133,10 +133,10 @@ fun LazyListScope.newReleasesView(ui: Ui) {
                 ui.confirm = "Hide $a from New releases? They're unfollowed (Utilities › Followed artists brings them back)." to { Follows.unfollow(listOf(a)) } } })
     }
     if (nr.bell) {
-        val told = nr.told.filter { fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }
+        val told = ranked(ui, nr.told.filter { fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }, by = { it.artist }) { it.title }
         val kinds = mapOf("album" to "Album", "single" to "Single", "ep" to "EP")
         item {
-            Section((if (nr.favView()) "FAVORITES' BELL" else "THE BELL") + if (told.isEmpty()) " · NOTHING NEW FOUND YET" else " · ${told.size} FOUND FOR YOU · NEWEST FIRST")
+            Section((if (nr.favView()) "FAVORITES' BELL" else "THE BELL") + if (told.isEmpty()) " · NOTHING NEW FOUND YET" else " · ${told.size} FOUND FOR YOU · ${orderSaid(ui, "NEWEST FIRST")}")
             if (told.isEmpty()) Empty("Nothing under the bell yet", "The app used to look once a day by itself and list what it found here. " +
                 "Since 9.0 nothing is looked for by itself: New releases only looks when you press Refresh…, and the list stays as it is until then. ${TAP.cap()} the bell again for the tabs.")
             else Row(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) { Pill("Clear the bell", quiet = true) { nr.clearBell() } }
@@ -149,7 +149,7 @@ fun LazyListScope.newReleasesView(ui: Ui) {
         return
     }
     if (nr.kind == "artists") {
-        val by = nr.listed().filter { fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }.sortedByDescending { it.date }.groupBy { it.artist }.toList()
+        val by = nr.listed().filter { fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }.sortedByDescending { it.date }.groupBy { it.artist }.toList().let { l -> ranked(ui, l) { it.first } }
         item { Section("${by.size} ARTISTS WITH NEW MUSIC · $whenText") }
         items(by.size, key = { "nra-${by[it].first}" }) { i ->
             val (artist, rs) = by[i]
@@ -163,13 +163,13 @@ fun LazyListScope.newReleasesView(ui: Ui) {
         }
         return
     }
-    val rows = nr.listed().filter { (nr.kind == "all" || it.type == nr.kind) && fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }
+    val rows = ranked(ui, nr.listed().filter { (nr.kind == "all" || it.type == nr.kind) && fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }, by = { it.artist }) { it.title }
     // Favorites with none yet: how to add one
     if (nr.favView() && nr.favorites().isEmpty()) item { Empty("No favorite artists yet", "Right-click (or hold) a release and pick " +
         "Add to favorite artists: Favorites then shows only theirs, with a bell of its own. Your whole list stays as it is.") }
     val name = mapOf("all" to "RELEASES", "album" to "ALBUMS", "single" to "SINGLES", "ep" to "EPS")[nr.kind] ?: ""
     val kindName = mapOf("album" to "Album", "single" to "Single", "ep" to "EP")
-    item { Section("${rows.size} ${if (rows.size == 1) name.dropLast(1) else name} · $whenText · NEWEST FIRST") }
+    item { Section("${rows.size} ${if (rows.size == 1) name.dropLast(1) else name} · $whenText · ${orderSaid(ui, "NEWEST FIRST")}") }
     if (rows.isEmpty()) item { Empty("None in this time", "Refresh… a longer time, or look at the other tabs.") }
     laidOutItems(rows, ui, key = { "nr-${rows[it].link}-${rows[it].title}-$it" }, names = { rows[it].title }, otherNames = listOf({ rows[it].artist }), row = { i ->
         val r = rows[i]
@@ -531,7 +531,7 @@ fun LazyListScope.neglectedView(ui: Ui) {
         if (never) "Every song of yours has been played at least once." else "No song of yours has gone that long without a play. Try a shorter time.") }; return }
     val span = RR.SPANS.firstOrNull { it.first == N.show }?.second?.uppercase().orEmpty()
     item { Section(if (never) "%,d OF YOUR %,d SONGS NEVER PLAYED".format(rows.size, all.size)
-        else "%,d OF YOUR %,d SONGS NOT PLAYED IN $span · LONGEST AGO FIRST".format(rows.size, all.size)) }
+        else "%,d OF YOUR %,d SONGS NOT PLAYED IN $span · ${orderSaid(ui, "LONGEST AGO FIRST")}".format(rows.size, all.size)) }
     val lines = rows.associate { it.track.id to RR.line(it.plays, it.last, nowS) }
     tracks(rows.map { it.track }, ui, "neglected") { t -> lines[t.id] ?: "" }
 }

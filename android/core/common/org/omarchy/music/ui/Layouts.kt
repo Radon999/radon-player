@@ -51,6 +51,7 @@ import org.omarchy.music.Pin
 import org.omarchy.music.SearchHistory
 import org.omarchy.music.SmartLists
 import org.omarchy.music.Track
+import org.omarchy.music.SearchRank
 import org.omarchy.music.searchHit
 import org.omarchy.music.searchWords
 
@@ -113,9 +114,7 @@ fun tilePx(compact: Boolean): Int = when (LocalTileLayout.current) { "huge" -> 1
 @Volatile private var typed: Pair<String, List<String>> = "" to emptyList()
 private fun wordsOf(q: String): List<String> = typed.takeIf { it.first == q }?.second ?: searchWords(q).also { typed = q to it }
 
-/** What's typed in the page's search fits one of these. (31 Dec 2026, the owner's) A list's search only leaves out what
- *  doesn't fit: what's left stays in the order its Sort says. It used to put the best fits first, whatever the Sort was;
- *  that is the Search tab's way (SearchRank), which has no Sort. */
+/** What's typed in the page's search fits one of these. */
 fun fits(ui: Ui, vararg text: String): Boolean {
     val q = ui.filter?.trim().orEmpty()
     if (q.isEmpty()) return true
@@ -123,6 +122,25 @@ fun fits(ui: Ui, vararg text: String): Boolean {
 }
 
 fun trackFits(ui: Ui, t: Track) = fits(ui, t.title, t.artist, t.album)
+
+/** The page in front, for its Sort menu to know it is being searched (null: a list outside the pages). */
+val LocalSearched = androidx.compose.runtime.staticCompositionLocalOf<Ui?> { null }
+
+/** Something is typed in the page's own search. */
+fun searchingHere(ui: Ui): Boolean = !ui.filter.isNullOrBlank() && searchable(ui)
+/** …and what it found is shown the most relevant first (until Sort is tapped). */
+fun mostRelevant(ui: Ui): Boolean = searchingHere(ui) && !ui.searchSorted
+
+/** What the page's search found, the most relevant first (SearchRank, as the Search tab): the one named just what was
+ *  typed, then names with the word whole, then names it starts, then the rest; ones that fit the same stay in the page's
+ *  own order. Nothing typed, or Sort tapped (31 Dec 2026, the owner's): the list as it is, in its Sort's order.
+ *  noSort: a list with no Sort button beside others on its page that have one: always the most relevant. */
+fun <T> ranked(ui: Ui, list: List<T>, by: (T) -> String = { "" }, of: (T) -> String = { "" }, noSort: Boolean = false, name: (T) -> String): List<T> {
+    if (list.size < 2 || !(if (noSort) searchingHere(ui) else mostRelevant(ui))) return list
+    return SearchRank.sorted(list, searchWords(ui.filter?.trim().orEmpty()), name, by, of)
+}
+/** A heading's words for a list's order: what it says when nothing is typed, else MOST RELEVANT FIRST. */
+fun orderSaid(ui: Ui, usual: String, noSort: Boolean = false) = if (if (noSort) searchingHere(ui) else mostRelevant(ui)) "MOST RELEVANT FIRST" else usual
 
 /** A list laid out as the page's layout: rows, or rows of covers. (names and otherNames fed the jump-to-a-letter strip,
  *  taken out in 4.0.34; nothing reads them now.) */
@@ -343,7 +361,7 @@ private fun pinIco(p: Pin) = when (p.kind) {
 
 /** Pinned: what you pinned, the newest first; a tap opens it, a long-press unpins it or moves it up. */
 fun LazyListScope.pinnedView(ui: Ui) {
-    val pins = Music.pins.filter { fits(ui, it.title, it.sub, PIN_KINDS[it.kind] ?: "") }
+    val pins = ranked(ui, Music.pins.filter { fits(ui, it.title, it.sub, PIN_KINDS[it.kind] ?: "") }, by = { it.sub }) { it.title }
     if (Music.pins.isEmpty()) { item { Empty("Nothing pinned yet", "Long-press a playlist, artist, album, genre or folder and pick Pin, or tap Pin on its page.") }; return }
     item { Section("${pins.size} PINNED") }
     fun menu(p: Pin) {

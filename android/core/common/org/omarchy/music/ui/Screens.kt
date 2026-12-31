@@ -131,7 +131,7 @@ fun LibraryTab(ui: Ui) {
                 folderRows(ui)
                 if (lists.isEmpty()) item { Section("NO PLAYLISTS YET") }
                 else if (Music.playlistFolders.items.isNotEmpty()) item { Section("${SOURCES[key]?.uppercase()} PLAYLISTS") }
-                val shown = YourPlaylists.outsideFolders(lists, key).filter { fits(ui, it.title, it.sub) }   // one in a folder shows there only
+                val shown = YourPlaylists.outsideFolders(lists, key).filter { fits(ui, it.title, it.sub) }.let { l -> ranked(ui, l, by = { it.sub }) { it.title } }   // one in a folder shows there only
                 fun openPl(pl: Album) {
                     ui.openList = pl to null
                     Music.bg({ src.playlist(pl.id) }) { res, err ->

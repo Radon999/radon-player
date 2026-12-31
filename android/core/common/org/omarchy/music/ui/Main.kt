@@ -201,11 +201,8 @@ fun App() {
     // brings you back to what you searched for; a place you come to anew has none. (Going to another tab forgets them.)
     val place = listOf(ui.tab, ui.musicView, ui.pages.size, page?.let { System.identityHashCode(it) }, ui.openMine, ui.openList?.first?.id, ui.openFolder).joinToString("|")
     LaunchedEffect(place) {
-        if (ui.filterPlace.isNotEmpty() && ui.filterPlace != place) {
-            val was = ui.filter
-            if (was.isNullOrBlank()) ui.filters.remove(ui.filterPlace) else ui.filters[ui.filterPlace] = was
-        }
-        if (ui.filterPlace != place) ui.filter = ui.filters.remove(place)
+        if (ui.filterPlace.isNotEmpty() && ui.filterPlace != place) ui.leaveSearch()
+        if (ui.filterPlace != place) ui.comeToSearch(place)
         ui.filterPlace = place
     }
     // Picking albums, artists… ends as you go to another tab (it's for the list it started on).
@@ -282,7 +279,7 @@ fun App() {
                     // very one, at its depth: opened afresh it starts at its top), a tab is the tab and what's open in it
                     val placeKey = if (page != null) "page:${ui.pages.size}:${System.identityHashCode(page)}"
                         else "tab:${listOfNotNull(ui.openMine, ui.openFolder, ui.openList).size}:${ui.tab}:${ui.musicView}:${ui.openMine}:${ui.openFolder}:${ui.openList?.first?.id}"
-                    CompositionLocalProvider(LocalPlace provides placeKey) {
+                    CompositionLocalProvider(LocalPlace provides placeKey, LocalSearched provides ui) {
                     if (page != null) PageScreen(ui, page)
                     else when (ui.tab) {
                         "search" -> SearchTab(ui)

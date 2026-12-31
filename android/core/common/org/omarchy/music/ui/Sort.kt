@@ -1,8 +1,10 @@
 package org.omarchy.music.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -16,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import org.omarchy.music.EditedSongs
 import org.omarchy.music.FavShownRules
 import org.omarchy.music.FlacDepths
@@ -67,9 +70,19 @@ fun SortDrop(now: String, options: List<String>, names: Map<String, String> = em
     fun up(k: String) = sortGoesUp(k) != (turned && k.startsWith("order"))
     fun arrow(k: String) = if (up(k)) "↑" else "↓"
     val way = wayOf(now)
+    // (31 Dec 2026, the owner's) While the page is searched: the most relevant first and this button grey, until it's tapped.
+    // A tap sorts what was found by the list's own Sort and opens the menu, which has Most relevant too, to go back to it
+    val ui = LocalSearched.current
+    val searching = ui != null && searchingHere(ui)
+    val relevant = ui != null && mostRelevant(ui)
     Box {
-        Chip("Sort: ${named(now, SORT_NAMES[now] ?: now)} ▾", false) { open = true }
+        if (relevant) GreyChip("Sort: Most relevant ▾") { ui!!.searchSorted = true; open = true }
+        else Chip("Sort: ${named(now, SORT_NAMES[now] ?: now)} ▾", false) { open = true }
         DropdownMenu(open, { open = false }, containerColor = C.light) {
+            if (searching) {
+                DropdownMenuItem({ Text((if (relevant) "✓  " else "     ") + "Most relevant", style = T.body) }, { open = false; ui!!.searchSorted = false })
+                androidx.compose.material3.HorizontalDivider(color = C.line)
+            }
             // Which way round first, then what by
             if (way.isNotEmpty() && by != null) {
                 listOf(by.up, by.down).sortedByDescending { up(it) }.forEach { k ->
@@ -82,7 +95,14 @@ fun SortDrop(now: String, options: List<String>, names: Map<String, String> = em
             }
         }
     }
-    if (way.isNotEmpty()) Chip("${arrow(now)} $way", false) { pick(sortFlipped(now)) }
+    if (way.isNotEmpty() && !relevant) Chip("${arrow(now)} $way", false) { pick(sortFlipped(now)) }
+}
+
+/** A button that isn't in force now (Sort, while a search shows the most relevant first): grey whatever the theme. */
+@Composable
+private fun GreyChip(text: String, onClick: () -> Unit) {
+    Text(text, style = T.tab.copy(color = if (C.isLight) Color(0xFF757575) else Color(0xFF9E9E9E)), modifier = Modifier.clip(R.pill)
+        .background(Color.Gray.copy(alpha = 0.12f)).clickable(onClick = onClick).padding(horizontal = Themes.pad(12.dp), vertical = Themes.pad(6.dp)))
 }
 
 /** "Select all" beside Sort and Show on a list of songs: picks every song listed (what Show left, not the ones it
