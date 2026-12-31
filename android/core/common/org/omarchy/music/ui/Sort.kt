@@ -77,7 +77,7 @@ fun SortDrop(now: String, options: List<String>, names: Map<String, String> = em
     val relevant = ui != null && mostRelevant(ui)
     Box {
         if (relevant) GreyChip("Sort: Most relevant ▾") { ui!!.searchSorted = true; open = true }
-        else Chip("Sort: ${named(now, SORT_NAMES[now] ?: now)} ▾", false) { open = true }
+        else Chip("Sort: ${named(now, SORT_NAMES[now] ?: now)} ▾", searching) { open = true }   // (lit: what was found is sorted)
         DropdownMenu(open, { open = false }, containerColor = C.light) {
             if (searching) {
                 DropdownMenuItem({ Text((if (relevant) "✓  " else "     ") + "Most relevant", style = T.body) }, { open = false; ui!!.searchSorted = false })
@@ -101,8 +101,8 @@ fun SortDrop(now: String, options: List<String>, names: Map<String, String> = em
 /** A button that isn't in force now (Sort, while a search shows the most relevant first): grey whatever the theme. */
 @Composable
 private fun GreyChip(text: String, onClick: () -> Unit) {
-    Text(text, style = T.tab.copy(color = if (C.isLight) Color(0xFF757575) else Color(0xFF9E9E9E)), modifier = Modifier.clip(R.pill)
-        .background(Color.Gray.copy(alpha = 0.12f)).clickable(onClick = onClick).padding(horizontal = Themes.pad(12.dp), vertical = Themes.pad(6.dp)))
+    Text(text, style = T.tab.copy(color = if (C.isLight) Color(0xFF8C8C8C) else Color(0xFF7C7C7C)), modifier = Modifier.clip(R.pill)
+        .background(Color.Gray.copy(alpha = 0.08f)).clickable(onClick = onClick).padding(horizontal = Themes.pad(12.dp), vertical = Themes.pad(6.dp)))
 }
 
 /** "Select all" beside Sort and Show on a list of songs: picks every song listed (what Show left, not the ones it
