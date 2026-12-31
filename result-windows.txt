@@ -1,40 +1,26 @@
-commit ba3d34f254cc4e730d0b8ae4ca9a9d8faa4c1876 · run 53002751317 · Thu Dec 31 18:06:45 UTC 2026
-PC TESTS ON WINDOWS: 0 suites, tests 0, failed 0
-THE DJ'S VOICE ON WINDOWS: not made (skipped or failed)
+commit d8a1ddc99d4ff2490f8b6746477dbe0063c300ba · run 53026229747 · Thu Dec 31 20:12:50 UTC 2026
+PC TESTS ON WINDOWS: 96 suites, tests 380, failed 0
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.0 s of speech in 2.0 s (with loading the voice); then 5.0 s of speech in 1.7 s (3.0x real time)
 WINDOWS INSTALLER: Radon Player-9.2.9.msi, 107M
 WINDOWS ICON: taken from Radon Player.exe (windows-icon.png)
 --- errors
-> Task :desktop:test FAILED
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':desktop:test'.
-> Timeout has been exceeded
-
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
---
-BUILD FAILED in 44m 41s
-22 actionable tasks: 22 executed
 --- the end of the log
-org.omarchy.music.SearchThenSortTest > mostRelevantFirstThenAsSorted STARTED
-Requesting stop of task ':desktop:test' as it has exceeded its configured timeout of 40m.
 
-> Task :desktop:test FAILED
+org.omarchy.music.YourMusicTest > theTabASongIsIn STARTED
 
-FAILURE: Build failed with an exception.
+org.omarchy.music.YourPlaylistsTest > aSongIsInAPlaylistOnceAndSoundCloudSongsStayOut STARTED
 
-* What went wrong:
-Execution failed for task ':desktop:test'.
-> Timeout has been exceeded
+org.omarchy.music.YourPlaylistsTest > theSongsOfPlaylistsStillToDownloadAreEachOnceWithoutYourFiles STARTED
 
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
+org.omarchy.music.YourPlaylistsTest > aPlaylistInAFolderShowsInItsFolderOnlyAndFoldersAreDeletedTogether STARTED
+
+org.omarchy.music.YourPlaylistsTest > aDeletedPlaylistLeavesItsFoldersAndADeletedFolderKeepsItsPlaylists STARTED
+
+org.omarchy.music.YourPlaylistsTest > whatAddingSongsSays STARTED
+
+org.omarchy.music.YourPlaylistsTest > whatImportingSays STARTED
+
+org.omarchy.music.YourPlaylistsTest > aServicesPlaylistIsCopiedOnceAndImportedAgainOnlyGetsWhatsNew STARTED
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -42,5 +28,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 44m 41s
+BUILD SUCCESSFUL in 16m 5s
 22 actionable tasks: 22 executed
