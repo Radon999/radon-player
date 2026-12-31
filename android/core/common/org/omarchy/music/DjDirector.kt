@@ -209,9 +209,10 @@ object DjDirector {
     private fun djTag(made: Dj.Built, after: Track? = null): List<Track> {
         // Made ahead, maybe in another part of the day: its hello is for now. Queued behind a song (after): the thread
         // from that song to its first one, when their tags share one (the same artist, genre or decade).
-        val b = Dj.bridged(Dj.asOfNow(made), after)
+        val fresh = Dj.asOfNow(made)
+        val b = Dj.bridged(fresh, after)
         val n = (dj.sets.keys.mapNotNull { it.toIntOrNull() }.maxOrNull() ?: 0) + 1
-        var sets = dj.sets + (n.toString() to Dj.Info(b.kind, b.line, b.fact, b.detail))
+        var sets = dj.sets + (n.toString() to Dj.Info(b.kind, b.line, b.fact, b.detail, b.line.removeSuffix(fresh.line)))
         if (sets.size > 30) sets = sets - sets.keys.minBy { it.toInt() }
         dj = dj.copy(sets = sets, said = dj.said.filterTo(HashSet()) { it in sets })
         val songs = localsOf(b.songs)   // your own copies (Dj.build has found them already: this is quick)
@@ -358,25 +359,39 @@ object DjDirector {
 
     /** (9.2.7, the owner's) DJ Coming Up's Skip to this set: on to that one now, past the rest of this set and any before it.
      *  One in the queue: from its first song. One made ahead: in place of the rest of this set, as Switch it up puts it; the
-     *  others made ahead stay ready for after it. */
-    fun djSkipTo(set: DjSetRules.Coming) {
+     *  others made ahead stay ready for after it.
+     *  from: one of its songs that was tapped. The set begins there, as a queue does: the songs of it before that one are left
+     *  out, those after it play, and the DJ says the set's line (without what it said of the ones left out). */
+    fun djSkipTo(set: DjSetRules.Coming, from: Track? = null) {
         if (!dj.on || Remote.active) return
         if (set.n > 0) {
             val at = (index + 1 until queue.size).firstOrNull { queue[it].dj == set.n }
             if (at == null) { toast("That set isn't in the queue any more"); return }
+            val start = if (from == null) at else (at until queue.size).firstOrNull { queue[it].dj == set.n && queue[it].id == from.id }
+            if (start == null) { toast("That song isn't in the queue any more"); return }
             djHush()
-            index = at
+            if (start > at) {
+                val n = set.n.toString()
+                val gone = queue.subList(at, start).filter { it.dj == set.n }
+                val left = queue.drop(start).filter { it.dj == set.n }
+                dj.sets[n]?.let { if (n !in dj.said) dj = dj.copy(sets = dj.sets + (n to Dj.startingAt(it, gone, left))) }
+                queue = queue.filterIndexed { i, t -> i !in at until start || t.dj != set.n }
+                index = start - gone.size
+            } else index = at
             loadCurrent()
             return
         }
         val spare = djSpares.firstOrNull { it.id == set.made }
-        if (spare == null) { toast("That set isn't ready any more. Pick another."); return }
+        val start = if (from == null) 0 else spare?.songs?.indexOfFirst { it.id == from.id } ?: -1
+        if (spare == null || start < 0) { toast("That set isn't ready any more. Pick another."); return }
         if (djBusy == WAITING) djBusy = null
         djBusy?.let { toast("The DJ is busy: $it"); return }
         djSpares.remove(spare)
         djWaiting = false
         djHush()
-        djSwitchTo(spare)
+        val left = spare.songs.drop(start)
+        val said = Dj.startingAt(Dj.Info(spare.kind, spare.line, spare.fact, spare.detail), spare.songs.take(start), left)
+        djSwitchTo(spare.copy(songs = left, line = said.line, fact = said.fact, opener = spare.opener.takeIf { said.line.startsWith(it) }.orEmpty()))
     }
 
     /** (8.4.34) What you type or say in the DJ tab's ask box: with the DJ on, its next set (after the song that's on);

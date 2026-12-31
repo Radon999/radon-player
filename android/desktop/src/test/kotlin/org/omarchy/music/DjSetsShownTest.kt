@@ -139,6 +139,30 @@ class DjSetsShownTest {
         assertEquals(at, Music.index); assertTrue(Music.dj.on)
     }
 
+    /** (9.2.7) A song further into a set to come, tapped: the set begins there, the songs before it are left out, the rest play,
+     *  and the DJ says the set's line, naming none that were left out. */
+    @Test fun aSongOfASetToComeTapped() {
+        startDj()
+        fun begun(set: DjSetRules.Coming, at: Int) {
+            val was = Music.dj.shown; val others = Harness.ui { DjDirector.ahead() }.ready.map { it.made } - set.made
+            Harness.ui { DjDirector.djSkipTo(set, set.list[at]) }
+            Harness.until("the set begun from its song") { Music.dj.shown != was && loaded() }
+            assertEquals("the song tapped plays", set.list[at].id, Music.current()?.id)
+            val n = Music.dj.shown!!
+            assertEquals("the rest of the set after it", set.list.drop(at).map { it.id }, Music.queue.drop(Music.index).takeWhile { it.dj.toString() == n }.map { it.id })
+            assertTrue("none of those before it", set.list.take(at).none { g -> Music.queue.any { it.id == g.id && it.dj.toString() == n } })
+            val said = Music.dj.sets.getValue(n)
+            assertEquals(set.kind to set.detail, said.kind to said.detail)
+            assertTrue(said.line.isNotBlank()); assertTrue(n in Music.dj.said)
+            set.list.take(at).forEach { assertFalse(said.line, "“${it.title}”" in said.line + said.fact) }
+            assertEquals("the line in the history", said.line, DjHistory.all.last().line)
+            assertTrue("the others wait still", Harness.ui { DjDirector.ahead() }.let { a -> others.count { o -> a.ready.any { it.made == o } } >= others.size - 1 })
+        }
+        begun(Harness.ui { DjDirector.ahead() }.ready.first { it.list.size > 2 }, 1)   // one made ahead, its second song
+        Harness.until("a next set in the queue") { Harness.ui { DjDirector.ahead() }.queued.isNotEmpty() }
+        begun(Harness.ui { DjDirector.ahead() }.queued.first(), 2)                     // the one in the queue, its third
+    }
+
     @Test fun theButtonsOpenAndClose() {
         Harness.ctx
         Harness.ui { closed() }
@@ -148,7 +172,7 @@ class DjSetsShownTest {
         val ahead = DjSetRules.Ahead(listOf(DjSetRules.Coming("genre", "Your genre", "indie rock", 2, listOf(song("c"), song("d")))), listOf(DjSetRules.Coming("mood:Happy", "Happy songs", "Happy", 5)), switchAt = 0)
         runComposeUiTest {
             setContent { Box(Modifier.size(460.dp, 900.dp).background(C.bg)) { LazyColumn {
-                djSetRows(played, ahead, Color.White, Color.Gray, { DjSetSong(it, remember { Ui() }) }) { t, s, tap -> QHead(t, s, null, onTitle = tap) {} } } } }
+                djSetRows(played, ahead, Color.White, Color.Gray, { t, tap -> DjSetSong(t, remember { Ui() }, tap) }) { t, s, tap -> QHead(t, s, null, onTitle = tap) {} } } } }
             onNodeWithText("Throwback · 2019", substring = true).assertDoesNotExist()
             onNodeWithText("DJ History · 2", substring = true).performClick(); waitForIdle()
             onNodeWithText("Throwback · 2019", substring = true).assertExists()

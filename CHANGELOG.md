@@ -4,6 +4,12 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 9.2.7: Skip to any of the DJ's coming sets, or to a song in one (Android, Windows and Linux)
+
+- **Skip to this set (new):** open a set in DJ Coming Up and the button is at the top. The DJ goes straight to that set, and other sets it has picked and kept waiting stay for afterwards.
+- **A song tapped in a coming set no longer loses the rest of it:** the song used to play alone and the set was dropped. Now the set starts at that song, like a normal queue: the songs before it are left out, the ones after it play, and the DJ says what it has to say for that set. When its line was about a song you passed over, it says what the set is and which song starts it instead.
+- **The code tidied:** pieces written more than once are now one, two long screen files are split up, and leftovers are gone. Nothing should look or work differently.
+
 ## 9.2.6: Hands-free without Google's beeps and with misheard artists found, and the songs of every DJ set (Android, Windows and Linux)
 
 - **Google's beeps stay quiet through headphones and the car too (the phone):** hands-free uses the phone's speech recognition, which makes its own sound every time it starts. Those sounds were muted only when the phone's own microphone was listening, so with your headphones' or the car's microphone they were heard, over and over when it kept giving up. They are now muted whichever microphone listens, and put back after. You hear the app's beep when it starts, and one more if nothing was said.

@@ -40,7 +40,7 @@ internal fun djSetsPlayed(): List<DjSetRules.Played> {
 internal fun djSetsHere(): Boolean = DjDirector.dj.on && !Remote.active && Music.queue.any { it.dj > 0 }
 
 /** A song of an opened set: with its cover, a little further in; tapped, it plays. */
-internal typealias DjSong = @Composable (Track) -> Unit
+internal typealias DjSong = @Composable (Track, tap: () -> Unit) -> Unit
 
 private fun DjSetRules.Ahead.all() = queued + ready
 
@@ -63,7 +63,7 @@ internal fun LazyListScope.djSetRows(played: List<DjSetRules.Played>, ahead: DjS
         item("djh$i") { SetRow(DjSetRules.title(s.name, s.detail), on, listOf(s.line, s.fact).filter { it.isNotEmpty() }.joinToString(" "), playedWhen(s.at), text, soft) { DjHistory.flip(s.key) } }
         if (on && s.songs.isEmpty()) item("djh$i-none") {
             Text("Its songs weren't kept: it played before version 9.2.6", style = T.sub.copy(shadow = npLift, color = soft), modifier = Modifier.padding(start = 14.dp, bottom = 8.dp)) }
-        if (on) items(s.songs.size, key = { "djh$i-$it" }) { song(s.songs[it]) }
+        if (on) items(s.songs.size, key = { "djh$i-$it" }) { k -> song(s.songs[k]) { DjHistory.play(s.songs[k]) } }
     }
     item("djnext") {
         head("DJ Coming Up · ${ahead.size}  " + if (coming) "▾" else "▸", when {
@@ -77,7 +77,8 @@ internal fun LazyListScope.djSetRows(played: List<DjSetRules.Played>, ahead: DjS
         val on = s.key in DjHistory.open
         item("djn$i") { SetRow("${i + 1}.  " + DjSetRules.title(s.name, s.detail), on, ahead.note(i), "", text, soft) { DjHistory.flip(s.key) } }
         if (on) item("djn$i-skip") { SkipToSet(text) { DjHistory.flip(s.key); DjDirector.djSkipTo(s) } }
-        if (on) items(s.list.size, key = { "djn$i-$it" }) { song(s.list[it]) }
+        // (9.2.7, the owner's) a song of a set to come, tapped: the set goes on from it
+        if (on) items(s.list.size, key = { "djn$i-$it" }) { k -> song(s.list[k]) { DjHistory.flip(s.key); DjDirector.djSkipTo(s, s.list[k]) } }
     }
 }
 
