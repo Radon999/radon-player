@@ -858,7 +858,7 @@ private fun ColumnScope.NowAndQueue() {
     SongList(songs, "queue", queueAt = { upNext[it].index },
         move = { from, to -> val a = upNext.getOrNull(from)?.index; val b = upNext.getOrNull(to)?.index; if (a != null && b != null) Music.moveInQueue(a, b) },
         header = { historyButton(played.size, history) { history = !history }
-            if (djSets) djSetRows(djPlayed, djAhead, W, W.copy(alpha = 0.75f), { s, play -> Box(Modifier.padding(start = 14.dp)) { WRow(songArt(s), s.title, s.artist, play) } }) { title, sub, tap -> WidgetHead(title, sub, tap) }
+            if (djSets) djSetRows(djPlayed, djAhead, W, W.copy(alpha = 0.75f), { s, play -> Box(Modifier.padding(start = 14.dp)) { WRow(songArt(s), s.title, s.artist, onClick = play) } }) { title, sub, tap -> WidgetHead(title, sub, tap) }
             yourQueues(); if (history) historyRows(played) { history = false } },
         scrollTo = if (!history) -1 else (if (djSets) djSetLines(djPlayed, djAhead) else 0) + (if (Music.queues.isEmpty()) 0 else if (Prefs.on(W_QUEUES_OPEN)) Music.queues.size + 2 else 1) + queueHistoryLines(played.size, true)) {
         Music.playIndex(upNext[it].index) }
