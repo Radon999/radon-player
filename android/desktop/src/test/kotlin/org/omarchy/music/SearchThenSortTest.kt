@@ -47,43 +47,41 @@ class SearchThenSortTest {
             javax.imageio.ImageIO.write(r[0].captureToImage().toAwtImage(), "png", File(out, "shown-$name.png")) }
     }
 
-    private val out = File(System.getProperty("user.dir"), "build/menu-real.txt")
-    private val t0 = System.currentTimeMillis()
-    private fun say(x: String) { out.parentFile.mkdirs(); out.appendText("real ${System.currentTimeMillis() - t0} ms: $x\n") }
+    /** Played that often, two hours apart. (Counted all in one second, they were one play counted over by a sync to
+     *  RadonPlays.putRight, which puts such counts right 6 seconds after the start: halfway through this on a slow computer.) */
+    private fun played(t: Track, n: Int) {
+        val now = System.currentTimeMillis() / 1000
+        Music.plays.items[t.id] = PlayEntry(n, now - 7200.0, t, (n downTo 1).map { now - it * 7200L })
+    }
+
+    /** Until it is so, or 8 seconds have gone (waitUntil's own limit never came here: it waited for good). */
+    private fun ComposeUiTest.await(so: () -> Boolean) {
+        val end = System.nanoTime() + 8_000_000_000L
+        while (!so() && System.nanoTime() < end) { mainClock.advanceTimeByFrame(); Thread.sleep(10) }
+    }
+
     @Test fun mostRelevantFirstThenAsSorted() {
         Harness.ctx
-        System.getenv("LATE")?.takeIf { it.isNotEmpty() }?.let { Thread.sleep(it.toLong()) }
-        Thread {
-            Thread.sleep(45_000); say("NOT DONE")
-            val seen = java.util.concurrent.ConcurrentHashMap<String, Int>()
-            androidx.compose.runtime.snapshots.Snapshot.registerApplyObserver { ch, _ -> ch.forEach { seen.merge(it.javaClass.simpleName + " " + runCatching { it.toString().take(160) }.getOrDefault("?").replace(Regex("@[0-9a-f]+|-?[0-9]+\\.[0-9E-]+"), "#"), 1, Int::plus) } }
-            val stacks = HashMap<String, Int>()
-            val edt = Thread.getAllStackTraces().keys.first { it.name.startsWith("AWT-EventQueue") }
-            repeat(300) { edt.stackTrace.filter { it.className.startsWith("androidx.compose") || it.className.startsWith("org.omarchy") || it.className.startsWith("org.jetbrains") }.take(2).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName }.let { stacks.merge(it, 1, Int::plus) }; Thread.sleep(20) }
-            seen.entries.sortedByDescending { it.value }.take(25).forEach { say("changed ${it.value}x ${it.key}") }
-            stacks.entries.sortedByDescending { it.value }.take(10).forEach { say("${it.value}x ${it.key}") }
-            Runtime.getRuntime().halt(3)
-        }.apply { isDaemon = true; start() }
         val had = Music.local.files; val sorts = HashMap(Music.tabSorts); val counted = HashMap(Music.plays.items)
         val mine = Harness.files("sorthold", made.size).mapIndexed { i, t -> made[i].let { t.copy(title = it.title, artist = it.artist, album = it.album, duration = 200.0) } }
         // (Radon Player History: the same list as All plays, which has its buttons only with Last.fm or an import connected)
         val names = made.map { it.title }
         try {
-            Harness.ui { Music.local.files = had + mine; mine.forEachIndexed { i, t -> repeat(made[i].plays) { Music.plays.add(t) } }; Music.musicVersion++ }
+            Harness.ui { Music.local.files = had + mine; mine.forEachIndexed { i, t -> played(t, made[i].plays) }; Music.musicVersion++ }
             for ((view, sort, sorted) in listOf(Triple(RadonPlays.VIEW, "plays", byPlays), Triple(RadonPlays.VIEW, "plays-least", byPlays.reversed()), Triple("all", "title", byPlays.sorted()))) {
                 Harness.ui { MostPlayed.enter(if (view == RadonPlays.VIEW) view else "top"); Music.tabSorts["music-$view"] = sort }
                 runComposeUiTest {
                     val ui = Ui().apply { tab = "music"; musicView = view; filter = "quillo" }
                     setContent { CompositionLocalProvider(LocalSearched provides ui) { Box(Modifier.size(900.dp, 900.dp).background(C.bg)) { MusicTab(ui) } } }
-                    say("== $view $sort v${Music.musicVersion}")
+                    val f = File(System.getProperty("user.dir"), "build/menu-real.txt").apply { parentFile.mkdirs() }
+                    repeat(12) { k -> val all = onAllNodes(androidx.compose.ui.test.hasText("", substring = true)).fetchSemanticsNodes().map { n -> n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }?.joinToString("") }
+                        f.appendText("real $view $sort look $k: ${inOrder(names)} busy ${RadonPlays.busy} made ${RadonPlays.made?.lists?.get("all")?.songs?.map { it.title }} relevant ${org.omarchy.music.ui.mostRelevant(ui)} :: ${all.drop(14)}\n"); mainClock.advanceTimeByFrame() }
                     fun expect(what: String, order: List<String>) {
-                        say("expect $what")
-                        var n = 0
-                        runCatching { waitUntil(timeoutMillis = 8000) { val o = inOrder(names); if (n++ % 10 == 0) say("  look $n: $o v${Music.musicVersion}"); o == order } }.onFailure { say("  gave up: ${it.message}") }
+                        await { inOrder(names) == order }
                         assertEquals("$view by $sort: $what", order, inOrder(names))
                     }
-                    if (sort == "plays-least") { waitUntil(timeoutMillis = 8000) { inOrder(names).size == 4 }; assertEquals(relevant.take(2).toSet(), inOrder(names).take(2).toSet()) }
-                    else if (view == "all") { waitUntil(timeoutMillis = 8000) { inOrder(names).size == 4 }; assertEquals(relevant.take(2).toSet(), inOrder(names).take(2).toSet()) }
+                    if (sort == "plays-least") { await { inOrder(names).size == 4 }; assertEquals(relevant.take(2).toSet(), inOrder(names).take(2).toSet()) }
+                    else if (view == "all") { await { inOrder(names).size == 4 }; assertEquals(relevant.take(2).toSet(), inOrder(names).take(2).toSet()) }
                     else expect("a search starts with the most relevant", relevant)
                     onNodeWithText("Most relevant", substring = true).assertExists()
                     if (view == RadonPlays.VIEW && sort == "plays") shot(this, "search-relevant")

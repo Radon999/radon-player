@@ -12,9 +12,7 @@ jobs:
       matrix:
         include:
           - { t: w, os: windows-latest, late: "" }
-          - { t: wlate, os: windows-latest, late: "8000" }
           - { t: l, os: ubuntu-latest, late: "" }
-          - { t: llate, os: ubuntu-latest, late: "8000" }
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v6
