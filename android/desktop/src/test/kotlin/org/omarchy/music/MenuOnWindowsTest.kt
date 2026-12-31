@@ -56,15 +56,16 @@ class MenuOnWindowsTest {
             if (shots) shot("before:")
             if (tap) onNodeWithText("Sort:", substring = true).performClick() else ui.searchSorted = true
             say("tapped"); waitForIdle(); say("idle")
-            repeat(20) { val o = order(); if (it % 2 == 0) say("order $o files ${Music.local.files.size} mine ${mine.count { m -> Music.local.files.any { f -> f.id == m.id } }} v${Music.musicVersion} plays ${mine.map { m -> Music.plays.items.values.filter { e -> e.track.title == m.title }.map { e -> e.plays } }} made ${RadonPlays.made?.lists?.get("all")?.songs?.map { x -> x.title.take(3) + x.plays }} busy ${RadonPlays.busy}") ; Thread.sleep(50) }
+            var slow = 0L
+            repeat(400) { val a = System.nanoTime(); mainClock.advanceTimeByFrame(); waitForIdle(); val ms = (System.nanoTime() - a) / 1_000_000
+                if (ms > 150 || it % 50 == 0) say("frame $it took $ms ms, v${Music.musicVersion} tick ${org.omarchy.music.TopArt.tick}"); slow = maxOf(slow, ms); Thread.sleep(8) }
+            say("slowest $slow ms")
             if (shots) shot("after:")
             say("DONE")
         }
         dog.interrupt()
     }
     @Test fun plays() = go("plays", false, true)
-    @Test fun playsRead() = go("playsRead", false, true, read = true)
-    @Test fun least() = go("least", false, true, sort = "plays-least")
+    @Test fun playsNoMenu() = go("playsNoMenu", false, false)
     @Test fun all() = go("all", false, true, view = "all", sort = "title")
-    @Test fun allNoMenu() = go("allNoMenu", false, false, view = "all", sort = "title")
 }

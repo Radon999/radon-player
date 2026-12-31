@@ -6,11 +6,12 @@ permissions:
   contents: read
 jobs:
   win:
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        t: [plays, playsRead, least, all, allNoMenu]
+        t: [plays, playsNoMenu, all]
+        os: [windows-latest, ubuntu-latest]
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v6
