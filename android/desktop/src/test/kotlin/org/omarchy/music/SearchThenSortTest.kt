@@ -47,8 +47,23 @@ class SearchThenSortTest {
             javax.imageio.ImageIO.write(r[0].captureToImage().toAwtImage(), "png", File(out, "shown-$name.png")) }
     }
 
+    private val out = File(System.getProperty("user.dir"), "build/menu-real.txt")
+    private val t0 = System.currentTimeMillis()
+    private fun say(x: String) { out.parentFile.mkdirs(); out.appendText("real ${System.currentTimeMillis() - t0} ms: $x\n") }
     @Test fun mostRelevantFirstThenAsSorted() {
         Harness.ctx
+        System.getenv("LATE")?.takeIf { it.isNotEmpty() }?.let { Thread.sleep(it.toLong()) }
+        Thread {
+            Thread.sleep(45_000); say("NOT DONE")
+            val seen = java.util.concurrent.ConcurrentHashMap<String, Int>()
+            androidx.compose.runtime.snapshots.Snapshot.registerApplyObserver { ch, _ -> ch.forEach { seen.merge(it.javaClass.simpleName + " " + runCatching { it.toString().take(160) }.getOrDefault("?").replace(Regex("@[0-9a-f]+|-?[0-9]+\\.[0-9E-]+"), "#"), 1, Int::plus) } }
+            val stacks = HashMap<String, Int>()
+            val edt = Thread.getAllStackTraces().keys.first { it.name.startsWith("AWT-EventQueue") }
+            repeat(300) { edt.stackTrace.filter { it.className.startsWith("androidx.compose") || it.className.startsWith("org.omarchy") || it.className.startsWith("org.jetbrains") }.take(2).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName }.let { stacks.merge(it, 1, Int::plus) }; Thread.sleep(20) }
+            seen.entries.sortedByDescending { it.value }.take(25).forEach { say("changed ${it.value}x ${it.key}") }
+            stacks.entries.sortedByDescending { it.value }.take(10).forEach { say("${it.value}x ${it.key}") }
+            Runtime.getRuntime().halt(3)
+        }.apply { isDaemon = true; start() }
         val had = Music.local.files; val sorts = HashMap(Music.tabSorts); val counted = HashMap(Music.plays.items)
         val mine = Harness.files("sorthold", made.size).mapIndexed { i, t -> made[i].let { t.copy(title = it.title, artist = it.artist, album = it.album, duration = 200.0) } }
         // (Radon Player History: the same list as All plays, which has its buttons only with Last.fm or an import connected)
@@ -60,8 +75,11 @@ class SearchThenSortTest {
                 runComposeUiTest {
                     val ui = Ui().apply { tab = "music"; musicView = view; filter = "quillo" }
                     setContent { CompositionLocalProvider(LocalSearched provides ui) { Box(Modifier.size(900.dp, 900.dp).background(C.bg)) { MusicTab(ui) } } }
+                    say("== $view $sort v${Music.musicVersion}")
                     fun expect(what: String, order: List<String>) {
-                        runCatching { waitUntil(timeoutMillis = 8000) { inOrder(names) == order } }
+                        say("expect $what")
+                        var n = 0
+                        runCatching { waitUntil(timeoutMillis = 8000) { val o = inOrder(names); if (n++ % 10 == 0) say("  look $n: $o v${Music.musicVersion}"); o == order } }.onFailure { say("  gave up: ${it.message}") }
                         assertEquals("$view by $sort: $what", order, inOrder(names))
                     }
                     if (sort == "plays-least") { waitUntil(timeoutMillis = 8000) { inOrder(names).size == 4 }; assertEquals(relevant.take(2).toSet(), inOrder(names).take(2).toSet()) }

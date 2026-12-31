@@ -10,9 +10,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        t: [plays, playsNoMenu, playsApart, all]
-        os: [windows-latest]
-        include: [{ t: plays, os: ubuntu-latest }]
+        include:
+          - { t: w, os: windows-latest, late: "" }
+          - { t: wlate, os: windows-latest, late: "8000" }
+          - { t: l, os: ubuntu-latest, late: "" }
+          - { t: llate, os: ubuntu-latest, late: "8000" }
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v6
@@ -20,7 +22,7 @@ jobs:
         with: { distribution: temurin, java-version: "21" }
       - working-directory: android
         run: |
-          set +e
-          timeout 900 ./gradlew --no-daemon :desktop:test --tests "*MenuOnWindowsTest.${{ matrix.t }}" > b.log 2>&1
+          set +e; export LATE="${{ matrix.late }}"
+          timeout 900 ./gradlew --no-daemon :desktop:test --tests "*SearchThenSortTest" > b.log 2>&1
           grep -E "^e: |BUILD|went wrong|Error:|MenuOnW" -A2 b.log | head -30 | sed 's/^/TEST /'
           cat desktop/build/menu-*.txt | sed 's/^/TEST /'
