@@ -39,6 +39,12 @@ object NewReleaseRules {
                 (if (tidalOff) ". Signing in to Tidal (Settings) may find it" else "")
         }
     }
+
+    /** What Refresh… found with what the bell held (taken out in 9.2.10) since that day, each once, the newest first: the
+     *  tabs listed both, so nothing goes from them with the bell. One with no date they can read was never on them. */
+    fun <T> withBell(found: List<T>, bell: List<T>, key: (T) -> String, date: (T) -> String, since: String): List<T> =
+        (found + bell.filter { DAY.matches(date(it).take(10)) && date(it).take(10) >= since }).distinctBy(key).sortedByDescending(date)
+    private val DAY = Regex("\\d{4}-\\d{2}-\\d{2}")
 }
 
 /** Wake-up timer (Settings › Playback): at the time you set, the app starts playing what you chose. It is a timer
@@ -59,10 +65,4 @@ object WakeUpRules {
         on && at != null && firedOn != today && now >= at && now - at < 5
 
     fun shown(at: Int): String = "%d:%02d".format(at / 60, at % 60)
-
-    /** What Refresh… found with what the bell held (taken out in 9.2.10) since that day, each once, the newest first: the
-     *  tabs listed both, so nothing goes from them with the bell. One with no date they can read was never on them. */
-    fun <T> withBell(found: List<T>, bell: List<T>, key: (T) -> String, date: (T) -> String, since: String): List<T> =
-        (found + bell.filter { DAY.matches(date(it).take(10)) && date(it).take(10) >= since }).distinctBy(key).sortedByDescending(date)
-    private val DAY = Regex("\\d{4}-\\d{2}-\\d{2}")
 }
