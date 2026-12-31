@@ -10,8 +10,8 @@ object SyncPaths {
     /** Where a music folder's address was taken off. */
     const val MARK = "<music>/"
 
-    /** The settings (switches) that hold addresses, one per line: Folders to leave alone, the songs kept as live, as a
-     *  soundtrack note or alone in their album, and the Never show lists of the scans that name files and folders. */
+    /** The settings (switches) that hold addresses, one per line: Folders to leave alone, the songs kept as live or with
+     *  their soundtrack note, and the Never show lists of the scans that name files and folders. */
     val PREFS = setOf("fixup_skip", "live_kept", "movie_kept") + ScanIgnoreRules.BY_ADDRESS.map { "ignore_$it" }
 
     private fun slashes(p: String) = p.replace('\\', '/')

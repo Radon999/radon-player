@@ -7,8 +7,7 @@ object SoundReset {
     /** What it does, for the question asked first. */
     const val ASK = "Reset sound to defaults?\n\n" +
         "• The equalizer of the output playing now: off and flat, Bass, Treble and Boost at 0, no headphone correction\n" +
-        "• Crossfeed, Mono and loudness compensation: off; Detail: on, as it comes\n" +
-        "• Balance and Tilt: back to the middle\n\n" +
+        "• Crossfeed, Mono and loudness compensation: off; Detail: on, as it comes\n\n" +
         "Your saved Sound presets and every other output's EQ are kept."
 
     fun now() {

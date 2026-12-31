@@ -2,8 +2,8 @@ package org.omarchy.music
 
 /** The equalizer as you use it: its settings changed and kept (for each output its own, with when they last changed),
  *  what it plays right now (the output's settings, or the playing song's own on top), the switch when the sound goes
- *  to another output, a song's own EQ, Boost and Dual volume, Bass and Treble with bit-perfect, and ReplayGain's
- *  factor. The settings themselves ([Music.eq]) and what the screens read stay in [Music], which keeps the names the
+ *  to another output, a song's own EQ, Boost and Dual volume, and Bass and Treble with bit-perfect.
+ *  The settings themselves ([Music.eq]) and what the screens read stay in [Music], which keeps the names the
  *  screens call and hands on. */
 object EqControl {
     private fun toast(text: String) = Music.toast(text)

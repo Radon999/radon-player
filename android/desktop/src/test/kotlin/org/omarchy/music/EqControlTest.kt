@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The equalizer's rules: each output keeping its own settings, what plays when a song has its own EQ or volume, the
- *  switch between outputs, Boost, and ReplayGain's factor. */
+ *  switch between outputs, and Boost. */
 class EqControlTest {
     private val flat = EqSettings()
 

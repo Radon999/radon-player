@@ -18,8 +18,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** New releases: the newest releases the app found from your artists (its own daily look, New releases by themselves,
- *  and Refresh… on the New releases screen), each with its cover, its artist and how long ago it came out. A tap on one
+/** New releases: the newest releases the app found from your artists (Refresh…
+ *  on the New releases screen), each with its cover, its artist and how long ago it came out. A tap on one
  *  plays it without opening the app (found on Tidal or YouTube Music, as its page in the app is; see WidgetStart); one
  *  that can't be found there says so, and a tap on that note opens it in the app. The head opens New releases. Nothing
  *  is looked up for the widget itself: it shows what the app already found (the covers come once, through the app's

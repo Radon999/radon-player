@@ -1203,7 +1203,7 @@ private fun ColumnScope.LyricsWidget() {
     }
 }
 
-/** (9) New releases from your artists: the newest the app has found (by its daily look, or Refresh… in New releases;
+/** (9) New releases from your artists: the newest the app has found (by Refresh… in New releases;
  *  nothing is looked up for the widget itself), from the last week, month or year, all of them or only albums, EPs or
  *  singles (the widget's own choice, kept). A click plays one (found on your services then); a right-click gives its
  *  songs' options (the app's own), ctrl or shift picks several; its artist opens the artist's page and its kind (Single,

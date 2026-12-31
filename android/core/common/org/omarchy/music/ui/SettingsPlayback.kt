@@ -446,7 +446,7 @@ fun TransitionSwitches() {
         modifier = Modifier.padding(vertical = 6.dp))
 }
 
-/** Bit-perfect to a USB DAC, and ReplayGain. */
+/** Bit-perfect to a USB DAC. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SoundQuality(ui: Ui) {
