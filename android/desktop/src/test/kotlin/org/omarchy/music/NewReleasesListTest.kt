@@ -32,11 +32,14 @@ class NewReleasesListTest {
         override val hint = ""
         override val signedIn = false
         override fun search(q: String): List<Track> = emptyList()
-        override fun find(q: String): Found = Found()
+        override fun find(q: String): Found = Found(songs = emptyList())
         override fun myPlaylists(): List<Album> = emptyList()
         override fun playlist(id: String): List<Track> = emptyList()
         override fun likedIds(): Set<String> = emptySet()
-        override fun stream(id: String): String = error("nothing plays here")
+        override fun rate(t: Track, like: Boolean) {}
+        override fun album(id: String): List<Track> = emptyList()
+        override fun artist(name: String): ArtistInfo = ArtistInfo(name, "", emptyList(), emptyList())
+        override fun radio(t: Track): List<Track> = emptyList()
     }
 
     @Test fun aListFromBeforeOpensWithoutTheBell() {
