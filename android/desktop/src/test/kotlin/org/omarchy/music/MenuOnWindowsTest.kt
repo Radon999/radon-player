@@ -28,7 +28,7 @@ class MenuOnWindowsTest {
     private class Made(val title: String, val artist: String, val album: String, val plays: Int)
     private val made = listOf(Made("Quillow Left", "Ambervane", "Marrow Lane", 2), Made("Such a Quillow", "Brindlewood Choir", "Low Tide", 1),
         Made("Graves Whistle", "Quillow But Kites", "Night Ferry", 7), Made("Hostel", "Quillow But Kites", "Night Ferry", 5), Made("Unfound", "Ostrel Vane", "Elsewhere", 9))
-    private fun go(name: String, shots: Boolean, tap: Boolean, theme: Boolean = false, last: Boolean = false) {
+    private fun go(name: String, shots: Boolean, tap: Boolean, theme: Boolean = false, last: Boolean = false, view: String = RadonPlays.VIEW, sort: String = "plays", read: Boolean = false) {
         Harness.ctx
         val out = File(System.getProperty("user.dir"), "build/menu-$name.txt").apply { parentFile.mkdirs(); writeText("") }
         val t0 = System.currentTimeMillis()
@@ -42,10 +42,11 @@ class MenuOnWindowsTest {
             seen.entries.sortedByDescending { it.value }.take(12).forEach { say("${it.value}x ${it.key}") }
             Runtime.getRuntime().halt(3)
         }.apply { isDaemon = true; start() }
+        if (read) Harness.foldersRead()
         val mine = Harness.files("menuwin", 5).mapIndexed { i, t -> made[i].let { t.copy(title = it.title, artist = it.artist, album = it.album, duration = 200.0) } }
-        Harness.ui { Music.local.files = Music.local.files + mine; mine.forEachIndexed { i, t -> repeat(made[i].plays) { Music.plays.add(t) } }; Music.musicVersion++; MostPlayed.enter(RadonPlays.VIEW); Music.tabSorts["music-" + RadonPlays.VIEW] = "plays" }
+        Harness.ui { Music.local.files = Music.local.files + mine; mine.forEachIndexed { i, t -> repeat(made[i].plays) { Music.plays.add(t) } }; Music.musicVersion++; MostPlayed.enter(if (view == RadonPlays.VIEW) view else "top"); Music.tabSorts["music-$view"] = sort }
         runComposeUiTest {
-            val ui = Ui().apply { tab = "music"; musicView = RadonPlays.VIEW; filter = "quillo" }
+            val ui = Ui().apply { tab = "music"; musicView = view; filter = "quillo" }
             @Composable fun inside() = CompositionLocalProvider(LocalSearched provides ui) { Box(Modifier.size(900.dp, 900.dp).background(C.bg)) { MusicTab(ui) } }
             setContent { if (theme) OmarchyTheme { inside() } else inside() }
             fun order() = made.map { it.title }.mapNotNull { n -> onAllNodesWithText(n).fetchSemanticsNodes().firstOrNull()?.let { n to it.boundsInRoot.top } }.sortedBy { it.second }.map { it.first }
@@ -55,15 +56,15 @@ class MenuOnWindowsTest {
             if (shots) shot("before:")
             if (tap) onNodeWithText("Sort:", substring = true).performClick() else ui.searchSorted = true
             say("tapped"); waitForIdle(); say("idle")
-            repeat(20) { val o = order(); if (it % 5 == 0) say("order $o") ; Thread.sleep(50) }
+            repeat(20) { val o = order(); if (it % 2 == 0) say("order $o files ${Music.local.files.size} mine ${mine.count { m -> Music.local.files.any { f -> f.id == m.id } }} v${Music.musicVersion} plays ${mine.map { m -> Music.plays.items.values.filter { e -> e.track.title == m.title }.map { e -> e.plays } }} made ${RadonPlays.made?.lists?.get("all")?.songs?.map { x -> x.title.take(3) + x.plays }} busy ${RadonPlays.busy}") ; Thread.sleep(50) }
             if (shots) shot("after:")
             say("DONE")
         }
         dog.interrupt()
     }
-    @Test fun noPictures() = go("noPictures", false, true)
-    @Test fun pictures() = go("pictures", true, true)
-    @Test fun noPicturesThemed() = go("noPicturesThemed", false, true, theme = true)
-    @Test fun sortedNoMenu() = go("sortedNoMenu", false, false)
-    @Test fun picturesNoMenu() = go("picturesNoMenu", true, false)
+    @Test fun plays() = go("plays", false, true)
+    @Test fun playsRead() = go("playsRead", false, true, read = true)
+    @Test fun least() = go("least", false, true, sort = "plays-least")
+    @Test fun all() = go("all", false, true, view = "all", sort = "title")
+    @Test fun allNoMenu() = go("allNoMenu", false, false, view = "all", sort = "title")
 }

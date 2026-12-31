@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        t: [noPictures, pictures, noPicturesThemed, sortedNoMenu, picturesNoMenu]
+        t: [plays, playsRead, least, all, allNoMenu]
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v6
