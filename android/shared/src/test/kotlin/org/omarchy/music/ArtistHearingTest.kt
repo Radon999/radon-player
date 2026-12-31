@@ -52,6 +52,8 @@ class ArtistHearingTest {
         assertEquals("play 10 songs by owl city", ArtistHearing.pick(listOf("play 10 songs by owl city", "play 10 songs by hoax"), few))
         assertEquals("pause", ArtistHearing.pick(listOf("pause", "play songs by hoax"), few))
         assertEquals("play 10 songs by half alive", ArtistHearing.pick(listOf("play 10 songs by half alive", "play 10 songs by have alive"), few))
+        assertEquals("play songs by hoax", ArtistHearing.pick(listOf("play songs by hopes", "play songs by hoax"), few))
+        for (s in listOf("songs by Hoax", "from Hoax", "Hoax", "music by Hoax")) assertEquals("Hoax", ArtistHearing.asked(s))
         assertNull(ArtistHearing.pick(emptyList(), few))
         assertTrue(ArtistHearing.isOne("Owl City", few)); assertFalse(ArtistHearing.isOne("owl", listOf(ArtistHearing.Artist("Howls"))))
     }
