@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -46,7 +49,8 @@ class RemoteButtonTest {
             assertTrue("Phone remote is on", RemoteHost.running)
             runComposeUiTest {
                 val ui = Ui()
-                setContent { Box(Modifier.background(Color.Black)) { RemoteButton(ui, pc = false) } }
+                setContent { CompositionLocalProvider(LocalDensity provides Density(2.4f)) { Box(Modifier.width(411.dp).background(Color(0xFF181818))) {
+                    NowTop(ui, Now(song, true, Remote.active), UiLayouts.current, 411.dp, pc = false) } } }
                 fun button(says: String) = onNodeWithContentDescription(says)
                 fun settled(what: String, ok: () -> Boolean) { Harness.until(what, ok); waitForIdle() }
                 // Not paired yet: to the settings where it's done
@@ -56,9 +60,11 @@ class RemoteButtonTest {
                 Harness.ui { Remote.pair("127.0.0.1:${RemoteHost.PORT}", RemoteHost.code) {} }
                 settled("paired") { Remote.paired }
                 assertFalse("pairing alone doesn't switch it on", Remote.on)
+                picture("off", onRoot().captureToImage())
                 button("Play on the PC").performClick()
                 settled("on") { Remote.active }
                 assertTrue(Remote.reachable)
+                picture("on", onRoot().captureToImage())
                 button("Playing on the PC").performClick()
                 settled("off") { !Remote.on }
                 // The PC off: it stays here
