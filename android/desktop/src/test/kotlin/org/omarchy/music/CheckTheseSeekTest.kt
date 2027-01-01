@@ -37,7 +37,7 @@ class CheckTheseSeekTest {
     private val list = songs.map { it to Moods.Judged(listOf("Bittersweet" to 0.6, "Groovy" to 0.5), 0.3, 0.0, false, true) }
 
     private fun seen(name: String, song: Int, at: Float) = runComposeUiTest {
-        setContent { CompositionLocalProvider(LocalDensity provides Density(2f)) { Box(Modifier.width(411.dp).background(Color(0xFF181818))) { Column { MoodsCheck(Ui(), list) } } } }
+        setContent { CompositionLocalProvider(LocalDensity provides Density(1.2f)) { Box(Modifier.width(411.dp).background(Color(0xFF181818))) { Column { MoodsCheck(Ui(), list) } } } }
         onNodeWithText("Check these (3)").performClick(); waitForIdle()
         val bars = onAllNodes(SemanticsMatcher("a seek bar") { it.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo) != null }).fetchSemanticsNodes()
         assertEquals("$name: one seek bar", 1, bars.size)
