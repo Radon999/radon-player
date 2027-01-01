@@ -24,18 +24,15 @@ object DiscordRules {
     private val NO_NAMES = setOf("queue", "up next", "now playing", "radon player")
 
     /** The song's line, at most 128 characters (Discord's): [head] and the plays always whole, then as much as fits of the
-     *  title, the artist and where it came from (a long queue name is cut first, but never below 24 characters). */
-    fun line(head: String, title: String, artist: String, plays: String, queued: String): String {
-        val a = artist.trim(); val t = title.trim()
-        val by = if (a.isEmpty()) "" else " - $a"
+     *  title and where it came from (a long queue name is cut first, but never below 24 characters).
+     *  (9.2.12, the owner's) No artist in it: Discord shows them on a line of their own right under this one. */
+    fun line(head: String, title: String, plays: String, queued: String): String {
+        val t = title.trim()
         var q = if (queued.isEmpty()) "" else " - $queued"
-        val whole = head.length + t.length + by.length + plays.length
+        val whole = head.length + t.length + plays.length
         if (whole + q.length > 128 && q.isNotEmpty()) q = q.take(maxOf(128 - whole, " - queued from ".length + 24)).trimEnd()
         val room = (128 - head.length - plays.length - q.length).coerceAtLeast(0)
-        if (t.length + by.length <= room) return head + t + by + plays + q
-        // (the artist gets at most half the room, the title what is left of it)
-        val short = if (a.isEmpty()) "" else " - " + a.take((room / 2 - 3).coerceAtLeast(0)).trimEnd()
-        return head + t.take((room - short.length).coerceAtLeast(0)).trimEnd() + short + plays + q
+        return head + (if (t.length <= room) t else t.take(room).trimEnd()) + plays + q
     }
 
     fun isGame(path: String): Boolean {

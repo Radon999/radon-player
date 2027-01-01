@@ -129,14 +129,14 @@ object Discord {
     /** Discord's activity type for a kind: 5 Competing, 0 Playing, 2 Listening. */
     fun typeOf(kind: String) = when (kind) { GAME -> 0; LISTEN -> 2; else -> 5 }
 
-    /** The song's line: "DJ · " first when the DJ is playing it, its title, its artist, then your plays of it, with
-     *  dashes between ("DJ · Halo - Beyoncé - 12 plays"), and where it was queued from ([DiscordRules.queued]); cut to Discord's 128 characters from the title's end (then the
-     *  artist's) so the plays always show. No plays yet, or no artist known: that part is left out. */
-    fun details(title: String, plays: Int, artist: String = "", dj: Boolean = false, repeatOne: Boolean = false, queued: String = ""): String {
+    /** The song's line: "DJ · " first when the DJ is playing it, its title, then your plays of it, with a dash between
+     *  ("DJ · Halo - 12 plays"), and where it was queued from ([DiscordRules.queued]); cut to Discord's 128 characters from
+     *  the title's end so the plays always show. No plays yet: that part is left out. (Its artist is the line under it.) */
+    fun details(title: String, plays: Int, dj: Boolean = false, repeatOne: Boolean = false, queued: String = ""): String {
         // (8.4.45, the owner's: "make it to where it shows if you have a song on repeat 1") "On repeat · " after the DJ's
         val head = (if (dj) "DJ · " else "") + (if (repeatOne) "On repeat · " else "")
         val tail = if (plays <= 0) "" else " - %,d play%s".format(plays, if (plays != 1) "s" else "")
-        return DiscordRules.line(head, title, artist, tail, queued)
+        return DiscordRules.line(head, title, tail, queued)
     }
 
     /** (9.2.5) Whether the DJ chose the song that's on, and where it was queued from, as the line says them. */
@@ -210,7 +210,7 @@ object Discord {
             // What the one line in Discord's lists says (Direct Messages, Friends, a server's members): 2 is the details
             // line, the song with its plays (5.3.19). It was 0, the application's name, which those lists showed as "Game".
             if (!basic) put("status_display_type", 2)
-            put("details", text(details(t.title, plays(t), t.artist, dj, one, queued))); put("state", text(t.artist))
+            put("details", text(details(t.title, plays(t), dj, one, queued))); put("state", text(t.artist))
             putJsonObject("timestamps") {
                 put("start", start)
                 if (dur > 0) put("end", start + (dur * 1000).toLong().coerceAtLeast(1000))

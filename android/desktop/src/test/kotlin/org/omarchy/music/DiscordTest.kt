@@ -28,21 +28,20 @@ class DiscordTest {
         } finally { Harness.ui { Discord.setOn(was) } }
     }
 
-    @Test fun theArtistIsBetweenTheTitleAndThePlaysAndTheDjIsFirst() {
-        assertEquals("Halo - Beyoncé - 12 plays", Discord.details("Halo", 12, "Beyoncé"))
-        assertEquals("Halo - Beyoncé", Discord.details("Halo", 0, "Beyoncé"))
-        assertEquals("DJ · Halo - Beyoncé - 12 plays", Discord.details("Halo", 12, "Beyoncé", dj = true))
-        assertEquals("not the DJ's: no DJ", "Halo - Beyoncé - 12 plays", Discord.details("Halo", 12, "Beyoncé", dj = false))
-        val d = Discord.details("x".repeat(200), 7, "y".repeat(200), dj = true)
+    /** (9.2.12: no artist in it, Discord shows them on the line under) */
+    @Test fun theDjIsFirst() {
+        assertEquals("DJ · Halo - 12 plays", Discord.details("Halo", 12, dj = true))
+        assertEquals("not the DJ's: no DJ", "Halo - 12 plays", Discord.details("Halo", 12, dj = false))
+        val d = Discord.details("x".repeat(200), 7, dj = true)
         assertEquals(128, d.length)
-        assertTrue(d.startsWith("DJ · x")); assertTrue(d.endsWith("y - 7 plays"))
+        assertTrue(d.startsWith("DJ · x")); assertTrue(d.endsWith("x - 7 plays"))
     }
 
     /** (8.4.45, the owner's) Repeat one shows, after the DJ. */
     @Test fun repeatOneShows() {
-        assertEquals("On repeat · Halo - Beyoncé - 12 plays", Discord.details("Halo", 12, "Beyoncé", repeatOne = true))
-        assertEquals("DJ · On repeat · Halo - Beyoncé - 12 plays", Discord.details("Halo", 12, "Beyoncé", dj = true, repeatOne = true))
-        val d = Discord.details("x".repeat(200), 7, "y".repeat(200), dj = true, repeatOne = true)
+        assertEquals("On repeat · Halo - 12 plays", Discord.details("Halo", 12, repeatOne = true))
+        assertEquals("DJ · On repeat · Halo - 12 plays", Discord.details("Halo", 12, dj = true, repeatOne = true))
+        val d = Discord.details("x".repeat(200), 7, dj = true, repeatOne = true)
         assertEquals(128, d.length); assertTrue(d.startsWith("DJ · On repeat · x")); assertTrue(d.endsWith(" - 7 plays"))
     }
 
@@ -77,7 +76,7 @@ class DiscordTest {
 
     /** (9.2.5, the owner's) The end of the line says where it was queued from. */
     @Test fun whereItWasQueuedFromIsLast() {
-        assertEquals("Halo - Beyoncé - 12 plays - queued from Only bangers", Discord.details("Halo", 12, "Beyoncé", queued = "queued from Only bangers"))
-        assertEquals("DJ · Halo - Beyoncé - queued with hands-free mode", Discord.details("Halo", 0, "Beyoncé", dj = true, queued = "queued with hands-free mode"))
+        assertEquals("Halo - 12 plays - queued from Only bangers", Discord.details("Halo", 12, queued = "queued from Only bangers"))
+        assertEquals("DJ · Halo - queued with hands-free mode", Discord.details("Halo", 0, dj = true, queued = "queued with hands-free mode"))
     }
 }
