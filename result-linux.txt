@@ -1,19 +1,19 @@
-commit ee250a3f5c3f0c68aa146b7ba9492f0f8ae270ee · run 53170845759 · Fri Jan  1 18:09:57 UTC 2027
+commit 1e91095fe30273bda62fc86ff42d6c4e290c8c3c · run 53180269055 · Fri Jan  1 18:44:37 UTC 2027
 SHARED TESTS: 349 suites, 1716 tests, 0 failed
 APP TESTS: 20 suites, 62 tests, 0 failed
 PC TESTS (the app's logic, started without a window): 100 suites, 390 tests, 0 failed
 YOUTUBE: streams: AAC 128 kbps m4a, Opus 160 kbps webm
 YOUTUBE: m4a, the whole file at once (as before): 200, 3449447 bytes
-YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.153 s
+YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.098 s
 YOUTUBE: webm, the whole file at once (as before): 200, 3433755 bytes
-YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.139 s
+YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.068 s
 YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, Take on Me · a-ha · 228.0, We're Looking for the Whales · a-ha · 224.0], videos 20 [Take On Me · a-ha · 244.0, a-ha - Take on me (subtitulado español) 60 FPS · Ematon17 · 222.0, A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0]
-YOUTUBE: search “jawed Me at the zoo”: songs 20 [Me at the Zoo (Live) · Jawed Karim · 154.0, Follow Me - Faith · Sunday Service Choir · 422.0, Narayan Mil Jayega · Jubin Nautiyal · 281.0], videos 20 [Me at the zoo part 2 · jawed · 213.0, "Me at the Zoo"  Before YouTube Became YouTube… There Was One Video | Jawed Kari —Original Fan Song · CreatorRiff · 178.0, Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0]
-YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 1.34 s
+YOUTUBE: search “jawed Me at the zoo”: songs 20 [Me at the Zoo (Live) · Jawed Karim · 154.0, Father, Guide Me, Teach Me · The Pilgrimairs · 130.0, Narayan Mil Jayega · Jubin Nautiyal · 281.0], videos 20 [Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0, Me at the zoo part 2 · jawed · 213.0, My First video!!!!:) · Zendaya · 35.0]
+YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 1.027 s
 YOUTUBE: “Take On Me”: org.omarchy.music.YouTubeAudio$TurnedAway: YouTube is turning this connection away for now. Try again later
 YOUTUBE: “Me at the zoo”: org.omarchy.music.NoLosslessMatch: not on YouTube Music
 PC TESTS SKIPPED: 
-THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.4 s of speech in 2.2 s (with loading the voice); then 5.1 s of speech in 1.9 s (2.6x real time)
+THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.2 s of speech in 1.2 s (with loading the voice); then 4.9 s of speech in 1.0 s (5.1x real time)
 PC COMPILES: yes
 LINUX PACKAGE: radon-player_9.2.12_amd64.deb, 100M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
@@ -25,7 +25,7 @@ LINUX DISCORD: 14 s after the song started, Discord was shown: 46 s: connected;4
 LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
 LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
 LINUX MEDIA KEYS: the song it shows: (<{'mpris:trackid': <objectpath '/org/radonplayer/track/f368e577e'>, 'mpris:length': <int64 40000000>, 'xesam:title': <'Linux test tone'>, 'xesam:artist': <['Radon checks']>}>,) 
-LINUX MEDIA KEYS: after the Pause key: (<'Paused'>,)  · the app: Paused: Linux test tone · Radon checks (0:14 of 0:40)
+LINUX MEDIA KEYS: after the Pause key: (<'Paused'>,)  · the app: Paused: Linux test tone · Radon checks (0:13 of 0:40)
 LINUX MEDIA KEYS: after the Play/Pause key: (<'Playing'>,)  · the app: Playing: Linux test tone · Radon checks (0:17 of 0:40)
 LINUX MEDIA KEYS: the player's name: (<'Radon Player'>,) 
 LINUX START: a picture of its window was taken (linux-start.jpg)
@@ -65,5 +65,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 13m 16s
+BUILD SUCCESSFUL in 10m 20s
 61 actionable tasks: 61 executed

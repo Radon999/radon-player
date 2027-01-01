@@ -7,7 +7,7 @@ LINUX DISCORD: 14 s after the song started, Discord was shown: 46 s: connected;4
 LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
 LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
 LINUX MEDIA KEYS: the song it shows: (<{'mpris:trackid': <objectpath '/org/radonplayer/track/f368e577e'>, 'mpris:length': <int64 40000000>, 'xesam:title': <'Linux test tone'>, 'xesam:artist': <['Radon checks']>}>,) 
-LINUX MEDIA KEYS: after the Pause key: (<'Paused'>,)  · the app: Paused: Linux test tone · Radon checks (0:14 of 0:40)
+LINUX MEDIA KEYS: after the Pause key: (<'Paused'>,)  · the app: Paused: Linux test tone · Radon checks (0:13 of 0:40)
 LINUX MEDIA KEYS: after the Play/Pause key: (<'Playing'>,)  · the app: Playing: Linux test tone · Radon checks (0:17 of 0:40)
 LINUX MEDIA KEYS: the player's name: (<'Radon Player'>,) 
 LINUX START: a picture of its window was taken (linux-start.jpg)
@@ -49,7 +49,7 @@ radon-player: song covers: genius: org.omarchy.music.HttpError: HTTP 403 from ht
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content
 --- its Problems
-1 Jan 2027, 18:08:20 · 9.2.12 · shown as paused while the player played (put right for the picture)
+1 Jan 2027, 18:43:03 · 9.2.12 · shown as paused while the player played (put right for the picture)
 java.lang.Exception: shown as paused while the player played (put right for the picture)
 	at org.omarchy.music.Crashes.note(Crashes.kt:77)
 	at org.omarchy.music.Instance.showIn(Instance.kt:327)
@@ -75,7 +75,7 @@ java.lang.Exception: shown as paused while the player played (put right for the 
 	at java.desktop/java.awt.EventDispatchThread.run(Unknown Source)
 
 
-1 Jan 2027, 18:04:52 · 9.2.12 · shown as paused while the player played (put right for the picture)
+1 Jan 2027, 18:39:46 · 9.2.12 · shown as paused while the player played (put right for the picture)
 java.lang.Exception: shown as paused while the player played (put right for the picture)
 	at org.omarchy.music.Crashes.note(Crashes.kt:77)
 	at org.omarchy.music.Instance.showIn(Instance.kt:327)
@@ -102,4 +102,4 @@ java.lang.Exception: shown as paused while the player played (put right for the 
 
 
 LINUX START: faults in its Problems: 0
---- the files it made: 80
+--- the files it made: 75
