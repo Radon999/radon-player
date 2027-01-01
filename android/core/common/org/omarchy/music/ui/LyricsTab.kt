@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.omarchy.music.AppVisible
+import org.omarchy.music.AwayLyrics
 import org.omarchy.music.LyricTranslate
 import org.omarchy.music.LyricTranslateRules
 import org.omarchy.music.Lyrics
@@ -128,7 +129,7 @@ fun LyricsTab(ui: Ui) {
     var editing by remember(g) { mutableStateOf<String?>(null) }
     val auto = LyricsAutoSync.isAuto(g.synced)
     val heard = LyricsAutoSync.isHeard(g.synced)
-    val local = !Remote.active   // the song's file is on this device
+    val local = !Remote.active && !AwayLyrics.isAway(t)   // the song's file is on this device
     // The Lyrics widget's ✎ (the phone's home screen can't type): straight into Edit
     LaunchedEffect(ui.lyricsEditAsk, g) {
         if (!ui.lyricsEditAsk) return@LaunchedEffect

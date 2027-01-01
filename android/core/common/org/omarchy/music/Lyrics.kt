@@ -244,6 +244,11 @@ object Lyrics {
     /** The lyrics of track, or null if nobody has them. It blocks. */
     fun get(ctx: Ctx, t: Track, refresh: Boolean = false): Got? {
         UNREACHED.set(false)
+        if (AwayLyrics.isAway(t)) {   // it plays from the other device's file
+            val own = AwayLyrics.own(t)
+            if (own.id != t.id) return get(ctx, own, refresh)
+            if (!refresh) AwayLyrics.get(ctx, t)?.let { return it }
+        }
         val m = songMeta(ctx, Music.lib, t)
         if (!refresh) {
             // Waiting for the song to finish playing to go into its file: they're the song's lyrics now (none: removed)
@@ -277,6 +282,11 @@ object Lyrics {
      *  them timed. Looked up as for a song with none and kept in the same place (not asked again for a while when there
      *  are none). Null: nobody has them timed. */
     fun timed(ctx: Ctx, t: Track): String? {
+        if (AwayLyrics.isAway(t)) {
+            val own = AwayLyrics.own(t)
+            if (own.id != t.id) return timed(ctx, own)
+            AwayLyrics.get(ctx, t)?.synced?.takeIf { parseLrc(it).isNotEmpty() }?.let { return it }
+        }
         // Timed by auto-sync (or found by the scanner) and kept in the app, the song's file having only the words
         LyricsScan.kept(ctx, t)?.synced?.takeIf { parseLrc(it).isNotEmpty() }?.let { return it }
         val m = songMeta(ctx, Music.lib, t)
@@ -296,6 +306,7 @@ object Lyrics {
         if (got.has) writeAtomic(File(File(ctx.cacheDir, "lyrics").apply { mkdirs() }, "${safeName(t.id)}.json"),
             JSON.encodeToString(Got.serializer(), got.copy(time = now())))
         LyricsScan.keepStreamed(t, got)
+        if (got.has) AwayLyrics.pick(t, got)
         return got.takeIf { it.has }
     }
 

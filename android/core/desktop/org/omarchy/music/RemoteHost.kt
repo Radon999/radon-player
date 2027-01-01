@@ -148,6 +148,9 @@ object RemoteHost {
             if (!phone(ex)) return answer(ex, 401, err("pair this phone first"))
             return when (path) {
                 "/status" -> answer(ex, 200, onUi { status(q["qv"]) })
+                // (9.2.12) a song of this PC's queue: its lyrics as they're shown here (its file is here, not on the phone)
+                "/lyrics" -> onUi { Music.queue.firstOrNull { it.id == q["id"] } }?.let { t -> runCatching { Lyrics.get(Music.ctx, t) }.getOrNull() }
+                    ?.let { answer(ex, 200, AwayLyrics.said(it)) } ?: answer(ex, 404, err("no lyrics"))
                 "/art" -> art(q["id"] ?: "")?.let { answer(ex, 200, it, "image/jpeg") } ?: answer(ex, 404, err("no picture"))
                 // Sync now, tapped here; and for Auto playlist sync: that this PC can sync the playlists alone, whether its
                 // switch is on (it counts on either device), and when its playlists last changed
@@ -291,7 +294,7 @@ object RemoteHost {
             .joinToString("") { "%02x".format(it) }.take(16)
         val dj = m.shownDj()
         return buildJsonObject {
-            put("index", m.index); put("paused", m.paused); put("position", m.position)
+            put("index", m.index); put("paused", m.paused); put("position", if (m.paused) m.position else m.livePosition())
             put("duration", m.duration.takeIf { it > 0 } ?: t?.duration ?: 0.0); put("repeat", m.repeat)
             put("liked", t != null && t.id in m.liked); put("radio", false); put("qv", version)
             put("volume", (MpvEngine.level * 100).toInt()); put("muted", MpvEngine.level == 0f)

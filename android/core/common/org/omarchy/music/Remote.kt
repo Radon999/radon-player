@@ -129,7 +129,7 @@ object Remote {
     /** In a test: where the pairing is kept, with nothing else of [init] started. */
     internal fun forTest(f: File) { file = f }
     /** In a test: this app as the remote of a PC that plays this. */
-    internal fun forTest(f: File, s: Status) { file = f; token = "test"; on = true; reachable = true; status = s }
+    internal fun forTest(f: File, s: Status, at: String = "127.0.0.1:1") { file = f; host = at; token = "test"; on = true; reachable = true; status = s; statusAt = System.nanoTime() }
 
     fun forget() {
         token = ""; on = false; reachable = false; qv = ""

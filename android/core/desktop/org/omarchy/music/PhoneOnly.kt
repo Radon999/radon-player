@@ -24,6 +24,7 @@ object PhoneShare {
     fun start() {}
     fun stop() {}
     fun forDesktop(t: Track, desktop: String): Track? = null
+    fun ownSong(t: Track): Track? = null
     fun forCast(t: Track, host: String): String? {
         val f = t.file ?: Music.lib.items[t.id]?.file?.takeIf { it.isNotEmpty() } ?: return null
         return CastShare.urlFor(java.io.File(if (f.startsWith("file:")) java.net.URI(f).path else f), host)
