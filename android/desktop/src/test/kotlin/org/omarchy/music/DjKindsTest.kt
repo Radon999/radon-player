@@ -64,8 +64,16 @@ class DjKindsTest {
     }
 
     @Test fun aThrowbackIsAYearsMostPlayedNotPlayedLately() = withHistory {
-        val year = java.time.LocalDate.now().year - 2
-        only("throwback", "Throwback") { assertTrue(it.line, it.line.contains(year.toString())); assertEquals(year.toString(), it.detail) }
+        // (from New Year's Day on, last year's songs of months ago are a past year's as well: the hour's and a year ago's may come.
+        // What was played these last weeks never does, though most of it was last year then)
+        val zone = java.time.ZoneId.systemDefault(); val now = java.time.LocalDate.now().year
+        val played = history().groupBy({ java.time.Instant.ofEpochSecond(it.t).atZone(zone).year }, { it.title }).mapValues { it.value.toSet() }
+        only("throwback", "Throwback", "Hour", "Yearago") {
+            val year = it.detail.toInt()
+            assertTrue("a year gone by: $year", year < now)
+            assertTrue(it.line, it.line.contains(year.toString()))
+            assertTrue("$year's own songs: ${it.songs.map { s -> s.title }}", it.songs.all { s -> s.title in played[year].orEmpty() })
+        }
     }
 
     @Test fun aSetMadeHasItsLineAndOneLetGoIsDropped() = withHistory {
