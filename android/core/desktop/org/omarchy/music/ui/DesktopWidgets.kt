@@ -82,6 +82,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.omarchy.music.Album
+import org.omarchy.music.AwayLyrics
 import org.omarchy.music.CoverColourRules
 import org.omarchy.music.DesktopWidgetRules
 import org.omarchy.music.Dj
@@ -99,7 +100,6 @@ import org.omarchy.music.Prefs
 import org.omarchy.music.QueueHistory
 import org.omarchy.music.QueueHistoryRules
 import org.omarchy.music.ReleaseLookup
-import org.omarchy.music.Remote
 import org.omarchy.music.SceneFix
 import org.omarchy.music.SettingSwitchRules
 import org.omarchy.music.SettingSwitches
@@ -1196,7 +1196,7 @@ private fun ColumnScope.LyricsWidget() {
     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (g != null && (g.plain != null || g.synced != null)) WPill("Lyrics card") { Instance.lyricsCard() }
         // Edit (or write them, when none were found), only for a song on this computer's app (not a remote's)
-        if (t != null && state != "loading" && !Remote.active) WPill(if (g?.plain != null || synced) "Edit" else "Write lyrics") {
+        if (t != null && state != "loading" && !AwayLyrics.isAway(t)) WPill(if (g?.plain != null || synced) "Edit" else "Write lyrics") {
             editing = if (synced) g!!.synced!!.lines().filterNot { it.trim().startsWith("[re:Radon Player") }.joinToString("\n").trim()
                 else g?.plain.orEmpty().trim()
         }

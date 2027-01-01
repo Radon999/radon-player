@@ -54,6 +54,10 @@ object PhoneShare {
         return t.copy(id = "ph$id", file = "$base/song/$id?k=${code("song/$id")}", thumb = "$base/art/$id?k=${code("art/$id")}")
     }
 
+    /** The song of this phone's that the desktop plays as t ([forDesktop]), or null. */
+    fun ownSong(t: Track): Track? = t.id.removePrefix("ph").takeIf { t.id.startsWith("ph") && it.all(Char::isDigit) }?.let(::songOf)
+    private fun songOf(media: String): Track? = runCatching { Music.mySongs().firstOrNull { s -> s.file?.let { LocalFiles.mediaId(it) } == media } }.getOrNull()
+
     /** t as a cast device on the network (at host) can play it: from this phone. Null if it can't. */
     fun forCast(t: Track, host: String): String? {
         if (!::ctx.isInitialized) init(Music.ctx)
@@ -117,9 +121,15 @@ object PhoneShare {
         }
         val u = Uri.parse(target)
         val parts = u.pathSegments
-        if (method !in setOf("GET", "HEAD") || parts.size != 2 || parts[0] !in setOf("song", "art") ||
-            !parts[1].all { it.isDigit() } || u.getQueryParameter("k") != code("${parts[0]}/${parts[1]}"))
+        if (method !in setOf("GET", "HEAD") || parts.size != 2 || parts[0] !in setOf("song", "art", "lyrics") ||
+            // (a song's lyrics go with the song: its own code opens them)
+            !parts[1].all { it.isDigit() } || u.getQueryParameter("k") != code("${if (parts[0] == "lyrics") "song" else parts[0]}/${parts[1]}"))
             return answer(c, 404, "Not Found", body = ByteArray(0))
+        if (parts[0] == "lyrics") {   // as they're kept here: in its file, or in the app (the desktop looks online itself)
+            val got = songOf(parts[1])?.let { s -> runCatching { LyricsScan.here(s) }.getOrNull() }?.takeIf { it.has }
+                ?: return answer(c, 404, "Not Found", body = ByteArray(0))
+            return answer(c, 200, "OK", mapOf("Content-Type" to "application/json"), AwayLyrics.said(got).toByteArray())
+        }
         val media = Uri.parse("content://media/external/audio/media/${parts[1]}")
         if (parts[0] == "art") {
             val pic = runCatching {

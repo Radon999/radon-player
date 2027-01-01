@@ -4,10 +4,11 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 9.2.12: The seek bar in Check these (Android, Windows and Linux)
+## 9.2.12: Synced lyrics on both devices, and the seek bar in Check these (Android, Windows and Linux)
 
 - **The seek bar in Check these shows every time:** it's under the song that's playing, as in Mood is right, and the song's button says Pause. It was missing when the phone was playing on the PC (Play on), or when a different copy of the song was the one playing.
 - **The same in the other lists with a Play button:** Mood is right / wrong, the Mood quiz, the Lyrics… window, the queued edits and the Tagger show what plays on the PC too, and skip through it there.
+- **Synced lyrics while one device plays for the other (new):** with the phone playing on the PC, the lyrics on either device now follow the song, line by line, as they do when it plays by itself: in the Lyrics tab, the Lyrics widgets and the lyrics card. Each asks the device that has the song for its lyrics; before, it only had what the lyrics sites knew, often with no timing. Both devices need this version.
 
 ## 9.2.11: Play on the PC from Now playing (Android, Windows and Linux)
 
