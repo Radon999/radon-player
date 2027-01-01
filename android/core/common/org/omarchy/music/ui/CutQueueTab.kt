@@ -96,9 +96,9 @@ private fun QueuedCutRow(ui: Ui, r: CutQueue.Shown) {
         }
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             if (t != null) {
-                val playing = Music.current()?.id == t.id
+                val playing = playsNow(t)
                 if (!playing) Pill("▶ Listen", quiet = true) { Music.playList(listOf(t)) }
-                else Pill(if (Music.paused) "▶ Play" else "⏸ Pause", quiet = true) { Music.togglePause() }
+                else Pill(if (pausedNow()) "▶ Play" else "⏸ Pause", quiet = true) { Music.togglePause() }
                 if (r.canCut) Pill(if (r.separate) "Separate…" else "Cut…") { ui.cutAsSeparate = r.separate; ui.cutFor = t }
             }
             Pill("Take off the list", quiet = true) { CutQueue.remove(i) }

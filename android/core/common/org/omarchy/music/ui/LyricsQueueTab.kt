@@ -27,7 +27,6 @@ import org.omarchy.music.Lyrics
 import org.omarchy.music.LyricsQueue
 import org.omarchy.music.LyricsScan
 import org.omarchy.music.Music
-import org.omarchy.music.PlaybackCore
 import org.omarchy.music.Prefs
 import org.omarchy.music.Track
 
@@ -100,15 +99,15 @@ internal fun LyricsEditField(text: String, onChange: (String) -> Unit, modifier:
 }
 
 /** The song's length while it is the one playing (for [LyricsEditField]): 0 when another song, or none, is. */
-internal fun playingSecsOf(t: Track): Double = if (Music.current()?.id == t.id) Music.duration else 0.0
+internal fun playingSecsOf(t: Track): Double = if (PlayingHere.isOn(t)) PlayingHere.length else 0.0
 
 /** Plays t from a line's time (see [LyricsEditField]): the song playing is moved there (and goes on if it was paused);
  *  another song playing, this one is started first. */
 internal fun playFromLine(t: Track, time: Double) {
     val at = LyricEditRules.startFor(time)
-    if (Music.current()?.id == t.id) { Music.seek(at); if (Music.paused) Music.togglePause(); return }
+    if (PlayingHere.isOn(t)) { Music.seek(at); if (PlayingHere.paused) Music.togglePause(); return }
     Music.playList(listOf(t))
-    Music.scope.launch { kotlinx.coroutines.delay(900); if (Music.current()?.id == t.id) Music.seek(at) }
+    Music.scope.launch { kotlinx.coroutines.delay(900); if (PlayingHere.isOn(t)) Music.seek(at) }
 }
 
 /** A song waiting in a queue (lyrics to edit, colours to correct): its cover (a tap plays it), its name and a line on it. */
@@ -136,15 +135,15 @@ private fun QueuedLyricsRow(ui: Ui, r: LyricsQueue.Shown) {
         .border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(12.dp)) {
         QueuedSongHead(t, i.title, i.artist + " · now: " + r.has + if (!r.yours) " · streamed" else "")
         // Listen while you read along: play it (or pause), and jump on
-        val playing = Music.current()?.id == t.id
+        val playing = playsNow(t)
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             if (!playing) Pill("▶ Listen", quiet = text == null) { Music.playList(listOf(t)) }
             else {
-                Pill(if (Music.paused) "▶ Play" else "⏸ Pause") { Music.togglePause() }
-                val len = PlaybackCore.duration
+                Pill(if (pausedNow()) "▶ Play" else "⏸ Pause") { Music.togglePause() }
+                val len = PlayingHere.length
                 if (len > 30) {
-                    Pill("−10 s", quiet = true) { Music.seek((PlaybackCore.position - 10).coerceAtLeast(0.0)) }
-                    Pill("+20 s", quiet = true) { Music.seek((PlaybackCore.position + 20).coerceAtMost(len - 1)) }
+                    Pill("−10 s", quiet = true) { Music.seek((PlayingHere.at - 10).coerceAtLeast(0.0)) }
+                    Pill("+20 s", quiet = true) { Music.seek((PlayingHere.at + 20).coerceAtMost(len - 1)) }
                 }
             }
             if (text == null) {

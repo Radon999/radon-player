@@ -101,8 +101,8 @@ fun MoodVerdictSheet(ui: Ui, tracks: List<Track>, right: Boolean) {
                         for (m in Moods.ALL) Chip(m, m in now) { saved.remove(t.id); should[t.id] = if (m in now) now - m else now + m }
                     }
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        val playing = Music.current()?.id == t.id
-                        Pill(if (playing && !Music.paused) "❚❚ Pause" else "▶ Play", quiet = !playing) {
+                        val playing = playsNow(t)
+                        Pill(if (playing && !pausedNow()) "❚❚ Pause" else "▶ Play", quiet = !playing) {
                             if (playing) Music.togglePause() else Music.playFrom(songs, songs.indexOfFirst { it.id == t.id }, radio = false)
                         }
                         LyricsButton(t) { Music.playFrom(songs, songs.indexOfFirst { it.id == t.id }, radio = false) }

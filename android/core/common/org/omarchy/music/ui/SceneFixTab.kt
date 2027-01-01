@@ -122,9 +122,9 @@ private fun QueuedColourRow(ui: Ui, r: SceneFixQueue.Shown) {
         .border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(12.dp)) {
         QueuedSongHead(t, i.title, SceneFixRules.rowText(i.artist, r.corrected, r.yours))
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            val playing = Music.current()?.id == t.id
+            val playing = playsNow(t)
             if (!playing) Pill("▶ Listen", quiet = true) { Music.playList(listOf(t)) }
-            else Pill(if (Music.paused) "▶ Play" else "⏸ Pause", quiet = true) { Music.togglePause() }
+            else Pill(if (pausedNow()) "▶ Play" else "⏸ Pause", quiet = true) { Music.togglePause() }
             Pill("Correct…") { ui.sceneFixFor = t }
             Pill("Take off the list", quiet = true) { SceneFixQueue.remove(i) }
         }

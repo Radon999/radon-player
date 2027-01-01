@@ -2,6 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 9.2.12: The seek bar in Check these (Android, Windows and Linux)
+
+- **The seek bar in Check these shows every time:** it's under the song that's playing, as in Mood is right, and the song's button says Pause. It was missing when the phone was playing on the PC (Play on), or when a different copy of the song was the one playing.
+- **The same in the other lists with a Play button:** Mood is right / wrong, the Mood quiz, the Lyrics… window, the queued edits and the Tagger show what plays on the PC too, and skip through it there.
+
 ## 9.2.11: Play on the PC from Now playing (Android, Windows and Linux)
 
 - **Play on the PC at a tap (new):** a computer and a remote at the top of Now playing, next to C EQ. Tap it and the phone plays on the PC, as its remote; it's red while on, and another tap comes back to the phone. No more going into Settings. Hold it for its settings.

@@ -34,12 +34,11 @@ import org.omarchy.music.fmtTime
  *  the one playing, it shows where the song is and a drag moves it there. Nothing when another song is playing. */
 @Composable
 internal fun PreviewSeek(t: Track?) {
-    val cur = Music.current()
-    if (t == null || cur?.id != t.id) return
-    val len = Music.duration.takeIf { it > 0 } ?: t.duration
+    if (t == null || !playsNow(t)) return
+    val len = PlayingHere.length.takeIf { it > 0 } ?: t.duration
     if (len <= 0) return
     var drag by remember(t.id) { mutableStateOf<Float?>(null) }
-    val at = drag ?: Music.position.toFloat().coerceIn(0f, len.toFloat())
+    val at = drag ?: PlayingHere.at.toFloat().coerceIn(0f, len.toFloat())
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(fmtTime(at.toDouble()), style = T.sub, modifier = Modifier.width(44.dp))
         Slider(at, { drag = it }, valueRange = 0f..len.toFloat(), modifier = Modifier.weight(1f),
@@ -101,13 +100,14 @@ internal fun LyricsWindow(t: Track, play: (() -> Unit)? = null, close: () -> Uni
         }
     }
     val start = play ?: { Music.playList(listOf(t)) }
-    val here = Music.current()?.id == t.id
+    val here = playsNow(t)
+    val paused = pausedNow()
     androidx.compose.material3.AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text(t.title + " · " + t.artist.split(",")[0].trim(), style = T.head) },
         text = {
             androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Pill(if (here && !Music.paused) "❚❚ Pause" else "▶ Play", quiet = !here) { if (here) Music.togglePause() else start() }
+                    Pill(if (here && !paused) "❚❚ Pause" else "▶ Play", quiet = !here) { if (here) Music.togglePause() else start() }
                     Text(if (timed.isNotEmpty()) (if (here) "The line being sung is lit: tap a line to play from there" else "Play it to follow along")
                         else if (done && words != null) "These lyrics have no timing: the words only" else "", style = T.sub)
                 }
@@ -115,10 +115,10 @@ internal fun LyricsWindow(t: Track, play: (() -> Unit)? = null, close: () -> Uni
                 if (timed.isNotEmpty())
                     Box(Modifier.fillMaxWidth().height(420.dp)) {
                         Synced(timed, ink = C.fg, size = 17.sp, follow = here, under = rememberTranslation(timed.map { it.second })) { at ->
-                            if (Music.current()?.id == t.id) { Music.seek(at); if (Music.paused) Music.togglePause() }
+                            if (PlayingHere.isOn(t)) { Music.seek(at); if (PlayingHere.paused) Music.togglePause() }
                             else {
                                 start()
-                                Music.scope.launch { kotlinx.coroutines.delay(900); if (Music.current()?.id == t.id) Music.seek(at) }
+                                Music.scope.launch { kotlinx.coroutines.delay(900); if (PlayingHere.isOn(t)) Music.seek(at) }
                             }
                         }
                     }
