@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.io.File
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -96,6 +97,38 @@ object Remote {
         share()
     }
 
+    /** Asked whether the PC answers, after a tap on Now playing's button ([tap]). */
+    var connecting by mutableStateOf(false)
+        private set
+    private val quick by lazy { HTTP.newBuilder().connectTimeout(6, TimeUnit.SECONDS).readTimeout(8, TimeUnit.SECONDS).build() }
+
+    /** (9.2.11, the owner's) Play on at a tap, from Now playing. On: only once the PC has answered, so a tap with the PC off
+     *  doesn't stop the music here for nothing; what it's playing is shown from the first moment. Off: back to this phone. */
+    fun tap() {
+        if (on) {
+            val going = reachable && !status.paused
+            setOn(false)
+            Music.toast("Back on this phone" + if (going) ": the PC goes on with what it's playing" else "")
+            return
+        }
+        if (!paired || connecting) return
+        connecting = true
+        val h = host
+        Music.bg({ httpJson("http://$h/status?qv=$qv", headers(), client = quick) }) { s, err ->
+            connecting = false
+            when {
+                err is HttpError && err.code == 401 -> { forget(); Music.toast("The PC forgot this phone: pair again (Settings › Remote & sync)") }
+                !paired || on -> Unit   // (forgotten, or switched on in Settings, while it was asked)
+                s == null -> { reachable = false
+                    Music.toast("$name can't be reached, so the music stays on this phone. Check Radon Player is open on the PC with Phone remote on, and both are on the same network") }
+                else -> { reachable = true; take(s); setOn(true); Music.toast("Playing on the PC ($name): this phone is its remote") }
+            }
+        }
+    }
+
+    /** In a test: where the pairing is kept, with nothing else of [init] started. */
+    internal fun forTest(f: File) { file = f }
+
     fun forget() {
         token = ""; on = false; reachable = false; qv = ""
         save()
@@ -153,21 +186,25 @@ object Remote {
             asking = false
             reachable = err == null
             if (err is HttpError && err.code == 401) { forget(); Music.toast("The desktop forgot this phone: pair again"); return@bg }
-            if (s == null) return@bg
-            val q = if (s["queue"] != null) parse(s["queue"]) else status.queue
-            qv = s["qv"].str ?: ""
-            val i = s["index"].long?.toInt() ?: -1
-            statusAt = System.nanoTime()
-            val d = s["dj"]
-            val dj = Dj.Shown(d["on"].bool ?: false, d["busy"].str ?: "", d["kind"].str ?: "", d["line"].str ?: "",
-                (d["kinds"] as? JsonObject)?.mapValues { it.value.str ?: "" } ?: emptyMap(), d["from"].str ?: "")
-            // A volume just set here wins over an answer that may predate it.
-            val fresh = System.nanoTime() - volumeAt > 2_000_000_000L
-            status = Status(q.getOrNull(i), s["paused"].bool ?: true, s["position"].dbl ?: 0.0, s["duration"].dbl ?: 0.0,
-                s["repeat"].str ?: "off", s["liked"].bool ?: false, s["message"].str ?: "", i, q, s["radio"].bool ?: false, dj,
-                if (fresh) s["volume"].long?.toInt() ?: -1 else status.volume, if (fresh) s["muted"].bool ?: false else status.muted,
-                s["quality"].str ?: "")
+            if (s != null) take(s)
         }
+    }
+
+    /** The PC's answer, as what it is playing now. */
+    private fun take(s: JsonElement) {
+        val q = if (s["queue"] != null) parse(s["queue"]) else status.queue
+        qv = s["qv"].str ?: ""
+        val i = s["index"].long?.toInt() ?: -1
+        statusAt = System.nanoTime()
+        val d = s["dj"]
+        val dj = Dj.Shown(d["on"].bool ?: false, d["busy"].str ?: "", d["kind"].str ?: "", d["line"].str ?: "",
+            (d["kinds"] as? JsonObject)?.mapValues { it.value.str ?: "" } ?: emptyMap(), d["from"].str ?: "")
+        // A volume just set here wins over an answer that may predate it.
+        val fresh = System.nanoTime() - volumeAt > 2_000_000_000L
+        status = Status(q.getOrNull(i), s["paused"].bool ?: true, s["position"].dbl ?: 0.0, s["duration"].dbl ?: 0.0,
+            s["repeat"].str ?: "off", s["liked"].bool ?: false, s["message"].str ?: "", i, q, s["radio"].bool ?: false, dj,
+            if (fresh) s["volume"].long?.toInt() ?: -1 else status.volume, if (fresh) s["muted"].bool ?: false else status.muted,
+            s["quality"].str ?: "")
     }
 
     // ---- the desktop's volume, from the phone's volume buttons ----

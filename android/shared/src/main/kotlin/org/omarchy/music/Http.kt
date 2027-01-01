@@ -34,20 +34,20 @@ fun form(vararg pairs: Pair<String, String>): RequestBody =
 fun jsonBody(e: JsonElement): RequestBody = e.toString().toRequestBody("application/json".toMediaType())
 
 /** One request; the body as text. Errors (4xx/5xx) raise HttpError with the service's message. */
-fun http(url: String, headers: Map<String, String> = emptyMap(), body: RequestBody? = null, method: String? = null): String {
+fun http(url: String, headers: Map<String, String> = emptyMap(), body: RequestBody? = null, method: String? = null, client: OkHttpClient = HTTP): String {
     val req = Request.Builder().url(url).header("User-Agent", UA).apply {
         headers.forEach { (k, v) -> header(k, v) }
         method(method ?: if (body != null) "POST" else "GET", body ?: if (method in setOf("POST", "PUT", "DELETE")) ByteArray(0).toRequestBody() else null)
     }.build()
-    HTTP.newCall(req).execute().use { r ->
+    client.newCall(req).execute().use { r ->
         val text = r.body?.string() ?: ""
         if (!r.isSuccessful) throw HttpError(r.code, text, url)
         return text
     }
 }
 
-fun httpJson(url: String, headers: Map<String, String> = emptyMap(), body: RequestBody? = null, method: String? = null): JsonElement {
-    val text = http(url, headers, body, method)
+fun httpJson(url: String, headers: Map<String, String> = emptyMap(), body: RequestBody? = null, method: String? = null, client: OkHttpClient = HTTP): JsonElement {
+    val text = http(url, headers, body, method, client)
     return if (text.isBlank()) JsonObject(emptyMap()) else JSON.parseToJsonElement(text)
 }
 

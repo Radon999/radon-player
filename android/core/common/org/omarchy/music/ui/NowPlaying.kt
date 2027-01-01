@@ -62,10 +62,12 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,9 +83,11 @@ import org.omarchy.music.DjDirector
 import org.omarchy.music.IgnoreBt
 import org.omarchy.music.Music
 import org.omarchy.music.NowSizeRules
+import org.omarchy.music.NowTopRules
 import org.omarchy.music.Prefs
 import org.omarchy.music.QueueHistory
 import org.omarchy.music.Remote
+import org.omarchy.music.RemoteHost
 import org.omarchy.music.Services
 import org.omarchy.music.SoundCloud
 import org.omarchy.music.Spectrum
@@ -310,7 +314,7 @@ private fun NowPlayingScreen(ui: Ui, lock: (() -> Unit)?) {
             val wide = maxWidth > maxHeight * 1.05f && maxWidth >= 560.dp
             val np = if (lay.np == NpKind.SPLIT && !wide) NpKind.CENTERED else lay.np
             Column(Modifier.fillMaxSize()) {
-                if (lock != null) LockTop(n, lock) else NowTop(ui, n, lay)
+                if (lock != null) LockTop(n, lock) else NowTop(ui, n, lay, this@BoxWithConstraints.maxWidth)
                 if (lay.toolsTop) ToolPill(ui, top = true)
                 if (np == NpKind.SPLIT) Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     middle(Modifier.weight(1f).fillMaxHeight(), NpKind.SPLIT)
@@ -414,12 +418,24 @@ private fun LockTop(n: Now, lock: () -> Unit) {
 
 /** ☰ (always there, 8.4.48), the queues, and the song's buttons. */
 @Composable
-private fun NowTop(ui: Ui, n: Now, lay: UiLayout = UiLayouts.current) {
+internal fun NowTop(ui: Ui, n: Now, lay: UiLayout, width: Dp, pc: Boolean = RemoteHost.supported) {
+    // The buttons as far apart as ever where there's room; on a narrow screen (a small phone, a DJ set's two buttons here
+    // too) closer together, so none is squeezed or cut off
+    val djHere = (n.t?.dj ?: 0) > 0 && Music.shownDj().on
+    val words = rememberTextMeasurer()
+    val style = T.tab.copy(fontWeight = FontWeight.Bold)
+    val told = listOfNotNull("Q", if (n.t != null) "C EQ" else null, if (n.t != null) "C" else null)
+    val side = if (n.remote) 10.dp else with(LocalDensity.current) {
+        val shown = 4 + (if (LocalBackArrow.current != null) 1 else 0) + (if (djHere) 2 else 0) + 1   // the remote, mono, Bluetooth, Cast; ☰
+        val fixed = told.sumOf { words.measure(it, style, maxLines = 1).size.width }.toDp() + 24.dp + 8.dp +
+            (if (n.t != null) 12.dp + 12.dp + 20.dp else 0.dp) + Themes.icon(24.dp) * shown
+        NowTopRules.side(width.value, fixed.value, shown).dp
+    }
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         // ☰ where the layout puts it: the left, the right (Right-handed, Zen), or on its bar instead
         val arrow = LocalBackArrow.current   // (General › Back arrow)
-        if (arrow != null) IconButton(Ico.BACK, WHITE, desc = "Back") { arrow() }
-        if (lay.headerMenu && !lay.menuRight) IconButton(Ico.MENU, WHITE) { ui.openDrawer() } else if (arrow == null) Spacer(Modifier.width(8.dp))
+        if (arrow != null) IconButton(Ico.BACK, WHITE, desc = "Back", side = side) { arrow() }
+        if (lay.headerMenu && !lay.menuRight) IconButton(Ico.MENU, WHITE, side = side) { ui.openDrawer() } else if (arrow == null) Spacer(Modifier.width(8.dp))
         val t = n.t
         // Q: your queues. (Before, the words "From the album…" stood here and opened them: beside the buttons there
         // was only room for a letter and dots, "F…", which said nothing.) As the phone's remote, the words stay: they
@@ -436,11 +452,12 @@ private fun NowTop(ui: Ui, n: Now, lay: UiLayout = UiLayouts.current) {
             Spacer(Modifier.weight(1f))
         }
         // Playing a DJ set: straight to the DJ's next set (its next category), skipping the rest of this one.
-        if (t != null && t.dj > 0 && Music.shownDj().on) {
+        if (djHere) {
             // Switch it up: a new kind of set now
-            IconButton(Ico.SPARKLE, LOOK_ACCENT, desc = "Switch it up") { Music.djSwitch() }
-            IconButton(Ico.SKIP, LOOK_ACCENT, desc = "Next DJ set") { Music.djNextSet() }
+            IconButton(Ico.SPARKLE, LOOK_ACCENT, desc = "Switch it up", side = side) { Music.djSwitch() }
+            IconButton(Ico.SKIP, LOOK_ACCENT, desc = "Next DJ set", side = side) { Music.djNextSet() }
         }
+        RemoteButton(ui, pc, side)
         // The song's own EQ (Custom EQ…): always here to set one up; red while the song's is in effect here (on this
         // output), the accent when it has one for another output. Left of Mono (on the PC, where Auto mono's button was).
         if (!n.remote && t != null) {
@@ -456,7 +473,7 @@ private fun NowTop(ui: Ui, n: Now, lay: UiLayout = UiLayouts.current) {
         if (!n.remote) {   // Mono: both sides in each ear (one earbud in); red while it's on, the cover's colour while it's off
             val auto = onPhone && AutoMono.active   // Auto mono is the phone's only
             val mono = Prefs.on(Prefs.MONO) || auto
-            IconButton(Ico.HEADPHONES, if (mono) MONO_RED else LOOK_ACCENT, desc = if (mono) "Mono on" else "Mono off") {
+            IconButton(Ico.HEADPHONES, if (mono) MONO_RED else LOOK_ACCENT, desc = if (mono) "Mono on" else "Mono off", side = side) {
                 if (auto) Music.toast("Auto mono has mono on while your earbuds are connected (Settings › Playback)")
                 else { Music.setOpt(Prefs.MONO, !mono); Music.toast(if (mono) "Stereo" else "Mono: both sides in each ear") }
             }
@@ -489,15 +506,38 @@ private fun NowTop(ui: Ui, n: Now, lay: UiLayout = UiLayouts.current) {
                 }
             }, onLongClick = { ui.openSettings("Playback") })
                 .semantics { contentDescription = if (on) "Ignoring Bluetooth devices" else "Not ignoring Bluetooth devices" }
-                .padding(10.dp), contentAlignment = Alignment.Center) {
+                .padding(horizontal = side, vertical = 10.dp), contentAlignment = Alignment.Center) {
                 Icon(Ico.BLUETOOTH_OFF, if (on) MONO_RED else SOFT, 24.dp)
             }
         }
-        if (!n.remote) IconButton(Ico.CAST, if (Music.cast != null) LOOK_ACCENT else WHITE, desc = "Cast") { ui.castPick = true }
+        if (!n.remote) IconButton(Ico.CAST, if (Music.cast != null) LOOK_ACCENT else WHITE, desc = "Cast", side = side) { ui.castPick = true }
         // (8.4.48, the owner's: "there should never be any point where the menu is not a pressable button") ☰ is always on
         // Now playing, whatever the layout: one whose menu sits on a bar it hides here had none. The gear made way for it
         // (Settings is in the menu); a layout with ☰ on the left keeps it there
-        if (!(lay.headerMenu && !lay.menuRight)) IconButton(Ico.MENU, WHITE, desc = "Menu") { ui.openDrawer() }
+        if (!(lay.headerMenu && !lay.menuRight)) IconButton(Ico.MENU, WHITE, desc = "Menu", side = side) { ui.openDrawer() }
+    }
+}
+
+/** (9.2.11, the owner's) A computer's screen and a remote: the phone's Play on at a tap (this phone plays on the PC, as its
+ *  remote), red while on; a long-press opens its settings. The PC can't play on the phone: there it's the other half of the
+ *  same thing, Phone remote (whether the phone may play here), red while on. */
+@Composable
+internal fun RemoteButton(ui: Ui, pc: Boolean = RemoteHost.supported, side: Dp = 10.dp) {
+    val on = if (pc) RemoteHost.running else Remote.active
+    val settings = { ui.openSettings("Remote & sync > Play on your other device") }
+    Box(Modifier.clip(R.pill).pressable(onClick = {
+        when {
+            pc && on -> { RemoteHost.setOn(false); Music.toast("Phone remote off: the phone can't play here, or sync with this PC, until it's on again") }
+            pc -> { RemoteHost.setOn(true)   // (it says so itself when it can't start)
+                if (RemoteHost.running) { if (RemoteHost.phones.isEmpty()) settings()
+                    Music.toast(if (RemoteHost.phones.isEmpty()) "Phone remote on: pair your phone with the code here" else "Phone remote on: your phone can play here") } }
+            !Remote.paired -> { settings(); Music.toast("Pair with the PC once here: then this button plays on it at a tap") }
+            else -> Remote.tap()
+        }
+    }, onLongClick = settings)
+        .semantics { contentDescription = if (pc) (if (on) "Phone remote on" else "Phone remote off") else if (on) "Playing on the PC" else "Play on the PC" }
+        .padding(horizontal = side, vertical = 10.dp), contentAlignment = Alignment.Center) {
+        Icon(Ico.PC_REMOTE, when { on -> MONO_RED; !pc && Remote.connecting -> LOOK_ACCENT; else -> SOFT }, Themes.icon(24.dp))
     }
 }
 

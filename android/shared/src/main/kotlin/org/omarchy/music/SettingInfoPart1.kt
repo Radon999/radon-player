@@ -94,6 +94,8 @@ Off: music plays here, as usual.
 
 On: whatever the phone was playing stops, and every button (play, pause, next, the queue, the volume) goes to Radon Player on the PC instead. Now playing, the notification and the lock screen show what the PC is playing. Songs that are only on the phone can still be played: they are sent to the PC over your network while the phone is its remote.
 
+The same switch is on Now playing: the computer and remote at the top, next to C EQ, red while on. A tap there first checks that the PC answers, so your music isn't stopped when the PC is off.
+
 It needs pairing once. On the PC, open Settings › Remote & sync and switch on Phone remote: it shows a code. On the phone, just below this row, pick the PC (the phone finds it by itself on your network, or you can type its address) and enter the code. The switch only appears once you are paired. Forget, below, undoes the pairing.
 
 Both devices must be on the same network (the same Wi-Fi, usually) with Radon Player open on the PC. If the PC can't be reached the row says so: check the PC is on, the app is running there and both are on the same network. If the PC has forgotten this phone, pair again.

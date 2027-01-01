@@ -4,6 +4,13 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 9.2.11: Play on the PC from Now playing (Android, Windows and Linux)
+
+- **Play on the PC at a tap (new):** a computer and a remote at the top of Now playing, next to C EQ. Tap it and the phone plays on the PC, as its remote; it's red while on, and another tap comes back to the phone. No more going into Settings. Hold it for its settings.
+- **Your music doesn't stop for nothing:** the button checks that the PC answers first. With the PC off, it says so and the phone plays on.
+- **On the PC:** the same button switches Phone remote, which lets the phone play there (the PC can't play on the phone).
+- **Small screens:** the buttons at the top of Now playing move closer together where there isn't room, so none is cut off.
+
 ## 9.2.10: New releases without the bell (Android, Windows and Linux)
 
 - **The bell in New releases is gone:** it only held what the app found by itself before 9.0, when it stopped looking on its own. Refresh…, Select, ★ Favorites and the tabs work as before, and what the bell held from the time you're looking at stays on the tabs.
