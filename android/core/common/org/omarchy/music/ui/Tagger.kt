@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -118,11 +119,12 @@ fun TaggerSheet(ui: Ui, tracks: List<Track>) {
             if (n == 1) Text(listOf(tracks[0].artist, tracks[0].album).filter { it.isNotEmpty() }.joinToString(" · "), style = T.sub)
             // Hear it while you choose its tags and moods (several: from the first, the others after)
             run {
-                val playing = tracks.any { it.id == Music.current()?.id }
-                Pill(if (playing && !Music.paused) "❚❚ Pause" else if (n == 1) "▶ Play it" else "▶ Play them", quiet = !playing) {
+                val on by remember(tracks) { derivedStateOf { tracks.firstOrNull { PlayingHere.isOn(it) } } }
+                val playing = on != null
+                Pill(if (playing && !pausedNow()) "❚❚ Pause" else if (n == 1) "▶ Play it" else "▶ Play them", quiet = !playing) {
                     if (playing) Music.togglePause() else Music.playFrom(tracks, 0, radio = false)
                 }
-                PreviewSeek(tracks.firstOrNull { it.id == Music.current()?.id })
+                PreviewSeek(on)
             }
             when (tab) {
                 "tags" -> TaggerTags(ui, tracks)

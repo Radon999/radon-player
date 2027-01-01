@@ -26,7 +26,6 @@ import org.omarchy.music.MoodQueue
 import org.omarchy.music.MoodRules
 import org.omarchy.music.Moods
 import org.omarchy.music.Music
-import org.omarchy.music.PlaybackCore
 import org.omarchy.music.Prefs
 
 /** Utilities › Queued mood edits: the songs you put aside to look at their moods (Queue a mood edit), and the ones the
@@ -89,16 +88,16 @@ private fun QueuedMoodRow(r: MoodQueue.Shown) {
         }
         if (t == null) { Text("Not on this device: its file is on your other one.", style = T.sub, modifier = Modifier.padding(top = 6.dp)); return@Column }
         // Listen before deciding: play it (or pause), and jump on to hear its quiet and loud parts
-        val playing = Music.current()?.id == t.id
+        val playing = playsNow(t)
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             LyricsButton(t)   // (8.4.6) its words in a window of their own
             if (!playing) Pill("▶ Listen") { Music.playList(listOf(t)) }
             else {
-                Pill(if (Music.paused) "▶ Play" else "⏸ Pause") { Music.togglePause() }
-                val len = PlaybackCore.duration
+                Pill(if (pausedNow()) "▶ Play" else "⏸ Pause") { Music.togglePause() }
+                val len = PlayingHere.length
                 if (len > 30) {
                     Pill("Middle", quiet = true) { Music.seek(len * 0.45) }
-                    Pill("+20 s", quiet = true) { Music.seek((PlaybackCore.position + 20).coerceAtMost(len - 1)) }
+                    Pill("+20 s", quiet = true) { Music.seek((PlayingHere.at + 20).coerceAtMost(len - 1)) }
                 }
                 Text("playing", style = T.sub.copy(color = C.accent))
             }

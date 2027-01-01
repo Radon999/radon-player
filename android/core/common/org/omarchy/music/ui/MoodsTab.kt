@@ -466,7 +466,7 @@ fun MoodsTab(ui: Ui) {
  *  sure), folded away until tapped. Each shows its moods: Play to hear it, tick the right ones and Save (they're then
  *  yours, exactly those), open it in the Tagger, or Looks right to leave it as it is (remembered: it isn't listed again). */
 @Composable
-private fun MoodsCheck(ui: Ui, list: List<Pair<Track, Moods.Judged>>) {
+internal fun MoodsCheck(ui: Ui, list: List<Pair<Track, Moods.Judged>>) {
     val moods = Moods
     // (8.4.4, the owner's) Let the app choose: a tick that leaves the unsure songs to the app (Check these hidden)
     val appChooses = moods.appChooses
@@ -520,8 +520,8 @@ private fun MoodsCheck(ui: Ui, list: List<Pair<Track, Moods.Judged>>) {
             }
             Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Hear it to decide: plays this song, the others of the list after it (Next goes on to the next one)
-                val playing = Music.current()?.id == t.id
-                Pill(if (playing && !Music.paused) "❚❚ Pause" else "▶ Play", quiet = !playing) {
+                val playing = playsNow(t)
+                Pill(if (playing && !pausedNow()) "❚❚ Pause" else "▶ Play", quiet = !playing) {
                     if (playing) Music.togglePause() else Music.playFrom(shown.map { it.first }, shown.indexOfFirst { it.first.id == t.id }, radio = false)
                 }
                 LyricsButton(t)

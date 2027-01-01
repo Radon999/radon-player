@@ -66,7 +66,7 @@ private fun MoodQuiz(ui: Ui, songs: List<Track>, close: () -> Unit) {
     var clipOf by remember { mutableStateOf<String?>(null) }   // the song whose clip is playing (it pauses after CLIP_SECS)
     val t = songs.getOrNull(at)
     fun next() { at++; clipOf = null }
-    fun stopClip() { if (clipOf != null && Music.current()?.id == clipOf && !Music.paused) Music.togglePause(); clipOf = null }
+    fun stopClip() { if (t != null && t.id == clipOf && PlayingHere.isOn(t) && !PlayingHere.paused) Music.togglePause(); clipOf = null }
     AlertDialog(onDismissRequest = { stopClip(); close() }, containerColor = C.light,
         title = { Text(if (t == null) "That's all" else "Mood quiz · ${at + 1} of ${songs.size}", style = T.head) },
         text = {
@@ -83,14 +83,14 @@ private fun MoodQuiz(ui: Ui, songs: List<Track>, close: () -> Unit) {
                         val from = if (t.duration > 0) t.duration * CLIP_AT else 0.0
                         Music.playList(listOf(t))
                         Music.scope.launch {
-                            delay(900); if (Music.current()?.id == t.id) Music.seek(from)
+                            delay(900); if (PlayingHere.isOn(t)) Music.seek(from)
                             delay(CLIP_SECS * 1000L)
-                            if (clipOf == t.id && Music.current()?.id == t.id && !Music.paused) { Music.togglePause(); clipOf = null }
+                            if (clipOf == t.id && PlayingHere.isOn(t) && !PlayingHere.paused) { Music.togglePause(); clipOf = null }
                         }
                     }
                     Pill("▶ Whole song", quiet = true) {
                         clipOf = null
-                        if (Music.current()?.id == t.id) { if (Music.paused) Music.togglePause() } else Music.playList(listOf(t))
+                        if (PlayingHere.isOn(t)) { if (PlayingHere.paused) Music.togglePause() } else Music.playList(listOf(t))
                     }
                     LyricsButton(t)   // (8.4.6) its words in a window of their own
                 }
