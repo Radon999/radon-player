@@ -13,7 +13,7 @@ object AwayLyrics {
     private val picked = ConcurrentHashMap<String, Lyrics.Got>()
 
     /** A phone's song, as the PC plays it ([PhoneShare]). */
-    private fun phones(t: Track) = t.id.startsWith("ph") && t.file?.startsWith("http") == true && "/song/" in t.file
+    private fun phones(t: Track) = t.id.startsWith("ph") && t.file.orEmpty().let { it.startsWith("http") && "/song/" in it }
 
     fun isAway(t: Track): Boolean = phones(t) || (Remote.active && Remote.status.let { s -> s.track?.id == t.id || s.queue.any { it.id == t.id } })
 
