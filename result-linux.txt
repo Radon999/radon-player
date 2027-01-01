@@ -1,19 +1,19 @@
-commit 0c7686d1767ab940b7b12a126bbf51459bc82844 · run 53103501256 · Fri Jan  1 07:15:50 UTC 2027
+commit 0ba999e12f60b5058cc735e49803b9c9566afe99 · run 53107956197 · Fri Jan  1 07:59:03 UTC 2027
 SHARED TESTS: 348 suites, 1714 tests, 0 failed
 APP TESTS: 20 suites, 62 tests, 0 failed
 PC TESTS (the app's logic, started without a window): 98 suites, 384 tests, 0 failed
 YOUTUBE: streams: AAC 128 kbps m4a, Opus 160 kbps webm
 YOUTUBE: m4a, the whole file at once (as before): 200, 3449447 bytes
-YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.235 s
+YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.137 s
 YOUTUBE: webm, the whole file at once (as before): 200, 3433755 bytes
-YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.24 s
-YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, We're Looking for the Whales · a-ha · 224.0, I've Been Losing You · a-ha · 265.0], videos 20 [Take On Me · a-ha · 244.0, A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0, A-ha - Take On Me (Countdown 1985) · ClassicVideos80s · 214.0]
-YOUTUBE: search “jawed Me at the zoo”: songs 20 [Me at the Zoo (Live) · Jawed Karim · 154.0, Follow Me - Faith · Sunday Service Choir · 422.0, Narayan Mil Jayega · Jubin Nautiyal · 281.0], videos 20 [Me at the zoo part 2 · jawed · 213.0, Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0, My First video!!!!:) · Zendaya · 35.0]
-YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 1.181 s
+YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.137 s
+YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, Everybody Wants To Rule The World · Tears For Fears · 252.0, Take on Me · Melodi Tunes · 448.0], videos 20 [Take On Me · a-ha · 244.0, A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0, a-ha - Take on me (subtitulado español) 60 FPS · Ematon17 · 222.0]
+YOUTUBE: search “jawed Me at the zoo”: songs 20 [Me at the Zoo (Live) · Jawed Karim · 154.0, Follow Me - Faith · Sunday Service Choir · 422.0, Narayan Mil Jayega · Jubin Nautiyal · 281.0], videos 20 [Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0, Me at the zoo part 2 · jawed · 213.0, My First video!!!!:) · Zendaya · 35.0]
+YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 0.928 s
 YOUTUBE: “Take On Me”: org.omarchy.music.YouTubeAudio$TurnedAway: YouTube is turning this connection away for now. Try again later
 YOUTUBE: “Me at the zoo”: org.omarchy.music.NoLosslessMatch: not on YouTube Music
 PC TESTS SKIPPED: 
-THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.0 s of speech in 1.4 s (with loading the voice); then 4.9 s of speech in 1.2 s (4.0x real time)
+THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.3 s of speech in 1.6 s (with loading the voice); then 5.4 s of speech in 1.3 s (4.1x real time)
 PC COMPILES: yes
 LINUX PACKAGE: radon-player_9.2.11_amd64.deb, 100M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
@@ -65,5 +65,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 11m 23s
+BUILD SUCCESSFUL in 11m 56s
 61 actionable tasks: 61 executed

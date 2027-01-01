@@ -49,7 +49,7 @@ radon-player: song covers: genius: org.omarchy.music.HttpError: HTTP 403 from ht
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content
 --- its Problems
-1 Jan 2027, 07:14:17 · 9.2.11 · shown as paused while the player played (put right for the picture)
+1 Jan 2027, 07:57:26 · 9.2.11 · shown as paused while the player played (put right for the picture)
 java.lang.Exception: shown as paused while the player played (put right for the picture)
 	at org.omarchy.music.Crashes.note(Crashes.kt:77)
 	at org.omarchy.music.Instance.showIn(Instance.kt:327)
@@ -75,7 +75,7 @@ java.lang.Exception: shown as paused while the player played (put right for the 
 	at java.desktop/java.awt.EventDispatchThread.run(Unknown Source)
 
 
-1 Jan 2027, 07:10:53 · 9.2.11 · shown as paused while the player played (put right for the picture)
+1 Jan 2027, 07:54:03 · 9.2.11 · shown as paused while the player played (put right for the picture)
 java.lang.Exception: shown as paused while the player played (put right for the picture)
 	at org.omarchy.music.Crashes.note(Crashes.kt:77)
 	at org.omarchy.music.Instance.showIn(Instance.kt:327)
@@ -102,4 +102,4 @@ java.lang.Exception: shown as paused while the player played (put right for the 
 
 
 LINUX START: faults in its Problems: 0
---- the files it made: 90
+--- the files it made: 78
