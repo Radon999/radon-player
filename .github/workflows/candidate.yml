@@ -17,7 +17,7 @@ jobs:
         with: { path: "~/.gradle/caches/modules-2", key: "try-gradle" }
       - working-directory: android
         run: |
-          chmod +x gradlew; T=":desktop:test --tests *NewReleasesListTest --tests *ReleaseLookupTest --tests *SearchThenSortTest --tests *SearchTest"; [ "$GITHUB_JOB" = phone ] && T=":app:assembleDebugUnitTest"
+          chmod +x gradlew; T=":desktop:test --tests *RemoteButtonTest --tests *NewReleasesListTest"; [ "$GITHUB_JOB" = phone ] && T=":app:assembleDebugUnitTest"
           timeout 480 ./gradlew --no-daemon $T > b.log 2>&1 && r=0 || r=1
           grep -E "^(e|w): |What went wrong|BUILD" -A1 b.log | grep -E "^(e|w): |went wrong|BUILD|^Execution|^>" | sed 's#file:///home/runner/work/radon-player/radon-player/android/##' | sort -u | sed 's/^/COMPILE /'
           grep -E "FAILED|Error|Test.kt|tests completed" b.log | head -40 | sed 's/^/TEST /'; python3 - <<'Q'
@@ -26,7 +26,7 @@ jobs:
               r=E.parse(p).getroot(); print('TEST',r.get('name'),r.get('tests'),'failed',r.get('failures'),r.get('errors'))
               for f in r.iter('failure'): print('TEST',(f.get('message') or '')[:400])
           Q
-          sudo apt-get install -y imagemagick >/dev/null 2>&1; for f in desktop/build/shown-releases*.png; do [ -f $f ] && { convert $f -resize 50% -quality 70 o.jpg 2>/dev/null || python3 -c "import sys"; echo "PIC $(basename $f) $(base64 -w0 o.jpg)"; }; done
+          sudo apt-get install -y imagemagick >/dev/null 2>&1; for f in desktop/build/shown-remote*.png; do [ -f $f ] && { convert $f -quality 70 o.jpg 2>/dev/null || python3 -c "import sys"; echo "PIC $(basename $f) $(base64 -w0 o.jpg)"; }; done
           exit $r
       - if: always()
         uses: actions/upload-artifact@v4
@@ -68,6 +68,5 @@ jobs:
           bash $PG/bin/proguard.sh @pg.pro > pg.log 2>&1 || tail -20 pg.log; grep -c library pg.pro; grep "find superclass\|find referenced class" pg.log | sed 's/.*class or interface\|.*referenced class//' | sort | uniq -c | sort -rn | head -40
           wc -l usage.txt; gzip -9 -c usage.txt | base64 -w 180 | sed 's/^/USAGE /'
   phone:
-    if: false
     runs-on: ubuntu-latest
     steps: *s
