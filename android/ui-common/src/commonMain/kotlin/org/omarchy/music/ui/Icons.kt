@@ -25,7 +25,7 @@ enum class Ico { PLAY, PAUSE, NEXT, PREV, SHUFFLE, REPEAT, REPEAT_ONE, HEART, HE
     QUEUE, MORE, BACK, DOWN, UP, SEARCH, MENU, NOTE, PERSON, CLOCK, CHART, MOOD, SKIP, COPY, DISC, PLAYLIST, SPARKLE, LIBRARY,
     FOLDER, CHECK, CLOSE, PLUS, DOWNLOAD, CLOUD, ART, SETTINGS, EDIT, SELECT, SHARE, TRASH, GENRE, HEADPHONES, CAR, BLUETOOTH,
     SPEAKER, INFINITY, GRIP, PIN, COMPASS, GRID, GRID_SMALL, GRID_LARGE, GRID_HUGE, LIST, FOLDER_OPEN, CAST, VOLUME_ALERT, MIC,
-    BLUETOOTH_OFF, PALETTE, REFRESH, BELL, FULLSCREEN, CUT }
+    BLUETOOTH_OFF, PALETTE, REFRESH, BELL, FULLSCREEN, CUT, PC_REMOTE }
 
 @Composable
 fun Icon(ico: Ico, color: Color = C.fg, size: Dp = 24.dp, modifier: Modifier = Modifier) {
@@ -200,6 +200,13 @@ fun DrawScope.drawIco(ico: Ico, color: Color) {
             dot(3.6f, 18.4f, 1.4f)
         }
         Ico.BLUETOOTH -> line(7f, 7.5f, 17f, 16.5f, 12f, 21f, 12f, 3f, 17f, 7.5f, 7f, 16.5f)
+        Ico.PC_REMOTE -> {   // a computer's screen on its stand, and a remote control standing beside it: playing on the PC from here
+            val thin = Stroke(width = 1.7f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            drawRoundRect(color, p(1.2f, 4.6f), Size(13.2f * u, 9.8f * u), CornerRadius(1.6f * u), style = thin)
+            drawLine(color, p(7.8f, 14.6f), p(7.8f, 18.4f), 1.7f * u); drawLine(color, p(4.6f, 18.9f), p(11f, 18.9f), 1.7f * u, StrokeCap.Round)
+            drawRoundRect(color, p(17.4f, 4.6f), Size(5.4f * u, 15.2f * u), CornerRadius(2f * u), style = thin)
+            dot(20.1f, 8.4f, 1.2f); dot(20.1f, 12.3f, 0.85f); dot(20.1f, 15.6f, 0.85f)
+        }
         Ico.BLUETOOTH_OFF -> {   // the Bluetooth sign, a little to the left, and an X by its top right: Bluetooth devices ignored
             line(3.5f, 7.5f, 13.5f, 16.5f, 8.5f, 21f, 8.5f, 3f, 13.5f, 7.5f, 3.5f, 16.5f)
             line(16f, 3.5f, 21f, 8.5f); line(21f, 3.5f, 16f, 8.5f)

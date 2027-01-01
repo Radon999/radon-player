@@ -359,6 +359,8 @@ Turn it on and a six-digit pairing code appears. On the phone, go to Settings â€
 
 Once paired, switching on Play on in the phone app makes the music play here: the phone can play, queue and skip songs, set the volume, run the DJ and see what is playing. Songs stored only on the phone are streamed to this PC over your network.
 
+The same switch is on Now playing: the computer and remote at the top, next to C EQ, red while on.
+
 Pairing is also what makes Sync possible, and the Sync settings only show on this PC while Phone remote is on and a phone is paired. Nothing syncs by pairing alone.
 
 Safety: a code pairs one phone, then a new code is made. After five wrong guesses the code changes and pairing rests for a minute. Paired phones are listed underneath; Forget unpairs one. Both devices have to be able to reach each other: the same home network, or a private network such as Tailscale."""),

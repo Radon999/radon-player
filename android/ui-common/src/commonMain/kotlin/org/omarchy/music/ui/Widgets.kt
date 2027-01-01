@@ -117,8 +117,8 @@ fun Pill(text: String, quiet: Boolean = false, onClick: () -> Unit) {
 
 /** A round icon button. */
 @Composable
-fun IconButton(ico: Ico, color: Color = C.fg, size: Dp = 24.dp, pad: Dp = 10.dp, desc: String = DESC[ico] ?: "", onClick: () -> Unit) {
-    Box(Modifier.clip(R.pill).clickable(onClick = onClick).semantics { contentDescription = desc }.padding(pad),
+fun IconButton(ico: Ico, color: Color = C.fg, size: Dp = 24.dp, pad: Dp = 10.dp, desc: String = DESC[ico] ?: "", side: Dp = pad, onClick: () -> Unit) {
+    Box(Modifier.clip(R.pill).clickable(onClick = onClick).semantics { contentDescription = desc }.padding(horizontal = side, vertical = pad),
         contentAlignment = Alignment.Center) { Icon(ico, color, Themes.icon(size)) }   // Playful's are bigger
 }
 
