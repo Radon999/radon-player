@@ -10,13 +10,17 @@ import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import java.io.File
@@ -57,8 +61,14 @@ class MoodsGetBetterTest {
                 onNode(hasText("Right already: Happy, Groovy", substring = true)).assertExists()
                 assertEquals(0, onAllNodesWithText("Glass Harbour", substring = true).fetchSemanticsNodes().size)
                 onNodeWithText("Latest test results").performClick(); waitForIdle()
-                for (r in MoodTestRules.LATEST.rows + MoodTestRules.LATEST.all) onNode(hasText(r.mood) and hasText("${r.now}%") and hasText(MoodTestRules.was(r))).assertExists()
+                onNode(hasText("tested only on mood examples: 1,194 songs", substring = true)).assertExists()
                 shot("results")
+                val list = onAllNodes(hasScrollToNodeAction()).onLast()
+                for (m in MoodTestRules.latest.moods) { list.performScrollToNode(hasText(MoodTestRules.line(m)))
+                    onNode(hasText(m.mood) and hasText("${MoodTestRules.whole(m.now.score)}%") and hasText(MoodTestRules.line(m))).assertExists()
+                    if (m.mood == "Calm") shot("results-moods") }
+                list.performScrollToNode(hasText("None right · 42")); onNodeWithText("None right · 42").performClick(); waitForIdle()
+                list.performScrollToNode(hasText("The scan said", substring = true)); list.performTouchInput { swipeUp() }; shot("results-songs")
             }
         } finally { Prefs.setText(MoodExampleRules.PREF, had) }
     }

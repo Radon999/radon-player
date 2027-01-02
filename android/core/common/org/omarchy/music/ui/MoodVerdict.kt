@@ -37,7 +37,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -177,47 +176,97 @@ internal fun MoodsGetBetterRow(text: String) {
         dismissButton = { TextButton({ creator = true }) { Text("For the creator…", color = C.muted) } },
         confirmButton = { TextButton({ asked = false }) { Text("Close", color = C.accent) } })
     if (creator) CreatorMoveDialog(yours.size) { creator = false }
-    if (results) TestResultsDialog(MoodTestRules.LATEST) { results = false }
+    if (results) TestResultsDialog(MoodTestRules.latest) { results = false }
 }
 
-/** (9.2.14, the owner's) Latest test results: how right the scan is on every mood, the best first, and where each was
- *  before it learnt from the mood examples. */
+/** (9.2.14, the owner's) Latest test results: how the scan was tested (on the examples only, their moods kept from it), how
+ *  right it is on every mood and where it was before it learnt from them, and every song of the test with what it said. */
 @Composable
-private fun TestResultsDialog(t: MoodTestRules.Test, close: () -> Unit) {
+private fun TestResultsDialog(t: MoodTestRules.Results, close: () -> Unit) {
+    var show by remember { mutableStateOf("all") }
+    val shown = remember(show) { when (show) { "right" -> t.songs.filter { it.allRight }; "none" -> t.songs.filter { it.noneRight }
+        "some" -> t.songs.filter { !it.allRight && !it.noneRight }; else -> t.songs } }
     AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text("Latest test results", style = T.head) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("How right the app's mood scan is by itself, tested on %,d songs whose moods were set by hand. It wasn't told any answer of the songs it was tested on. ".format(t.songs) +
-                    "(${t.day})", style = T.body)
-                Text("The line on each bar is where the scan was before it learnt from the mood examples.", style = T.sub)
-                TestBar(t.all, T.title)
-                for (r in t.best) TestBar(r, T.body)
-                TestBar(t.exact, T.body)
-                Text("A mood's score goes down for the songs it missed and for the ones it was wrongly given to. With the third of the songs the scan is " +
-                    "least sure of set right by hand (Check these puts those first), all ten moods come to ${t.asked}%. The scan is tested again when it " +
-                    "has learnt from more examples, and the new results come with an update.", style = T.sub)
+            LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item {
+                    Text(("${MoodTestRules.DAY}. The mood scan was tested only on mood examples: %,d songs from the Base app mood examples, whose right moods " +
+                        "are known because they were set by hand. No other songs were used.").format(t.songs.size), style = T.body)
+                }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("How the test worked", style = T.title)
+                        for (l in HOW_TESTED) Text(l, style = T.sub)
+                    }
+                }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("How right it was on each mood", style = T.title)
+                        Text("The line on each bar is where the scan was on the same songs before it learnt from the examples.", style = T.sub)
+                        TestBar("All ten moods", MoodTestRules.whole(t.scoreBefore), MoodTestRules.whole(t.score), "The average of the ten below.")
+                    }
+                }
+                items(t.moods, key = { it.mood }) { TestBar(it.mood, MoodTestRules.whole(it.before.score), MoodTestRules.whole(it.now.score), MoodTestRules.line(it)) }
+                item {
+                    Text("A mood's percentage counts both ways of being wrong: the songs it missed, and the songs it gave the mood to that don't have it. " +
+                        "With the third of the songs the scan was least sure of set right by hand (Check these puts those first), all ten come to ${MoodTestRules.ASKED}%.", style = T.sub)
+                }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Which songs it got right", style = T.title)
+                        TestBar("Every mood right", MoodExampleRules.percentOf(t.exactBefore, t.songs.size), MoodExampleRules.percentOf(t.exact, t.songs.size),
+                            "%,d of the %,d songs. %,d more had some of their moods right, and %,d had none.".format(t.exact, t.songs.size, t.some, t.none))
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Chip("All", show == "all") { show = "all" }
+                            Chip("All right · %,d".format(t.exact), show == "right") { show = "right" }
+                            Chip("Some right · %,d".format(t.some), show == "some") { show = "some" }
+                            Chip("None right · %,d".format(t.none), show == "none") { show = "none" }
+                        }
+                    }
+                }
+                items(shown) { ExampleRow(it.allRight, it.title, it.artist, it.album, MoodTestRules.line(it)) }
             }
         },
         confirmButton = { TextButton(close) { Text("Close", color = C.accent) } })
 }
 
-/** One line of the test: its name, its score now and before, and the bar, with a line where it was before. */
+private val HOW_TESTED = listOf(
+    "1. The right moods were taken away. The songs were put in ${MoodTestRules.GROUPS} groups, and each group was judged by a copy of the scan that had learnt " +
+        "only from the other groups. It was never told the moods of the songs it was tested on, so each one was like a new song to it.",
+    "2. It judged each song the way it judges yours: by the sound of the whole song, what its words are about, its genre and its artist's tags.",
+    "3. What it said was compared with the right moods. That shows how good it is at songs it has no example for, and whether the examples make it better.",
+    "The scan in the app has since learnt from all of these songs. It's tested again when there are many more examples, and the new results come with an update.")
+
+/** One line of the test: a name, its score now and before, the bar with a line where it was before, and the counts. */
 @Composable
-private fun TestBar(r: MoodTestRules.Row, style: TextStyle) {
+private fun TestBar(name: String, before: Int, now: Int, counts: String) {
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(r.mood, style = style, modifier = Modifier.weight(1f))
-            Text(MoodTestRules.was(r), style = T.sub)
-            Text("${r.now}%", style = T.title)
+            Text(name, style = T.title, modifier = Modifier.weight(1f))
+            Text(MoodTestRules.was(before, now), style = T.sub)
+            Text("$now%", style = T.title)
         }
         val fg = C.fg; val track = C.muted.copy(alpha = 0.35f)
         Canvas(Modifier.fillMaxWidth().height(12.dp)) {
             val h = 8.dp.toPx(); val top = (size.height - h) / 2; val round = CornerRadius(4.dp.toPx())
             drawRoundRect(track, Offset(0f, top), Size(size.width, h), round)
-            drawRoundRect(MOOD_RIGHT_GREEN, Offset(0f, top), Size(size.width * r.now / 100f, h), round)
+            drawRoundRect(MOOD_RIGHT_GREEN, Offset(0f, top), Size(size.width * now / 100f, h), round)
             val w = 2.dp.toPx()
-            drawRect(fg, Offset(size.width * r.before / 100f - w / 2, 0f), Size(w, size.height))
+            drawRect(fg, Offset(size.width * before / 100f - w / 2, 0f), Size(w, size.height))
+        }
+        Text(counts, style = T.sub)
+    }
+}
+
+/** A song with the mood face (the green tick: it was right), and what was said of it. */
+@Composable
+private fun ExampleRow(right: Boolean, title: String, artist: String, album: String, says: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        MoodFace(right, 16.dp, Modifier.padding(top = 2.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title + (if (artist.isNotBlank()) " by $artist" else "") + (if (album.isNotBlank()) " · on “$album”" else ""), style = T.body)
+            Text(says, style = T.sub)
         }
     }
 }
@@ -246,13 +295,8 @@ private fun ExampleScore(list: List<MoodExampleRules.Example>, modifier: Modifie
         if (shown.isEmpty()) Text("None.", style = T.sub)
         else key(show) { LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 300.dp)) {
             items(shown, key = { it.key.toString() + it.at }) { e ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MoodFace(e.right, 16.dp, Modifier.padding(top = 2.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(e.title + (if (e.artist.isNotBlank()) " by " + e.artist else "") + (if (e.album.isNotBlank()) " · on “${e.album}”" else ""), style = T.body)
-                        Text(MoodExampleRules.verdictLine(e) + (if (e.words.isNotBlank()) ". Words: " + e.words.trim().take(MoodExampleRules.WORDS_MAX) else ""), style = T.sub)
-                    }
-                }
+                ExampleRow(e.right, e.title, e.artist, e.album, MoodExampleRules.verdictLine(e) +
+                    (if (e.words.isNotBlank()) ". Words: " + e.words.trim().take(MoodExampleRules.WORDS_MAX) else ""))
             }
         } }
     }

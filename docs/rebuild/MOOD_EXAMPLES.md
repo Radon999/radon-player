@@ -366,8 +366,10 @@ The owner makes an example for every song first, and waits with any test of the 
    `MoodVerdict.kt`) already shows how much the app had right before each song was marked. Once 3 is done, put its result beside that
    ratio, before and after: the same songs in both, counted the same way (`MoodExampleRules.score`: right only when every mood is),
    the after from the copies that weren't taught the song. The numbers go in with a release (everyone sees them), with the day of the test.
-   **Latest test results** (9.2.14, the owner's), in the same ⓘ, shows every mood's score and the one before it: put the new test's
-   numbers in `MoodTestRules.LATEST` after every test of a scan that goes into the app (never a trial's that isn't in it).
+   **Latest test results** (9.2.14, the owner's), in the same ⓘ, shows every mood's score and the one before it: after every test
+   of a scan that goes into the app (never a trial's that isn't in it), put its songs in `shared/src/main/resources/mood-test.tsv` (title, artist,
+   album, right moods, what the scan said, what the scan before said of it; only songs among the base app's examples, which are public already)
+   and its day and the two other numbers in `MoodTestRules`; every percentage is worked out from the songs.
 
 Still no reminders about making examples.
 
