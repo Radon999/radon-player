@@ -1,0 +1,5 @@
+v9.2.13
+Radon Player 9.2.13: How much the app already had right
+
+- **How the moods get better shows a ratio (new):** its ⓘ (the Moods tab) now says how many of the base app's mood examples, and of yours, the app already had right by itself before they were marked, with a bar. Under it, All, Right already and Changed list the songs; a changed one shows what the app had said and what it was changed to.
+- **A song you changed never counts as the app's:** marking it Mood is right later used to note it as one the app had right by itself. What the app first said is kept now.
