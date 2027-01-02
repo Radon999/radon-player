@@ -1,0 +1,6 @@
+v9.2.14
+Radon Player 9.2.14: The mood scan's latest test results
+
+- **Latest test results (new):** a button in the ⓘ of How the moods get better (the Moods tab). It shows how right the mood scan is on every mood, next to where it was before it learnt from the mood examples. All ten moods together: 76% (70% before). Most improved: Bittersweet, 62% (33% before), and Groovy, 69% (48%).
+- **How it was tested:** only on mood examples, 1,194 songs of them, with their moods kept from the scan, so each was like a new song to it. The window explains it step by step, and each mood says how many of its songs were found and how often the scan was right when it said that mood.
+- **Which songs it got right:** every song of the test is listed there, with what the scan said and its right moods: All right, Some right or None right. Each new test's results will come with an update.
