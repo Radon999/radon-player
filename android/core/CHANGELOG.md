@@ -2,11 +2,17 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 9.2.13: How much the app already had right (Android, Windows and Linux)
+
+- **How the moods get better shows a ratio (new):** its ⓘ (the Moods tab) now says how many of the base app's mood examples, and of yours, the app already had right by itself before they were marked, with a bar. Under it, All, Right already and Changed list the songs; a changed one shows what the app had said and what it was changed to.
+- **A song you changed never counts as the app's:** marking it Mood is right later used to note it as one the app had right by itself. What the app first said is kept now.
+
 ## 9.2.12: Synced lyrics on both devices, and the seek bar in Check these (Android, Windows and Linux)
 
 - **The seek bar in Check these shows every time:** it's under the song that's playing, as in Mood is right, and the song's button says Pause. It was missing when the phone was playing on the PC (Play on), or when a different copy of the song was the one playing.
 - **The same in the other lists with a Play button:** Mood is right / wrong, the Mood quiz, the Lyrics… window, the queued edits and the Tagger show what plays on the PC too, and skip through it there.
 - **Synced lyrics while one device plays for the other (new):** with the phone playing on the PC, the lyrics on either device now follow the song, line by line, as they do when it plays by itself: in the Lyrics tab, the Lyrics widgets and the lyrics card. Each asks the device that has the song for its lyrics; before, it only had what the lyrics sites knew, often with no timing. Both devices need this version.
+- **Discord: the artist once:** the top line is now the song, your plays and where it was queued from, with "DJ" or "On repeat" in front as before. The artist is no longer in it, since Discord shows them on the line right under it.
 
 ## 9.2.11: Play on the PC from Now playing (Android, Windows and Linux)
 

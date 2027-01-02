@@ -362,6 +362,10 @@ The owner makes an example for every song first, and waits with any test of the 
    taught on nine tenths), or the score flatters the scan. The build says the cost first.
 3. **The owner sends the test build's moods; compare them with the examples in the real app:** each mood, exact / close / wrong, and the
    songs it got wrong.
+4. **Show everyone how much better it got** (the owner's, 2 Jan 2027): the ⓘ of How the moods get better (`ExampleScore` in
+   `MoodVerdict.kt`) already shows how much the app had right before each song was marked. Once 3 is done, put its result beside that
+   ratio, before and after: the same songs in both, counted the same way (`MoodExampleRules.score`: right only when every mood is),
+   the after from the copies that weren't taught the song. The numbers go in with a release (everyone sees them), with the day of the test.
 
 Still no reminders about making examples.
 
