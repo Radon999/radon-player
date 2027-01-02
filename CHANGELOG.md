@@ -4,6 +4,11 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 9.2.13: How much the app already had right (Android, Windows and Linux)
+
+- **How the moods get better shows a ratio (new):** its ⓘ (the Moods tab) now says how many of the base app's mood examples, and of yours, the app already had right by itself before they were marked, with a bar. Under it, All, Right already and Changed list the songs; a changed one shows what the app had said and what it was changed to.
+- **A song you changed never counts as the app's:** marking it Mood is right later used to note it as one the app had right by itself. What the app first said is kept now.
+
 ## 9.2.12: Synced lyrics on both devices, and the seek bar in Check these (Android, Windows and Linux)
 
 - **The seek bar in Check these shows every time:** it's under the song that's playing, as in Mood is right, and the song's button says Pause. It was missing when the phone was playing on the PC (Play on), or when a different copy of the song was the one playing.

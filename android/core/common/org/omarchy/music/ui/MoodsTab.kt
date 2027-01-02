@@ -691,7 +691,9 @@ internal const val MOODS_GET_BETTER = "Every once in a while, the creator of the
     "of taste, so it will never be 100% correct. But the creator is working to make the moods as good as possible, and they get better with every update.\n\n" +
     "Below: Base app mood examples are the ones that come with the app, for everyone; Your mood examples are the ones you put in " +
     "yourself (synced to your other device and kept in backups). When the creator's own examples are put in the app, they move from " +
-    "Your mood examples to Base app mood examples by themselves."
+    "Your mood examples to Base app mood examples by themselves.\n\n" +
+    "Each list shows how much the app already had right by itself: a song counts as right only when every one of its moods was, as it stood " +
+    "when the song was marked. The scan has changed since many of them were, so it isn't a score of today's scan."
 
 /** How many songs Check these shows at a time. */
 private const val CHECK_SHOWN = 25

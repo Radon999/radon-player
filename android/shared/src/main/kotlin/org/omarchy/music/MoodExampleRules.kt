@@ -161,6 +161,47 @@ object MoodExampleRules {
     /** "%d right, %d wrong". */
     fun counts(list: List<Example>): Pair<Int, Int> = list.count { it.right } to list.count { !it.right }
 
+    // ---- (9.2.13, the owner's) how much of it the app had right by itself, before the examples ----
+
+    /** What the app said of the songs before each was marked. right: every mood was; partly: changed, though some of its
+     *  moods were; given and kept: the moods it gave, and how many of those were right. */
+    data class Score(val all: Int, val right: Int, val partly: Int, val given: Int, val kept: Int) {
+        val changed get() = all - right
+        val percent get() = percentOf(right, all)
+        val moodPercent get() = percentOf(kept, given)
+    }
+
+    /** Rounded, but 100 only when it's all of them and 0 only when it's none. */
+    fun percentOf(n: Int, all: Int): Int = when {
+        all <= 0 || n <= 0 -> 0
+        n >= all -> 100
+        else -> Math.round(n * 100.0 / all).toInt().coerceIn(1, 99)
+    }
+
+    fun score(l: List<Example>): Score {
+        var partly = 0; var given = 0; var kept = 0
+        for (e in l) {
+            val had = MoodRules.canonAll(e.had); val ok = if (e.right) had.size else MoodRules.canonAll(e.should).count { it in had }
+            given += had.size; kept += ok
+            if (!e.right && ok > 0) partly++
+        }
+        return Score(l.size, l.count { it.right }, partly, given, kept)
+    }
+
+    /** An example as the window says it: what the app said, and what it was changed to. */
+    fun verdictLine(e: Example): String = when {
+        e.right -> "Right already: " + e.had.joinToString(", ").ifEmpty { "no moods" }
+        else -> "The app said " + e.had.joinToString(", ").ifEmpty { "nothing" } + " → " +
+            (if (e.should.isEmpty()) "marked wrong" else "changed to " + e.should.joinToString(", "))
+    }
+
+    /** A song marked while it has [now] as its moods, [should] being what it's to have. One you changed before has your
+     *  moods, not the app's, so what the app first said is kept: marking it right later never counts as the app's own. */
+    fun marked(t: Track, before: Example?, now: List<String>, should: List<String>, at: Long): Example {
+        val had = before?.takeIf { !it.right && it.should.isNotEmpty() && it.should.toSet() == now.toSet() }?.had ?: now
+        return if (had.toSet() == should.toSet()) of(t, had, true, at = at) else of(t, had, false, should, at)
+    }
+
     /** The examples file on the published branch: fetched now and then, so new ones reach everyone without an update. */
     const val LIVE_URL = "https://raw.githubusercontent.com/Radon999/radon-player/radon-player/docs/mood-examples.tsv"
 

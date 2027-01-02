@@ -279,7 +279,7 @@ fun MoodFace(right: Boolean, size: Dp, modifier: Modifier = Modifier) {
             .background(MOOD_RIGHT_GREEN)) { Icon(Ico.CHECK, Color.White, size * 0.6f) }
     }
 }
-private val MOOD_RIGHT_GREEN = Color(0xFF2EAD4B)
+internal val MOOD_RIGHT_GREEN = Color(0xFF2EAD4B)
 
 /** items sorted by work, given what the sort needs; sorts that look something up (plays, year…) are worked out away from the
  *  screen (the list stays as it was until they're ready). */

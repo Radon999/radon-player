@@ -115,8 +115,10 @@ object MoodExamples {
     /** Mark songs' moods right: each keeps the moods it has (the app's), is kept as an example, and leaves Check these. */
     fun markRight(tracks: List<Track>) {
         val now = System.currentTimeMillis()
+        val before = ownLookup()
         val list = tracks.filter { it.title.isNotBlank() }.map { t ->
-            MoodExampleRules.of(t, runCatching { Moods.all(t) }.getOrDefault(emptyList()), true, at = now)
+            val had = runCatching { Moods.all(t) }.getOrDefault(emptyList())
+            MoodExampleRules.marked(t, before.find(t), had, had, now)
         }
         if (list.isEmpty()) return
         Prefs.setText(MoodExampleRules.PREF, MoodExampleRules.add(Prefs.text(MoodExampleRules.PREF), list))
@@ -135,8 +137,9 @@ object MoodExamples {
             else Triple(t, had, MoodRules.ALL.filter { it in moods })
         }
         if (changed.isEmpty()) { Music.toast("Nothing changed: tick the moods each song should have"); return }
+        val before = ownLookup()
         Prefs.setText(MoodExampleRules.PREF, MoodExampleRules.add(Prefs.text(MoodExampleRules.PREF),
-            changed.map { (t, had, now2) -> MoodExampleRules.of(t, had, false, now2, now) }))
+            changed.map { (t, had, should2) -> MoodExampleRules.marked(t, before.find(t), had, should2, now) }))
         // The songs given the same moods are set together (one save, one learning pass each)
         changed.groupBy { it.third }.forEach { (moods, songs) -> Moods.pick(songs.map { it.first }, moods) }
         Moods.looksRightAll(changed.map { it.first })

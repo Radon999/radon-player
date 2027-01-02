@@ -1,30 +1,37 @@
 package org.omarchy.music.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -128,7 +135,8 @@ fun MoodVerdictSheet(ui: Ui, tracks: List<Track>, right: Boolean) {
 }
 
 /** (8.4.4, the owner's) "How the moods get better", red, with its ⓘ (the Moods tab): the text, how many mood examples
- *  the base app has and how many are yours, and the two lists: Base app mood examples, Your mood examples. */
+ *  the base app has and how many are yours, and the two lists: Base app mood examples, Your mood examples, each with
+ *  how much of it the app had right already ([ExampleScore]). */
 @Composable
 internal fun MoodsGetBetterRow(text: String) {
     var asked by remember { mutableStateOf(false) }
@@ -147,22 +155,55 @@ internal fun MoodsGetBetterRow(text: String) {
         title = { Text(name, style = T.head) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) { Text(text, style = T.body) }
-                Text("Base app mood examples: %,d · Your mood examples: %,d".format(base.size, yours.size), style = T.title)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Chip("Base app mood examples", tab == "base") { tab = "base" }
-                    Chip("Your mood examples", tab == "yours") { tab = "yours" }
+                Column(Modifier.heightIn(max = 120.dp).verticalScroll(rememberScrollState())) { Text(text, style = T.body) }
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Chip("Base app mood examples · %,d".format(base.size), tab == "base") { tab = "base" }
+                    Chip("Your mood examples · %,d".format(yours.size), tab == "yours") { tab = "yours" }
                 }
                 val list = if (tab == "base") base else yours
                 if (list.isEmpty()) Text(if (tab == "base") "None yet." else "None yet: select songs › Mood is right, or Mood is wrong…", style = T.sub)
-                else LazyColumn(Modifier.heightIn(max = 260.dp)) {
-                    items(list, key = { it.key.toString() + it.at }) { e -> Text(MoodExampleRules.aiLine(e).removePrefix("- ") + (if (e.album.isNotBlank()) " · on “${e.album}”" else ""), style = T.sub, modifier = Modifier.padding(vertical = 2.dp)) }
-                }
+                else ExampleScore(list, Modifier.weight(1f, fill = false))
             }
         },
         dismissButton = { TextButton({ creator = true }) { Text("For the creator…", color = C.muted) } },
         confirmButton = { TextButton({ asked = false }) { Text("Close", color = C.accent) } })
     if (creator) CreatorMoveDialog(yours.size) { creator = false }
+}
+
+/** (9.2.13, the owner's) How many of these examples the app had right by itself before they were marked, as a ratio and a
+ *  bar, and the songs: all of them, the ones right already (the face with the green tick) or the ones that were changed,
+ *  each with what the app had said. */
+@Composable
+private fun ExampleScore(list: List<MoodExampleRules.Example>, modifier: Modifier) {
+    val s = remember(list) { MoodExampleRules.score(list) }
+    var show by remember { mutableStateOf("all") }
+    val shown = remember(list, show) { when (show) { "right" -> list.filter { it.right }; "changed" -> list.filter { !it.right }; else -> list } }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("The app already had %,d of %,d right: %d%%".format(s.right, s.all, s.percent), style = T.title)
+        Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(C.muted.copy(alpha = 0.35f))) {
+            if (s.right > 0) Box(Modifier.weight(s.right.toFloat()).fillMaxHeight().background(MOOD_RIGHT_GREEN))
+            if (s.changed > 0) Box(Modifier.weight(s.changed.toFloat()))
+        }
+        Text("%,d had something wrong and were changed".format(s.changed) + (if (s.partly > 0) ", %,d of them with some moods right".format(s.partly) else "") +
+            (if (s.given > 0) ". Of every mood it gave, %d%% were right.".format(s.moodPercent) else "."), style = T.sub)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Chip("All", show == "all") { show = "all" }
+            Chip("Right already · %,d".format(s.right), show == "right") { show = "right" }
+            Chip("Changed · %,d".format(s.changed), show == "changed") { show = "changed" }
+        }
+        if (shown.isEmpty()) Text("None.", style = T.sub)
+        else key(show) { LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 300.dp)) {
+            items(shown, key = { it.key.toString() + it.at }) { e ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MoodFace(e.right, 16.dp, Modifier.padding(top = 2.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(e.title + (if (e.artist.isNotBlank()) " by " + e.artist else "") + (if (e.album.isNotBlank()) " · on “${e.album}”" else ""), style = T.body)
+                        Text(MoodExampleRules.verdictLine(e) + (if (e.words.isNotBlank()) ". Words: " + e.words.trim().take(MoodExampleRules.WORDS_MAX) else ""), style = T.sub)
+                    }
+                }
+            }
+        } }
+    }
 }
 
 /** (8.4.4, the owner's) For the creator: with the creator's password, Your mood examples are moved to Base app mood
