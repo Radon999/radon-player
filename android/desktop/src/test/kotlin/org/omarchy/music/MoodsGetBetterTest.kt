@@ -13,6 +13,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
@@ -39,7 +40,7 @@ class MoodsGetBetterTest {
                 e("Glass Harbour", listOf("Calm"), false, listOf("Energetic")), e("Paper Comet", listOf("Happy", "Energetic"), false, listOf("Bittersweet", "Energetic")))))
             runComposeUiTest {
                 setContent { CompositionLocalProvider(LocalDensity provides Density(1f)) { Box(Modifier.size(411.dp, 760.dp).background(Color(0xFF181818))) { MoodsGetBetterRow(MOODS_GET_BETTER) } } }
-                fun shot(name: String) { waitForIdle(); javax.imageio.ImageIO.write(onNode(isDialog()).captureToImage().toAwtImage(), "png",
+                fun shot(name: String) { waitForIdle(); javax.imageio.ImageIO.write(onAllNodes(isDialog()).onLast().captureToImage().toAwtImage(), "png",
                     File(File(System.getProperty("user.dir"), "build").apply { mkdirs() }, "shown-better-$name.png")) }
                 onNode(androidx.compose.ui.test.hasClickAction()).performClick(); waitForIdle()
                 val s = MoodExampleRules.score(MoodExamples.base())
@@ -55,6 +56,9 @@ class MoodsGetBetterTest {
                 onNodeWithText("Right already · 1").performClick(); waitForIdle()
                 onNode(hasText("Right already: Happy, Groovy", substring = true)).assertExists()
                 assertEquals(0, onAllNodesWithText("Glass Harbour", substring = true).fetchSemanticsNodes().size)
+                onNodeWithText("Latest test results").performClick(); waitForIdle()
+                for (r in MoodTestRules.LATEST.rows + MoodTestRules.LATEST.all) onNode(hasText(r.mood) and hasText("${r.now}%") and hasText(MoodTestRules.was(r))).assertExists()
+                shot("results")
             }
         } finally { Prefs.setText(MoodExampleRules.PREF, had) }
     }
