@@ -1,5 +1,6 @@
 package org.omarchy.music.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -32,11 +33,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.omarchy.music.MoodExampleRules
 import org.omarchy.music.MoodExamples
+import org.omarchy.music.MoodTestRules
 import org.omarchy.music.Moods
 import org.omarchy.music.Music
 import org.omarchy.music.Track
@@ -151,11 +158,13 @@ internal fun MoodsGetBetterRow(text: String) {
     val yours = remember(v) { runCatching { MoodExamples.yours() }.getOrDefault(emptyList()) }
     var tab by remember { mutableStateOf("base") }
     var creator by remember { mutableStateOf(false) }
+    var results by remember { mutableStateOf(false) }
     AlertDialog(onDismissRequest = { asked = false }, containerColor = C.light,
         title = { Text(name, style = T.head) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.heightIn(max = 120.dp).verticalScroll(rememberScrollState())) { Text(text, style = T.body) }
+                Pill("Latest test results") { results = true }
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Chip("Base app mood examples · %,d".format(base.size), tab == "base") { tab = "base" }
                     Chip("Your mood examples · %,d".format(yours.size), tab == "yours") { tab = "yours" }
@@ -168,6 +177,49 @@ internal fun MoodsGetBetterRow(text: String) {
         dismissButton = { TextButton({ creator = true }) { Text("For the creator…", color = C.muted) } },
         confirmButton = { TextButton({ asked = false }) { Text("Close", color = C.accent) } })
     if (creator) CreatorMoveDialog(yours.size) { creator = false }
+    if (results) TestResultsDialog(MoodTestRules.LATEST) { results = false }
+}
+
+/** (9.2.14, the owner's) Latest test results: how right the scan is on every mood, the best first, and where each was
+ *  before it learnt from the mood examples. */
+@Composable
+private fun TestResultsDialog(t: MoodTestRules.Test, close: () -> Unit) {
+    AlertDialog(onDismissRequest = close, containerColor = C.light,
+        title = { Text("Latest test results", style = T.head) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("How right the app's mood scan is by itself, tested on %,d songs whose moods were set by hand. It wasn't told any answer of the songs it was tested on. ".format(t.songs) +
+                    "(${t.day})", style = T.body)
+                Text("The line on each bar is where the scan was before it learnt from the mood examples.", style = T.sub)
+                TestBar(t.all, T.title)
+                for (r in t.best) TestBar(r, T.body)
+                TestBar(t.exact, T.body)
+                Text("A mood's score goes down for the songs it missed and for the ones it was wrongly given to. With the third of the songs the scan is " +
+                    "least sure of set right by hand (Check these puts those first), all ten moods come to ${t.asked}%. The scan is tested again when it " +
+                    "has learnt from more examples, and the new results come with an update.", style = T.sub)
+            }
+        },
+        confirmButton = { TextButton(close) { Text("Close", color = C.accent) } })
+}
+
+/** One line of the test: its name, its score now and before, and the bar, with a line where it was before. */
+@Composable
+private fun TestBar(r: MoodTestRules.Row, style: TextStyle) {
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(r.mood, style = style, modifier = Modifier.weight(1f))
+            Text(MoodTestRules.was(r), style = T.sub)
+            Text("${r.now}%", style = T.title)
+        }
+        val fg = C.fg; val track = C.muted.copy(alpha = 0.35f)
+        Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+            val h = 8.dp.toPx(); val top = (size.height - h) / 2; val round = CornerRadius(4.dp.toPx())
+            drawRoundRect(track, Offset(0f, top), Size(size.width, h), round)
+            drawRoundRect(MOOD_RIGHT_GREEN, Offset(0f, top), Size(size.width * r.now / 100f, h), round)
+            val w = 2.dp.toPx()
+            drawRect(fg, Offset(size.width * r.before / 100f - w / 2, 0f), Size(w, size.height))
+        }
+    }
 }
 
 /** (9.2.13, the owner's) How many of these examples the app had right by itself before they were marked, as a ratio and a

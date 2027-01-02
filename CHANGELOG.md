@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 9.2.14: The mood scan's latest test results (Android, Windows and Linux)
+
+- **Latest test results (new):** a button in the ⓘ of How the moods get better (the Moods tab). It shows how right the mood scan is on every mood, tested on 1,194 songs whose answers it wasn't told, next to where it was before it learnt from the mood examples. All ten moods together: 76% (70% before). Most improved: Bittersweet, 62% (33% before), and Groovy, 69% (48%). Each new test's results will come with an update.
+
 ## 9.2.13: How much the app already had right (Android, Windows and Linux)
 
 - **How the moods get better shows a ratio (new):** its ⓘ (the Moods tab) now says how many of the base app's mood examples, and of yours, the app already had right by itself before they were marked, with a bar. Under it, All, Right already and Changed list the songs; a changed one shows what the app had said and what it was changed to.
